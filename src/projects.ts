@@ -58,12 +58,15 @@ export async function deleteProjects(ids: string[]) {
   await Promise.all(ids.map((id) => call(url(id), { method: 'DELETE' })))
 }
 
-export async function duplicateProject(id: string): Promise<string> {
-  const entry = (await listProjects()).find((e) => e.id === id)
-  if (!entry) throw new Error(t('home.projectNotFound'))
+export async function duplicateProject(id: string, name?: string): Promise<string | null> {
+  if (name === undefined) {
+    const entry = (await listProjects()).find((e) => e.id === id)
+    if (!entry) throw new Error(t('home.projectNotFound'))
+    name = entry.name
+  }
   const copy = uuid().slice(0, 8)
-  await call(url(id, '/duplicate'), send('POST', { id: copy, name: t('projects.copyName', entry.name || UNTITLED) }))
-  return copy
+  const created = await call<ProjectEntry>(url(id, '/duplicate'), send('POST', { id: copy, name: t('projects.copyName', name || UNTITLED) }))
+  return created?.id === copy ? copy : null
 }
 
 export function projectUrl(id: string, params: Record<string, string | string[]> = {}) {

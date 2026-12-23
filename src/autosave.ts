@@ -2,7 +2,8 @@ import { atom, getSnapshot, type Editor } from 'tldraw'
 
 import { maybeSaveVersion } from './history'
 import { errorText } from './jobs'
-import { coversOf, saveProject } from './projects'
+import { t } from './i18n'
+import { coversOf, duplicateProject, openProject, saveProject } from './projects'
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'error'
 
@@ -10,9 +11,29 @@ const SAVE_DELAY = 800
 
 export const saveStateAtom = atom<{ state: SaveState; error?: string; time?: number }>('save state', { state: 'pending' })  // #305: never green until a real persist
 
-let flushCurrent: (() => Promise<void>) | null = null
+let current: { id: string; editor: Editor; save: () => Promise<void>; canSave: () => boolean } | null = null
 
-export const saveNow = () => flushCurrent?.() ?? Promise.resolve()
+export const saveNow = () => current?.save() ?? Promise.resolve()
+
+export async function duplicateCurrentProject(id: string) {
+  const session = current
+  if (!session || session.id !== id || !session.canSave()) return
+  const { editor } = session
+  // Store listeners run on the next frame. Compare immutable document records
+  // as well, so a last edit cannot slip through before the pending notification.
+  const records = Object.values(editor.store.serialize('document'))
+  const unchanged = () => {
+    if (current !== session || !session.canSave() || saveStateAtom.get().state !== 'saved') return false
+    const now = editor.store.serialize('document')
+    return records.length === Object.keys(now).length && records.every(r => now[r.id] === r)
+  }
+  await session.save()
+  if (!unchanged()) return
+  const copy = await duplicateProject(id, editor.getDocumentSettings().name)
+  if (!unchanged()) return
+  if (!copy) throw new Error(t('home.projectNotFound'))
+  openProject(copy)
+}
 
 export function startAutosave(editor: Editor, id: string, canSave: () => boolean, onSaved: () => void) {
   let timer = 0
@@ -24,14 +45,14 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
     timer = 0
     if (!canSave()) return
     while (running) await running
-    if (flushCurrent !== save || !canSave()) return
+    if (current?.save !== save || !canSave()) return
     const savingRevision = revision
     const snapshot = getSnapshot(editor.store)
     const count = editor.store.query.records('shape').get().length
     saveStateAtom.set({ state: 'saving' })
     running = saveProject(id, snapshot, editor.getDocumentSettings().name, coversOf(editor.store.allRecords()))
       .then(() => {
-        if (flushCurrent !== save) return
+        if (current?.save !== save) return
         // A later edit already marked the document pending. Its own save must
         // complete before it is safe to close, even for edits in the same ms.
         if (savingRevision === revision) saveStateAtom.set({ state: 'saved', time: Date.now() })
@@ -39,7 +60,7 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
         maybeSaveVersion(id, () => snapshot, count)
       })
       .catch((e) => {
-        if (flushCurrent === save) saveStateAtom.set({ state: 'error', error: errorText(e) })
+        if (current?.save === save) saveStateAtom.set({ state: 'error', error: errorText(e) })
       })
       .finally(() => { running = null })
     await running
@@ -59,14 +80,14 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
     if (saveStateAtom.get().state !== 'saved' && canSave()) e.preventDefault()
   }
   window.addEventListener('beforeunload', warn)
-  flushCurrent = save
+  current = { id, editor, save, canSave }
   return {
     save,
     stop: () => {
       stop()
       clearTimeout(timer)
       window.removeEventListener('beforeunload', warn)
-      if (flushCurrent === save) flushCurrent = null
+      if (current?.save === save) current = null
     },
   }
 }
