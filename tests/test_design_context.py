@@ -495,3 +495,45 @@ def test_read_progress_does_not_fall_back_to_name_for_a_conflicting_id():
     page = {"id": "press-2", "name": "Press Notes", "instructions": "Uncoated stock"}
     call = StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(page))
     assert not ProgressTracker()._skill_read_advances(call)
+
+
+def test_folded_csv_check_preserves_the_query_without_promoting_cell_text():
+    query = {"ids": [f"shape:tariff-{i:016d}" for i in range(8)],
+             "expected_csv": {"id": "linen", "path": "data/rates.csv", "has_header": True},
+             "row_direction": "vertical", "match_row_order": True}
+    check = step("rates", "get_canvas", query, {
+        "rows_match": False, "row_differences": [{"source": [{"text": "old-price"}]}],
+        "csv_sha256": "a" * 64,
+    })
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    messages = [{"role": "user", "content": "Check the price columns."}] + check
+    indices = []
+    for i in range(2):
+        messages += step(f"work{i}", "get_canvas", {}, {"detail": "draft " * 4000})
+        messages += step(f"last{i}", "view_canvas", {}, {"width": 480})
+        messages, changed = compress(messages, window=4200, policy=policy, summary_indices=indices,
+                                     active_skill="linen")
+        assert changed and messages_tokens(messages) <= 2520
+        reminder = messages[messages.index(check[0]) + 1]
+        assert reminder["role"] == "tool" and reminder["tool_call_id"] == "rates"
+        data = json.loads(reminder["content"])
+        assert data["csv_sha256"] == "a" * 64 and "Recheck" in data["omitted"]
+        assert "old-price" not in str(messages) and "rows_match" not in data
+    assert "old-price" in check[1]["content"]
+    messages += step("save", "skill", {"action": "save", "id": "linen"}, {"saved": True})
+    messages += step("work", "get_canvas", {}, {"detail": "draft " * 4000})
+    messages += step("end", "view_canvas", {}, {})
+    result, _ = compress(messages, window=4200, policy=policy, summary_indices=indices, active_skill="linen")
+    assert "rates.csv" not in str(result) and "old-price" not in str(result)
+
+
+def test_large_recent_row_result_omits_partial_values_in_a_parallel_step():
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    view = step("view", "view_canvas", {}, {"width": 320})
+    rows = step("rows", "get_canvas", {"ids": ["a", "b"], "text_rows": True},
+                {"text_rows": [[{"text": "private-cell " * 320}]]})
+    view[0]["tool_calls"] += rows[0]["tool_calls"]
+    result, changed = compress(view + [rows[1]], window=800, policy=policy)
+    assert changed and result[:2] == view
+    assert "private-cell" not in str(result)
+    assert "Recheck" in json.loads(result[-1]["content"])["omitted"]

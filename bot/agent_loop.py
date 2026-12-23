@@ -605,6 +605,50 @@ def _skill_action(fn):
         return (_parse_json(fn.get("arguments")) or {}).get("action")
 
 
+def _row_check(fn):
+    if fn.get("name") == "get_canvas":
+        args = _parse_json(fn.get("arguments")) or {}
+        if args.get("text_rows") or args.keys() & {"expected_rows", "expected_csv", "compare_rows_to"}:
+            return args
+
+
+def _row_reminder(message):
+    # Row differences may contain arbitrary file text. Never truncate them
+    # into plausible-looking cells or keep a stale rows_match flag.
+    result = _parse_json(message.get("content")) or {}
+    digest = result.get("csv_sha256")
+    note = {"omitted": "Previous row check only. Recheck current cells without row_cursor."}
+    if "error" not in result and isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest):
+        note["csv_sha256"] = digest
+    return note
+
+
+def _csv_recheck(groups, folded, active_skill):
+    """Keep one replayable read, never its stale cells or a claim of completion."""
+    if not active_skill:
+        return
+    for index in reversed(range(len(groups))):
+        group = groups[index]
+        calls = group[0].get("tool_calls") or []
+        for call in calls:
+            fn = call.get("function") or {}
+            if _skill_action(fn) == "save":
+                return
+            args = _row_check(fn)
+            if not args:
+                continue
+            # A newer check supersedes the old one even if it cannot be retained.
+            ref = args.get("expected_csv")
+            if (index >= folded or len(calls) != 1 or len(group) != 2 or not call.get("id")
+                    or group[1].get("role") != "tool" or group[1].get("tool_call_id") != call["id"]
+                    or not isinstance(ref, dict) or ref.get("id") != active_skill):
+                return
+            note = _row_reminder(group[1])
+            if "csv_sha256" not in note:
+                return
+            return index, [group[0], {**group[1], "content": json.dumps(note)}]
+
+
 def _summary_parts(groups, previous):
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
@@ -613,6 +657,7 @@ def _summary_parts(groups, previous):
         asks = {}
         skill_reads = set()
         skill_saves = set()
+        row_checks = set()
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
@@ -622,6 +667,15 @@ def _summary_parts(groups, previous):
                         asks[tc["id"]] = fn
                         lines.append("- ask_user")
                     else:
+                        # Never promote cell text or a partial source binding into the user summary.
+                        if _row_check(fn):
+                            if tc.get("id"):
+                                row_checks.add(tc["id"])
+                            lines.append("- get_canvas: Rows omitted. Recheck against the source.")
+                            continue
+                        if name == "export_artboard" and "required_rows" in (_parse_json(fn.get("arguments")) or {}):
+                            lines.append("- export_artboard (row arguments omitted)")
+                            continue
                         action = _skill_action(fn)
                         if action == "save":
                             # This summary is a user message. A proposed brief can be stale or unsaved.
@@ -638,6 +692,8 @@ def _summary_parts(groups, previous):
                 ask = asks.get(m.get("tool_call_id"))
                 if ask:
                     answers.extend(_summarize_ask_answers(ask, c))
+                    continue
+                if m.get("tool_call_id") in row_checks:
                     continue
                 if m.get("tool_call_id") in skill_saves:
                     receipt = _parse_json(m.get("content")) or {}
@@ -954,8 +1010,10 @@ def _shorten_result(message, history=()):
     # Match only this result's call, including in a batch with other tools.
     if message.get("role") == "tool" and (uid := message.get("tool_call_id")):
         batch = next((m for m in reversed(history) if m.get("role") == "assistant"), {})
-        if any(call.get("id") == uid and _skill_action(call.get("function") or {}) == "read"
-               for call in batch.get("tool_calls") or ()):
+        match = next((c.get("function") or {} for c in batch.get("tool_calls") or () if c.get("id") == uid), {})
+        if _row_check(match):
+            return {**message, "content": json.dumps(_row_reminder(message))}
+        if _skill_action(match) == "read":
             data = _skill_read_data(message["content"])
             if "error" not in data and any(k in data for k in ("content", "instructions", "design_review")):
                 note = "Skill page omitted. Re-read the same page with a smaller limit before using it."
@@ -1015,7 +1073,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
             if (len(calls) == 1 and (calls[0].get("function") or {}).get("name") == "get_canvas"
                     and result.get("role") == "tool" and isinstance(content, str) and text_tokens(content) > 60):
                 page = _listing_page(tail, text_tokens(content) // 2) if _canvas_listing(tail) else None
-                tail[1] = page or _shorten_result(result)
+                tail[1] = page or _shorten_result(result, tail[:1])
                 room += message_tokens(result, img) - message_tokens(tail[1], img)
         # Never truncate a recent answer's JSON just to fit older history.
         reserve = 0 if any(map(_has_ask, recent)) else min(max(answer_room, _SUMMARY_RESERVE), limit // 10)
@@ -1053,6 +1111,15 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                         tail[1] = page
                         room = space - text_tokens(page["content"])
                         retained = candidates
+        # Reserve answers, brief pages and the recent tail first. A partial
+        # call (especially a long list of IDs) cannot be used for verification.
+        check = _csv_recheck(groups, len(groups) - keep, active_skill)
+        if check:
+            index, pair = check
+            available = room - max(reserve, answer_room) - sum(messages_tokens(old[i], img) for i in retained)
+            if messages_tokens(pair, img) <= min(available, limit // 4):
+                old[index] = pair
+                retained.add(index)
         if retained:
             reads = [m for i, group in enumerate(old) if i in retained for m in group]
             old = [group for i, group in enumerate(old) if i not in retained]
