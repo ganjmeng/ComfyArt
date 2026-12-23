@@ -9,7 +9,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
-import { checkPageNavigation, checkPageTables, parseCheckedPage } from './ui/HtmlEmbedFrame'
+import { checkPageCopy, checkPageNavigation, checkPageTables, parseCheckedPage } from './ui/HtmlEmbedFrame'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
@@ -1096,9 +1096,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       throw new CanvasInputError('required_navigation needs check_navigation=true')
     }
     let tables
+    let copy
     try {
-      if (args.check_navigation === true || args.table_ids !== undefined) {
+      if (args.check_navigation === true || args.table_ids !== undefined || args.copy_languages !== undefined) {
         const page = parseCheckedPage(source)
+        if (args.copy_languages !== undefined) copy = checkPageCopy(page, args.copy_languages, args._copy_rows)
         if (args.check_navigation === true) checked = checkPageNavigation(page, required)
         if (args.table_ids !== undefined) tables = checkPageTables(page, args.table_ids, args._table_rows)
       }
@@ -1115,7 +1117,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
     })
     if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-    return { id, ...tables, ...(checked !== undefined && { checked_links: checked }),
+    return { id, ...tables, ...copy, ...(checked !== undefined && { checked_links: checked }),
       ...(required && { navigation_checked: true }) }
   },
   create_slides: (editor, args, onError) => {

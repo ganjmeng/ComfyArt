@@ -62,6 +62,44 @@ export function parseCheckedPage(source: string) {
 
 type PageSource = string | DefaultTreeAdapterTypes.Document
 
+// Bind each translation to its element, independent of layout order. A match in
+// script source, a template or another label cannot stand in for the fallback.
+export function checkPageCopy(source: PageSource, languages: string[], rows: [string, string][]) {
+  if (!validIds(languages) || !Array.isArray(rows) || !rows.length || rows.length > 128) {
+    throw new Error('Use copy_languages with expected_csv')
+  }
+  const expected = new Map(rows.map(([id, digest], i) => [id, { digest, row: i + 1 }] as const))
+  const found = new Set<string>()
+  const pending: DefaultTreeAdapterTypes.Node[] = [typeof source === 'string' ? parseCheckedPage(source) : source]
+  const encoder = new TextEncoder()
+  while (pending.length) {
+    const node = pending.pop()!
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
+    if (!('tagName' in node)) continue
+    const attr = (key: string) => node.attrs.find(a => !a.namespace && a.name === key)?.value
+    const id = attr('id')
+    if (!id) continue
+    const entry = expected.get(id)
+    if (!entry) continue
+    const label = `Copy row ${entry.row}`
+    if (found.has(id)) throw new Error(`${label} has a duplicate id`)
+    found.add(id)
+    if (node.namespaceURI !== html.NS.HTML || ['script', 'style', 'noscript', 'title', 'template'].includes(node.tagName)
+        || node.childNodes.length !== 1 || !('value' in node.childNodes[0])) {
+      throw new Error(`${label} needs one plain text element`)
+    }
+    const values = languages.map(lang => attr(`data-${lang}`))
+    if (node.childNodes[0].value !== values[0]) throw new Error(`${label} must display the first language by default`)
+    if (bytesToHex(sha256(encoder.encode(JSON.stringify([id, ...values])))) !== entry.digest) {
+      throw new Error(`${label} differs from the CSV. Check each data attribute against its language column.`)
+    }
+  }
+  for (const [id, entry] of expected) {
+    if (!found.has(id)) throw new Error(`Missing element for copy row ${entry.row}`)
+  }
+  return { checked_languages: languages, checked_copy_rows: found.size }
+}
+
 // Compare the parsed fallback, not markup found in scripts or template content.
 export function checkPageTables(source: PageSource, ids: string[], rows: string[]) {
   if (!validIds(ids) || !Array.isArray(rows) || !rows.length || rows.length > 128) {

@@ -946,6 +946,35 @@ async def test_place_html_checks_each_csv_table(monkeypatch):
     assert (await place(args))["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
 
 
+async def test_place_html_checks_copy_against_language_header(monkeypatch):
+    import hashlib
+
+    ref = {"id": "kit", "path": "labels.csv", "has_header": True}
+    args = {"html": "<html></html>", "copy_languages": ["en", "zh"], "expected_csv": ref}
+    content = "id,en,zh\nhours,Sat & Sun,周六及周日"
+
+    async def read(options):
+        return {**ref, "content": content, "offset": 0, "total_chars": len(content),
+                "has_more": False, "next_offset": None}
+
+    replies = iter([True, 1])
+
+    async def submit(action, fields, *_, **kwargs):
+        assert "expected_csv" not in fields
+        assert fields["_copy_rows"] == [("hours", hashlib.sha256('["hours","Sat & Sun","周六及周日"]'.encode()).hexdigest())]
+        return {"id": "shape:p", "checked_languages": ["en", "zh"], "checked_copy_rows": next(replies)}
+
+    monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    for bad in ({"copy_languages": ["zh", "en"]}, {"table_ids": ["menu"]}):
+        with pytest.raises(ValueError):
+            await place({**args, **bad})
+    placed = await place(args)
+    assert placed["id"] == "shape:p" and placed["copy_unverified"] and "csv_sha256" not in placed
+    assert (await place(args))["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
+
+
 async def test_place_html_error_bad_html(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "place_html", {"html": ""})

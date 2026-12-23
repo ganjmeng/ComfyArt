@@ -6,7 +6,7 @@ import { Mat, type Editor } from 'tldraw'
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
 import { createHash } from 'node:crypto'
-import { checkPageNavigation, checkPageTables } from '../../src/ui/HtmlEmbedFrame'
+import { checkPageCopy, checkPageNavigation, checkPageTables } from '../../src/ui/HtmlEmbedFrame'
 import { observeRead, requests, skillFiles, storedImages, textReads } from './skill_media_1266_store'
 
 const firstPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMMtl3MwMDAxMDAwMDAAAAOPgE3qD3vhwAAAABJRU5ErkJggg=='
@@ -87,6 +87,17 @@ async function main() {
   assert.equal(checkPageNavigation(withCopy(
     `<p data-zh="按下&quot;定时&quot;" title='It&#39;s on'></p><script>const label = 'Press "Timer"'</script>`,
   )), 1)
+
+  const hoursCopy = '<p id="hours" data-en="Sat &amp; Sun" data-zh="周六及周日">Sat &amp; Sun</p>'
+  const labels: [string, string][] = [
+    ['hours', createHash('sha256').update(JSON.stringify(['hours', 'Sat & Sun', '周六及周日'])).digest('hex')],
+  ]
+  assert.equal(checkPageCopy(hoursCopy, ['en', 'zh'], labels).checked_copy_rows, 1)
+  for (const bad of [hoursCopy.replace('及周日', ''), hoursCopy.replace('>Sat', '>Fri'), hoursCopy + hoursCopy, `<template>${hoursCopy}</template>`]) {
+    assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {
+      html: bad, copy_languages: ['en', 'zh'], _copy_rows: labels,
+    }, () => {}, ''), /copy row 1/i)
+  }
 
   const rates = ['wide', 'small']
   const row = createHash('sha256').update(JSON.stringify(['Ink & paper', 'from £9'])).digest('hex')
