@@ -314,6 +314,28 @@ async function main() {
   move({ y: 0 }, { x: 0 }, { x: 23, y: -4 })
   assert.deepEqual(motions, [[90, 0], [0, 0], [23, -4]])
 
+  // A layout read must distinguish the visible box from the point used to move the layer.
+  const proofPage = { id: 'page:1', name: 'Proof' }
+  const pageEditor = {
+    ...lookupEditor,
+    getPageShapeIds: () => new Set([frame.id, note.id]),
+    getPages: () => [proofPage],
+    getCurrentPageId: () => proofPage.id,
+    getDocumentSettings: () => ({ meta: {} }),
+    getSelectedShapeIds: () => [],
+    getShapePageBounds: (s: { id: string }) => s.id === note.id
+      ? { x: 50.25, y: -8.5, w: 40, h: 90 } : { x: 0, y: 0, w: 200, h: 200 },
+    getShapePageTransform: (s: { id: string }) => s.id === note.id
+      ? Mat.Compose(Mat.Translate(90.25, -8.5), Mat.Rotate(Math.PI / 2)) : Mat.Identity(),
+  } as unknown as Editor
+  shapes.set(note.id, { ...note, meta: {} })
+  const listing = await LAYOUT_HANDLERS.get_canvas(pageEditor, {}, () => {}, '') as any
+  const [listedFrame, caption] = listing.shapes
+  assert.ok(!('page_origin' in listedFrame))
+  assert.deepEqual([caption.x, caption.y, caption.width, caption.height], [50, -8, 40, 90])
+  assert.deepEqual(caption.page_origin, { x: 90.25, y: -8.5 })
+  shapes.set(note.id, note)
+
   const required = ['5 m', '支持连拍', 'Only at low speed', 'Absent']
   const other = { ...frame, id: 'shape:other' }
   shapes.set(other.id, other)

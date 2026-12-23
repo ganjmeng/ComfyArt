@@ -219,6 +219,11 @@ function textBoxOverflow(editor: Editor, shape: TextShape, frame: TLFrameShape) 
 
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
+  const x = Math.round(b.x)
+  const y = Math.round(b.y)
+  // Keep the rounded bounds for layout checks. update_shapes moves the precise
+  // page origin, which can differ even on unrotated paths or nested layers.
+  const { e, f } = editor.getShapePageTransform(shape)
   const parent = editor.getShape(shape.parentId as TLShapeId)
   const gen = genInfoOf(shape)
   const job = jobOf(shape)
@@ -237,7 +242,8 @@ function describe(editor: Editor, shape: TLShape) {
     ...(overflow ? { text_box_overflow: overflow } : {}),
     ...(copy && copy.length > TEXT_PREVIEW ? { text_truncated: true } : {}),
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
-    x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
+    x, y, width: Math.round(b.w), height: Math.round(b.h),
+    ...(e !== x || f !== y ? { page_origin: { x: e, y: f } } : {}),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { align: text.align, auto_size: text.autoSize, font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(crop ? { crop: {

@@ -2118,7 +2118,8 @@ _ROW_INPUTS = {
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text align/auto_size/font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
+        "rounded page bounds x/y/width/height, page_origin {x,y} when the layer origin differs from x/y, "
+        "parent, ca-shape kind (arrows are paths), editable text align/auto_size/font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
@@ -2643,7 +2644,8 @@ SPECS: dict[str, dict] = {
         "(degrees), name (frames), text, align, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
-        "text IDs. Copy corrections confined to one unambiguous run retain inline styling unless also changing "
+        "text IDs. For relative moves, add the displacement to get_canvas page_origin when present, "
+        "otherwise to x/y. Omit unchanged axes. Copy corrections confined to one unambiguous run retain inline styling unless also changing "
         "font, font_size, font_weight or color. Multi-run or structural replacements reset to plain text. "
         "If auto_size is true, set width with align to give the column room. A text style on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
