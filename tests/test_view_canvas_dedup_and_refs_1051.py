@@ -325,6 +325,34 @@ def test_image_refs_skip_media_even_when_they_fill_the_first_six_slots():
         assert re.findall(r"shape:\w+", reply.get("refs_hint", "")) == (["shape:cover"] if add_cover else [])
 
 
+def test_canvas_gaps_survive_compaction_without_reviewing_missing_files(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    seen = []
+    monkeypatch.setattr(bot_media, "motion_preview", lambda url: seen.append(url) or url.endswith(".mp4"))
+    row = dict(status="done", placed=True, generation_succeeded=True, delivered=3,
+               urls=["a.png", "b.mp4", "c.mp4"], shapes=["shape:a", "shape:copy", "shape:c"],
+               unmatched_url_indices=[1], placed_url_indices=[0, 2], prompt="x" * 5000)
+
+    def review(**changes):
+        seen.clear()
+        raw = json.dumps({"status": "done", "results": [{**row, **changes}]})
+        compact = local_llm.cap_tool_result(raw, "wait_generation", {}, "en")
+        return json.loads(local_llm._append_wait_refs_hint(compact, review=True))
+
+    result = review()
+    assert seen == ["a.png", "c.mp4"] and "refs_hint" not in result
+    assert result["review_next"]["arguments"] == {"url": "c.mp4"}
+    assert result["results"][0]["unmatched_url_indices"] == [1]
+    for changes in (dict(placed=False, shapes=[], unmatched_url_indices=[0, 1, 2]),
+                    dict(unmatched_url_indices=[True]), dict(prompt="", placed_url_indices=[0, 1])):
+        reply = review(**changes)
+        assert "review_next" not in reply and not seen
+        assert "unmatched_url_indices" in reply["review_hint"]
+    overflow = review(urls=["a.png", "x" * 5000, "c.mp4"])
+    assert overflow["receipt_incomplete"] and overflow["fallback_blocked"] and not seen
+
+
 def test_mixed_media_review_requires_a_matching_source(monkeypatch):
     from ComfyArt.api import bot_media
 

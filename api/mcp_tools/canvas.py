@@ -1738,7 +1738,9 @@ TOOLS["style_text"]["handler"] = _style_text
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
-        "ids those tools returned. Returns status done with the placed shape ids and URLs of each "
+        "ids those tools returned. delivered counts generated files. placed means at least one matched "
+        "canvas layer. unmatched_url_indices lists zero-based URL slots without a distinct layer. "
+        "Check get_canvas by source, never regenerate to fill a gap. Returns status done with the shape ids and URLs of each "
         "result (or its error), or status running when timeout_s (max 170) passed first — then call "
         "it again."),
     "inputSchema": _schema({"ids": _IDS, "timeout_s": {"type": "integer"}}, ["ids"]),

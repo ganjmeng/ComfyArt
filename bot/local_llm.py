@@ -491,6 +491,21 @@ def _review_sources(item: dict, targets: list[str], raster: bool) -> list[str]:
     urls = item.get("urls")
     if not isinstance(urls, list) or not all(isinstance(u, str) and u for u in urls):
         return []
+    if "unmatched_url_indices" in item:
+        # Compact receipts can lose the optional positive list. Only reconstruct
+        # it from a complete URL list and a consistent, explicit gap report.
+        missing = item["unmatched_url_indices"]
+        if (type(item.get("delivered")) is not int or item["delivered"] != len(urls)
+                or not isinstance(missing, list) or not missing
+                or any(type(i) is not int or not 0 <= i < len(urls) for i in missing)
+                or missing != sorted(set(missing))):
+            return []
+        gaps = set(missing)
+        matched = [i for i in range(len(urls)) if i not in gaps]
+        indices = item.get("placed_url_indices", matched)
+        if indices != matched or any(type(i) is not int for i in indices) or len(matched) > len(set(targets)):
+            return []
+        return [urls[i] for i in matched]
     if len(urls) == 1 or raster:
         return urls
     # Different image sizes and mixed media have no shared delivered_size.
@@ -514,6 +529,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     if not isinstance(data.get("results"), list):
         return raw
+    incomplete = False
     unbound = False
     needs_match = False
     has_non_image = False
@@ -521,6 +537,8 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     images: list[str] = []
     motion_sources: dict[str, bool] = {}
     for item in data["results"]:
+        if isinstance(item, dict) and item.get("status") == "done" and "unmatched_url_indices" in item:
+            incomplete = True
         if (not isinstance(item, dict) or item.get("status") != "done" or item.get("placed") is not True
                 or item.get("generation_succeeded", True) is not True or item.get("error") or item.get("cancelled")):
             continue
@@ -536,7 +554,8 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         urls = item.get("urls")
         sources = [url for url in urls if isinstance(url, str) and url] if isinstance(urls, list) else []
         delivered = item.get("delivered")
-        if len(set(sources)) > 1 or (type(delivered) is int and delivered > max(1, len(sources))):
+        if ("unmatched_url_indices" in item or len(set(sources)) > 1
+                or (type(delivered) is int and delivered > max(1, len(sources)))):
             needs_match = True
         elif sources and _audio_or_video_source(sources[0]):
             # Keep video review independent of eligibility for generate_image.
@@ -545,7 +564,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             placed.extend(s for s in targets if s not in placed)
         if review:
             size = item.get("delivered_size")
-            raster = isinstance(size, dict) and all(
+            raster = "unmatched_url_indices" not in item and isinstance(size, dict) and all(
                 type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
             candidates = _review_sources(item, targets, raster)
             if candidates:
@@ -558,7 +577,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             if raster:
                 # For mixed rows keep the full contact sheet. A still is not evidence of playback.
                 images.extend(s for s in targets if s not in images)
-    if not placed and not unbound and not needs_match and not has_non_image:
+    if not incomplete and not placed and not unbound and not needs_match and not has_non_image:
         return raw
 
     # Optional hints must not evict a prompt or split an otherwise usable receipt.
@@ -580,6 +599,13 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "and placement. Do not describe the prompt as observed. If preview fails, say it is unverified. "
         "Do not regenerate for review."
     )
+    if incomplete:
+        data["review_hint"] += (
+            " 生成数与画布匹配数分开报。unmatched_url_indices 是未匹配的文件序号，从 0 起。用 get_canvas 核对，勿重新生成。"
+            if lang == "zh" else
+            " Report generated and matched counts separately. unmatched_url_indices lists unmatched files "
+            "(zero-based). Check get_canvas. Do not regenerate."
+        )
     if has_non_image:
         data["review_hint"] += (
             " 不要将音视频对象作为图片参考。类型不明时用 get_canvas 核对。"
@@ -767,6 +793,8 @@ def _bounded_wait_receipt(data: dict, lang: str) -> str:
         if (not isinstance(row, dict) or row.get("status") != "done" or row.get("placed") is not True
                 or row.get("error") or row.get("cancelled") or row.get("generation_succeeded") is False):
             continue
+        if "unmatched_url_indices" in row:
+            continue  # Missing files have no other locator.
         shapes, urls = row.get("shapes"), row.get("urls")
         if not (isinstance(shapes, list) and shapes and isinstance(urls, list) and urls
                 and all(isinstance(s, str) and re.fullmatch(r"shape:\S+", s) for s in shapes)

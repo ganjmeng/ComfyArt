@@ -276,14 +276,23 @@ async function started(editor: Editor, holder: TLShapeId | undefined) {
 }
 
 function shapesWithSrc(editor: Editor, srcs: string[]) {
-  const all = editor.store.query.records('shape').get()
+  // Copies of one source cannot cover a missing sibling. A layer counts at most once.
+  const layers = new Map<string, TLShape[]>()
+  for (const src of srcs) layers.set(src, [])
+  for (const shape of editor.store.query.records('shape').get()) {
+    const src = fileSrc(editor, shape)
+    if (src) layers.get(src)?.push(shape)
+  }
   const placed: number[] = []
-  const shapes = srcs.flatMap((src, index) => {
-    const matches = all.filter((shape) => fileSrc(editor, shape) === src)
-    if (matches.length) placed.push(index)
-    return matches
+  const unmatched: number[] = []
+  const used = new Map<string, number>()
+  srcs.forEach((src, index) => {
+    const count = used.get(src) ?? 0
+    if (count < layers.get(src)!.length) placed.push(index)
+    else unmatched.push(index)
+    used.set(src, count + 1)
   })
-  return { shapes, placed }
+  return { shapes: Array.from(layers.values()).flat(), placed, unmatched }
 }
 
 function deliveredImageSize(editor: Editor, srcs: string[], shapes: TLShape[]) {
@@ -306,15 +315,18 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) {
-        const { shapes, placed } = shapesWithSrc(editor, r.srcs)
-        const deliveredSize = deliveredImageSize(editor, r.srcs, shapes)
+        const { shapes, placed, unmatched } = shapesWithSrc(editor, r.srcs)
+        const deliveredSize = unmatched.length ? undefined : deliveredImageSize(editor, r.srcs, shapes)
         return {
-          id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          id, status: 'done', placed: placed.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          ...(unmatched.length ? { unmatched_url_indices: unmatched } : {}),
           urls: r.srcs, shapes: shapes.map((shape) => shape.id),
           // URL indices are evidence of a match, not positions in the flattened shape list.
           ...(deliveredSize ? { delivered_size: deliveredSize }
             : r.srcs.length > 1 && placed.length ? { placed_url_indices: placed } : {}),
-          ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+          ...(r.notice ? { size_info: r.notice, note: unmatched.length
+            ? 'Generation succeeded. Some files have no matching canvas layer. Check get_canvas. Do not regenerate.'
+            : `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
         }
       }
       // Intentional cost-confirm cancel is not a failure (#127).
