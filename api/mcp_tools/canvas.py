@@ -812,16 +812,21 @@ def _currency_review(data: list[list[str]]) -> dict:
 
 def _quantity_review(data: list[list[str]]) -> dict:
     """Flag inconsistent measurements in localized copy, without converting or exposing values."""
+    number = r"[+−-]?[0-9]+(?:[.,][0-9]+)?"
+    unit = r"(?:°\s*[CF]|kW|W|V|mL|ml|L|kg|g|mm|cm|Hz)(?![A-Za-z])"
     quantity = re.compile(
-        r"(?<![0-9.,])([+−-]?[0-9]+(?:[.,][0-9]+)?)\s*"
-        r"(°\s*[CF]|kW|W|V|mL|ml|L|kg|g|mm|cm|Hz)(?![A-Za-z])"
+        rf"(?<![0-9.,])(?:(?<![A-Za-zÀ-ÖØ-öø-ÿ−-])({number})\s*({unit})?\s*"
+        rf"([–—‐−~至到±-]|(?i:to|bis|à))\s*)?({number})\s*({unit})"
     )
 
-    def measurements(text: str) -> list[tuple[str, str]]:
+    def measurements(text: str) -> list[tuple[str, ...]]:
         values = []
-        for number, unit in quantity.findall(unicodedata.normalize("NFKC", text)):
-            value = _review_decimal(number)
-            values.append((value, "".join(unit.split()).replace("ml", "mL")))
+        for start, first, op, end, last in quantity.findall(unicodedata.normalize("NFKC", text)):
+            # Keep both endpoints and their relation together when translations reorder specs.
+            kind = "tolerance" if op == "±" else "range" if op else "single"
+            values.append((kind, _review_decimal(start) if start else "",
+                           "".join((first or last).split()).replace("ml", "mL"),
+                           _review_decimal(end), "".join(last.split()).replace("ml", "mL")))
         return sorted(values)
 
     rows = []

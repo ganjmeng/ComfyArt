@@ -1118,6 +1118,18 @@ async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
     assert (await place(args))["quantity_review"] == {"row_count": 3, "rows": [2, 3, 4]}
 
 
+def test_quantity_review_preserves_bounds_and_tolerances():
+    assert canvas._quantity_review([
+        ["dial", "40–96 °C", "45至96°C"],
+        ["probe", "88 ± 0.5 °C", "85±0,50°C"],
+        ["cold", "−12–−6 °C", "-12 °C to -6°C"],
+        ["range", "12-24 V / 9 W", "9W / 12–24V"],
+        ["type", "8±2 mm", "8–2 mm"],
+        ["dash", "12‑25 °C", "12−25 °C"],
+        ["time", "2–3 days, 6 Hz", "4–5 jours, 6 Hz"],
+    ]) == {"row_count": 3, "rows": [1, 2, 5]}
+
+
 async def test_crop_check_requires_geometry_for_each_layer(monkeypatch):
     ids = ["shape:title", "shape:time"]
     title = {"id": ids[0], "outside": False, "overflow_px": {}}
