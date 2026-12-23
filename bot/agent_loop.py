@@ -1263,12 +1263,14 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
     hidden = layout = covered = image_overlap = False
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
-        covers = receipt.get("required_text_covered")
-        covered |= isinstance(covers, list) and bool(covers)
-        images = receipt.get("required_text_image_overlaps")
-        image_overlap |= isinstance(images, list) and bool(images)
-        indices = receipt.get("required_text_hidden")
-        hidden |= receipt.get("required_skill_image_hidden") is True or (isinstance(indices, list) and bool(indices))
+        for prefix in ("required_text", "row_text"):
+            covers = receipt.get(f"{prefix}_covered")
+            covered |= isinstance(covers, list) and bool(covers)
+            images = receipt.get(f"{prefix}_image_overlaps")
+            image_overlap |= isinstance(images, list) and bool(images)
+            indices = receipt.get(f"{prefix}_hidden")
+            hidden |= isinstance(indices, list) and bool(indices)
+        hidden |= receipt.get("required_skill_image_hidden") is True
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
         overflows = receipt.get("required_text_overflows")
         layout |= (isinstance(overflows, list) and bool(overflows)) or any(type(n) is int and n > 0 for n in counts)

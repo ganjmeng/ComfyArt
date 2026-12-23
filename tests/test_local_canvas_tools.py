@@ -264,6 +264,7 @@ async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatc
             return {"page": "page:test", "shapes": shapes}
         assert action == "export_artboard"
         assert "required_rows" not in fields
+        assert fields["_row_text_ids"] == ids
         exports.append(fields)
         return reply
 

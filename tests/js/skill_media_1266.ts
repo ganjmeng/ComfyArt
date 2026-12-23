@@ -294,6 +294,12 @@ async function main() {
   const overlaps = async () => (await LAYOUT_HANDLERS.export_artboard(preview,
     { id: frame.id, width: 200, height: 200, ...exactText }, () => {}, '') as any).required_text_image_overlaps
   assert.deepEqual(await overlaps(), [0])
+  const table = { id: frame.id, width: 200, height: 200, _row_text_ids: [note.id] }
+  const rowsOnly = await LAYOUT_HANDLERS.export_artboard(preview, table, () => {}, '') as any
+  assert.deepEqual(rowsOnly.row_text_image_overlaps, [0])
+  const both = await LAYOUT_HANDLERS.export_artboard(preview, { ...table, ...exactText }, () => {}, '') as any
+  assert.deepEqual(both.required_text_image_overlaps, [0])
+  assert.equal(both.row_text_image_overlaps, undefined)
   photo.x = 90
   assert.equal(await overlaps(), undefined)
   Object.assign(globalThis, { createImageBitmap: bitmap })

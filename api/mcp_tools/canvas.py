@@ -2455,8 +2455,9 @@ SPECS: dict[str, dict] = {
              "either expected_csv or expected_rows as get_canvas. Repeat row_direction and match_row_order if used. Returns rows_checked and optional "
              "text_box_overlap_count with up to 8 example pairs in text_box_overlaps. "
              "text_box_overflow_count and text_box_overflows flag boxes extending outside the artboard. "
-             "Review intersecting or overflowing cells visually even when values match. "
-             "Does not check visibility or unselected layers."},
+             "row_text_hidden, row_text_covered and row_text_image_overlaps follow the required_text checks "
+             "using zero-based positions in required_rows.ids. Layers also in required_text report there only. "
+             "Inspect flagged cells visually even when values match. Unselected layers remain unchecked."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
              "required_skill_image_hidden=true flags a hidden or zero-opacity match (including inherited opacity). "
@@ -2689,8 +2690,11 @@ async def _export_artboard(args: dict) -> dict:
             raise ValueError("Export keep_visible requires required_skill_image")
         _check_image_detail({"keep_visible": args["keep_visible"]})
     row_revision, checks = None, {}
+    args.pop("_row_text_ids", None)
     if "required_rows" in args:
-        row_revision, checks = await _check_export_rows(args.get("id"), args.pop("required_rows"))
+        rows = args.pop("required_rows")
+        row_revision, checks = await _check_export_rows(args.get("id"), rows)
+        args["_row_text_ids"] = rows["ids"]
     pin = None
     if reviewed_artboard.BINDING in args:
         authorization = args.pop(reviewed_artboard.BINDING)

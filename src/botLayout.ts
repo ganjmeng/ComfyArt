@@ -619,12 +619,28 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     const requiredOverflows: { index: number, [edge: string]: number }[] = []
     // Source and copy checks intentionally count hidden layers. Report visibility
     // separately, including unmeasured labels and opacity inherited from groups.
-    const hiddenText: number[] = []
-    const coveredText: number[] = []
-    const imageOverlaps: number[] = []
+    const visibility: Record<string, number[]> = {}
+    const inspected = new Set<TLShapeId>()
     let hiddenImage = false
     const hidden = (shape: TLShape) => editor.isShapeHidden(shape) || shape.opacity === 0 ||
       editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
+    const inspectText = (shape: TextShape, index: number, prefix: 'required_text' | 'row_text') => {
+      if (inspected.has(shape.id)) return
+      inspected.add(shape.id)
+      const flag = (kind: string) => (visibility[`${prefix}_${kind}`] ??= []).push(index)
+      const isHidden = hidden(shape)
+      if (isHidden) flag('hidden')
+      if (shape.parentId !== frame.id || !(shape.props.h > 1)) return
+      // Row overflow was measured during the revision-bound row check.
+      if (prefix === 'required_text') {
+        const edges = textBoxOverflow(editor, shape, frame)
+        if (edges) requiredOverflows.push({ index, ...edges })
+      }
+      if (isHidden) return
+      const obstruction = textBoxObstructions(editor, shape, siblings)
+      if (obstruction === 'covered') flag('covered')
+      if (obstruction === 'image') flag('image_overlaps')
+    }
     if (args.keep_visible !== undefined && args.required_skill_image === undefined) {
       throw new CanvasInputError('Export keep_visible requires required_skill_image')
     }
@@ -642,18 +658,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         if (mismatch >= 0) {
           throw new CanvasInputError(`required_text[${mismatch}] matched ${counts[mismatch]} whole layers. Check the artboard and copy.`)
         }
-        // Count all matches as before. Measure only unique, laid-out direct children.
-        exactLayers.forEach((shape, index) => {
-          const isHidden = hidden(shape)
-          if (isHidden) hiddenText.push(index)
-          if (shape.parentId !== frame.id || !(shape.props.h > 1)) return
-          const edges = textBoxOverflow(editor, shape, frame)
-          if (edges) requiredOverflows.push({ index, ...edges })
-          if (isHidden) return
-          const obstruction = textBoxObstructions(editor, shape, siblings)
-          if (obstruction === 'covered') coveredText.push(index)
-          if (obstruction === 'image') imageOverlaps.push(index)
-        })
+        exactLayers.forEach((shape, index) => inspectText(shape, index, 'required_text'))
       }
       if (args.required_skill_image !== undefined) {
         const hits = await searchFrames(editor, { ids, find_skill_image: args.required_skill_image }, { id: page })
@@ -668,6 +673,19 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       }
       currentFrame()
     }
+    // The server has matched these IDs to complete rows. Values can repeat,
+    // so index cells by the caller's selection, not text or display order.
+    const cells = args._row_text_ids
+    if (cells !== undefined) {
+      if (!Array.isArray(cells) || !cells.length || cells.length > 36) throw new CanvasInputError('Invalid row selection')
+      cells.forEach((id, index) => {
+        const cell = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+        if (cell?.type !== TEXT || cell.parentId !== frame.id || !(cell.props.h > 1)) {
+          throw new CanvasInputError('Row selection changed. Recheck the artboard before export.')
+        }
+        inspectText(cell, index, 'row_text')
+      })
+    }
     const { blob } = await exportImage(editor, [frame.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
     })
@@ -680,9 +698,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     currentFrame()
     // These checks belong to this request, not to the saved canvas metadata.
     const checks = {
-      ...(hiddenText.length && { required_text_hidden: hiddenText }),
-      ...(coveredText.length && { required_text_covered: coveredText }),
-      ...(imageOverlaps.length && { required_text_image_overlaps: imageOverlaps }),
+      ...visibility,
       ...(hiddenImage && { required_skill_image_hidden: true }),
       ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
       ...(args.keep_visible !== undefined && { detail_checked: true }),
