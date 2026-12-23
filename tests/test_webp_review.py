@@ -228,3 +228,21 @@ async def test_review_distinguishes_a_short_delivery_from_a_held_end_card(webp_r
     for start, end in [(1, 2), (1.2, 2), (0.4, 0.4), (0.7, 0.2), (-1, 1), (False, 1)]:
         with pytest.raises(ValueError, match="start"):
             await view({**args, "start": start, "end": end})
+
+@pytest.mark.parametrize("ext", ["png", "webp"])
+def test_animation_converts_profile_before_matte(tmp_path, ext):
+    from ComfyArt.api.bot_media import animated_image
+
+    cms = pytest.importorskip("PIL.ImageCms")
+    # Swap the red and blue primary tags of a generated RGB profile.
+    # The expected output is independent of the conversion under test.
+    profile = cms.ImageCmsProfile(cms.createProfile("sRGB")).tobytes()
+    profile = profile.replace(b"rXYZ", b"_XYZ").replace(b"bXYZ", b"rXYZ").replace(b"_XYZ", b"bXYZ")
+    path = tmp_path / f"swapped.{ext}"
+    first = Image.new("RGBA", (24, 16), (220, 50, 20, 128))
+    second = Image.new("RGBA", first.size, (20, 50, 220, 255))
+    first.save(path, save_all=True, append_images=[second], duration=100, lossless=True, icc_profile=profile)
+    frames, _, _, info = animated_image(path, count=2, matte="#0a1420")
+    assert info["preview_icc"] == "converted_to_srgb"
+    assert frames[0][1].getpixel((0, 0)) == pytest.approx((15, 35, 126), abs=1)
+    assert frames[1][1].getpixel((0, 0)) == pytest.approx((220, 50, 20), abs=1)

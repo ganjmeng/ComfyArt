@@ -115,6 +115,8 @@ TOOLS: dict[str, dict] = {
             "8,847,360 pixels/frame, separate poster excluded). "
             "For animated images only, matte sets a #RRGGBB background for transparency in the preview "
             "and visual checks (default #e5e5e5). preview_matte reports the color. The file is unchanged. "
+            "For tagged animations preview_icc reports converted_to_srgb before compositing or unapplied. "
+            "If unapplied, verify colors separately. "
             "For video, audio_streams counts embedded audio tracks, including silent ones. Audio is not decoded. "
             "duration_s follows the video track. With audio, container_duration_s can include a longer "
             "soundtrack or start offset. duration_estimated=true marks a fallback to container timing. "

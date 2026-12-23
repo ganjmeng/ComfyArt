@@ -413,12 +413,30 @@ def _open_animation(path):
             raise ValueError(f"cannot decode animated {fmt}") from exc
 
 
+def _animation_transform(profile):
+    """Compile once per animation. A missing CMS or unusable profile is not a decode failure."""
+    try:
+        from PIL import ImageCms
+    except ImportError:
+        return None
+    try:
+        return ImageCms.buildTransform(io.BytesIO(profile), ImageCms.createProfile("sRGB"), "RGBA", "RGBA")
+    except (ImageCms.PyCMSError, OSError, ValueError, TypeError):
+        return None
+
+
 def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte):
-    # Composite before review, so the scan, seam checks and displayed pixels agree.
+    profile = im.info.get("icc_profile")
+    transform = _animation_transform(profile) if profile else None
+
+    # Transform before compositing. The matte is already sRGB and must not be
+    # converted with the artwork. Never alter Pillow's inter-frame canvas.
     def visible():
-        if im.mode == "RGB" and "transparency" not in im.info:
+        if transform is None and im.mode == "RGB" and "transparency" not in im.info:
             return im.copy()
         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
+        if transform is not None:
+            rgba = transform.apply(rgba)
         frame = Image.new("RGB", im.size, matte)
         frame.paste(rgba, mask=rgba.getchannel("A"))
         return frame
@@ -495,6 +513,8 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         selected[i] = visible()
     frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
     animation = {"cycle_frames": n, "preview_matte": matte}
+    if profile:
+        animation["preview_icc"] = "converted_to_srgb" if transform is not None else "unapplied"
     if isinstance(plays, int):
         animation["play_count"] = plays
     if boundary:
