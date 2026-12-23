@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { strToU8, zipSync } from 'fflate'
-import type { Editor } from 'tldraw'
+import { Mat, type Editor } from 'tldraw'
 
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
@@ -108,7 +108,7 @@ async function main() {
   assert.deepEqual(result.skill_image, { id: second, path })
   assert.equal((await tool('text', { action: 'read', id: second, path: textPath })).content, 'Use warm white type.')
 
-  const frame = { id: 'shape:fr', type: 'frame', props: { w: 200, h: 200 }, meta: {} }
+  const frame = { id: 'shape:fr', type: 'frame', opacity: 1, props: { w: 200, h: 200 }, meta: {} }
   const shapes = new Map<string, any>([[frame.id, frame]])
   const assets = new Map<string, any>()
   const editor = {
@@ -120,7 +120,7 @@ async function main() {
     getShapeAncestors: () => [],
     getColorMode: () => 'light',
     createAssets: (entries: any[]) => entries.forEach((entry) => assets.set(entry.id, entry)),
-    createShape: (shape: any) => shapes.set(shape.id, shape),
+    createShape: (shape: any) => shapes.set(shape.id, { opacity: 1, ...shape }),
     updateShape: (update: any) => Object.assign(shapes.get(update.id).props, update.props),
     run: (operation: () => void) => operation(),
   } as unknown as Editor
@@ -165,6 +165,8 @@ async function main() {
   // Both installations expose the same filename. Check the actual asset, including trimmed copies.
   let renderCalls = 0
   const lookupEditor = Object.assign({}, editor, {
+    isShapeHidden: () => false,
+    getShapeLocalTransform: (s: { x: number; y: number }) => Mat.Translate(s.x, s.y),
     getCurrentPage: () => ({ id: 'page:1' }), getAncestorPageId: () => 'page:1',
     getSortedChildIdsForParent: (id: string) =>
       [...shapes.values()].filter((shape) => shape.parentId === id).map((shape) => shape.id),
@@ -242,7 +244,10 @@ async function main() {
   shapes.delete(canvasCopy.id)
   await assert.rejects(exportBoard(frame, { ...exactText, ...secondImage }), /test render/)
   await assert.rejects(exportBoard(other, { required_skill_image: firstImage }), /test render/)
-  assert.equal(renderCalls, 2)
+  const detail = { left: .1, top: .2, right: .45, bottom: .8 }
+  await assert.rejects(exportBoard(frame, { ...secondImage, keep_visible: detail }), /test render/)
+  await assert.rejects(exportBoard(frame, { ...secondImage, keep_visible: { ...detail, right: .6 } }), /crop cuts into keep_visible/)
+  assert.equal(renderCalls, 3)
   shapes.set(canvasCopy.id, duplicateImage)
   assets.delete(shapes.get(otherImage.id).props.assetId)
   shapes.delete(otherImage.id)

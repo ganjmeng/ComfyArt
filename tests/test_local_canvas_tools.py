@@ -196,6 +196,30 @@ async def test_export_requires_confirmation_only_for_requested_layers(monkeypatc
         assert await export(request) == reply
 
 
+async def test_export_rechecks_protected_source_detail(monkeypatch):
+    frame = {"id": "shape:card", "width": 320, "height": 240}
+    detail = {"left": .25, "top": .1, "right": .75, "bottom": .9}
+    request = {**frame, "required_skill_image": {"id": "kit", "path": "item.png"}, "keep_visible": detail}
+    receipt = {**frame, "status": "done", "format": "png", "layers_checked": True, "sha256": "a" * 64,
+               "content_revision": "b" * 64, "url": "/api/view?filename=card.png&subfolder=comfyart&type=input"}
+
+    async def submit(action, fields, *_, **kwargs):
+        assert action == "export_artboard" and fields == request
+        return receipt
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(canvas, "verified_artboard_png", lambda *args: None)
+    export = canvas.TOOLS["export_artboard"]["handler"]
+    with pytest.raises(ValueError, match="required_skill_image"):
+        await export({**frame, "keep_visible": detail})
+    with pytest.raises(ValueError, match="normalized"):
+        await export({**request, "keep_visible": {**detail, "right": .1}})
+    with pytest.raises(ValueError, match="detail check unavailable"):
+        await export(request)
+    receipt["detail_checked"] = True
+    assert await export(request) == receipt
+
+
 async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatch):
     frame = {"id": "shape:menu", "width": 30, "height": 40}
     expected_rows = [["Balcony", "£18"], ["Floor", "£24"]]

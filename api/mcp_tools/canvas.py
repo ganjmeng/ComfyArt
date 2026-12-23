@@ -2416,6 +2416,10 @@ SPECS: dict[str, dict] = {
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
              "Successful requested layer checks return layers_checked=true. Inspect the rendered design separately."},
+         "keep_visible": {**_IMAGE_BOUNDS, "description":
+             "With required_skill_image, repeat place_image keep_visible normalized original bounds to check "
+             "the current crop and frame before export. Requires a direct rectangular image. "
+             "detail_checked confirms geometry only. Inspect the PNG for occlusion and legibility."},
          "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
                                      ["ask_id", "question_id"])},
         ["id", "width", "height"], timeout=SLOW_S),
@@ -2633,6 +2637,10 @@ async def _export_artboard(args: dict) -> dict:
 
     args = dict(args)
     args.pop(reviewed_artboard.BRIDGE, None)
+    if "keep_visible" in args:
+        if not isinstance(args.get("required_skill_image"), dict):
+            raise ValueError("Export keep_visible requires required_skill_image")
+        _check_image_detail({"keep_visible": args["keep_visible"]})
     row_revision, checks = None, {}
     if "required_rows" in args:
         row_revision, checks = await _check_export_rows(args.get("id"), args.pop("required_rows"))
@@ -2654,6 +2662,8 @@ async def _export_artboard(args: dict) -> dict:
         raise ValueError("The artboard export no longer matches the approved review")
     if ("required_text" in args or "required_skill_image" in args) and result.get("layers_checked") is not True:
         raise ValueError("Export layer checks unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
+    if "keep_visible" in args and result.get("detail_checked") is not True:
+        raise ValueError("Image detail check unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
     if not valid_content_revision(result["sha256"]):
         raise ValueError("saved PNG bytes do not match the rendered artboard")
     if row_revision is not None and result["content_revision"] != row_revision:

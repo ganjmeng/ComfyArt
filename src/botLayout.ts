@@ -499,6 +499,38 @@ function textProps(args: Args): Partial<TextShape['props']> {
   }
 }
 
+// Recheck the original asset rectangle on the live layer, after any later
+// edits. tldraw stores the crop in flipped coordinates. This checks geometry,
+// not the rendered pixels or anything painted over the image.
+function checkExportDetail(editor: Editor, frame: TLFrameShape, id: TLShapeId, detail: Args) {
+  const layer = editor.getShape(id)
+  if (layer?.type !== 'image' || layer.parentId !== frame.id || layer.props.crop?.isCircle ||
+      !layer.opacity || !frame.opacity || editor.isShapeHidden(layer) || editor.isShapeHidden(frame)) {
+    throw new CanvasInputError('keep_visible needs a visible rectangular image directly inside the artboard')
+  }
+  const { crop, flipX, flipY, w, h } = layer.props
+  const start = crop?.topLeft ?? { x: 0, y: 0 }
+  const end = crop?.bottomRight ?? { x: 1, y: 1 }
+  function axis(lo: number, hi: number, flip: boolean, a: number, b: number, size: number) {
+    if (![lo, hi, a, b, size].every(Number.isFinite) || lo < 0 || hi > 1 || lo >= hi || a >= b || size <= 0) {
+      throw new CanvasInputError('Invalid keep_visible bounds or image crop')
+    }
+    const left = flip ? 1 - hi : lo
+    const right = flip ? 1 - lo : hi
+    if (left < a - 1e-9 || right > b + 1e-9) {
+      throw new CanvasInputError('Image crop cuts into keep_visible. Check the source and framing before export.')
+    }
+    return [(left - a) * size / (b - a), (right - left) * size / (b - a)]
+  }
+  const [x, width] = axis(detail?.left, detail?.right, flipX, start.x, end.x, w)
+  const [y, height] = axis(detail?.top, detail?.bottom, flipY, start.y, end.y, h)
+  const corners = editor.getShapeLocalTransform(layer).applyToPoints(new Box(x, y, width, height).corners)
+  if (!corners.every(p => p.x >= -1e-6 && p.y >= -1e-6 &&
+      p.x <= frame.props.w + 1e-6 && p.y <= frame.props.h + 1e-6)) {
+    throw new CanvasInputError('Artboard clips keep_visible. Check image position and rotation before export.')
+  }
+}
+
 type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
 
 async function exportArtboard(editor: Editor, args: Args, chat: string, review?: ApprovedArtboardExport) {
@@ -528,6 +560,9 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     if (review && review.revision !== revision) throw new CanvasInputError('artboard changed since review')
     // Check inside the revision watch: resolving a bundled image can yield to edits.
     const requiredOverflows: { index: number, [edge: string]: number }[] = []
+    if (args.keep_visible !== undefined && args.required_skill_image === undefined) {
+      throw new CanvasInputError('Export keep_visible requires required_skill_image')
+    }
     const checkLayers = args.required_text !== undefined || args.required_skill_image !== undefined
     if (checkLayers) {
       const page = editor.getAncestorPageId(frame)
@@ -554,6 +589,9 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         if (!('image_hits' in hits) || hits.image_hits[0].ids.length !== 1) {
           throw new CanvasInputError('Expected exactly one required_skill_image layer. Check the artboard and image source.')
         }
+        if (args.keep_visible !== undefined) {
+          checkExportDetail(editor, frame, hits.image_hits[0].ids[0], args.keep_visible)
+        }
       }
       currentFrame()
     }
@@ -568,7 +606,10 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     if (review && digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
     currentFrame()
     // These checks belong to this request, not to the saved canvas metadata.
-    const warnings = requiredOverflows.length ? { required_text_overflows: requiredOverflows } : {}
+    const checks = {
+      ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
+      ...(args.keep_visible !== undefined && { detail_checked: true }),
+    }
     const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest,
       ...(checkLayers && { layers_checked: true }) }
     if (review) {
@@ -579,7 +620,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         throw new CanvasInputError('saved PNG differs from the reviewed artboard')
       }
       currentFrame()
-      return { id: frame.id, status: 'done', ...delivery, url: review.url, ...warnings }
+      return { id: frame.id, status: 'done', ...delivery, url: review.url, ...checks }
     }
     const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
     // Identical artwork on separately named or duplicated boards must remain independently downloadable.
@@ -593,7 +634,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       const bounds = editor.getShapePageBounds(current)
       if (bounds) fitDelivery(editor, bounds)
     }
-    return { id: frame.id, status: 'done', ...saved, ...warnings }
+    return { id: frame.id, status: 'done', ...saved, ...checks }
   } finally {
     dispose()
   }
