@@ -1004,7 +1004,7 @@ async def test_place_html_requires_all_table_headers_when_requested(monkeypatch)
         assert fields["_table_header"] == hashlib.sha256(b'["Pass","Member","Guest"]').hexdigest()
         assert len(fields["_table_rows"]) == 1 and "expected_csv" not in fields
         return dict(id="shape:page", checked_tables=fields["table_ids"], rows_per_table=1,
-                    table_header_checked=next(confirmations), csv_sha256="untrusted")
+                    table_header_checked=next(confirmations), csv_sha256="untrusted", table_review="stale")
 
     monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
     monkeypatch.setattr(canvas, "submit_command", submit)
@@ -1014,10 +1014,19 @@ async def test_place_html_requires_all_table_headers_when_requested(monkeypatch)
     for _ in range(2):
         result = await place(args)
         assert result["id"] == "shape:page" and result["tables_unverified"]
-        assert not {"checked_tables", "csv_sha256", "table_header_checked"}.intersection(result)
+        assert not {"checked_tables", "csv_sha256", "table_header_checked", "table_review"}.intersection(result)
     result = await place(args)
     assert result["table_header_checked"] is True and result["rows_per_table"] == 1
+    assert result["table_review"] == {"adjacent": {"row": "header", "columns": [2, 3]},
+                                      "token": {"row": "header", "column": 2}}
     assert result["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
+
+
+def test_table_review_picks_neighbors_and_tokens_without_echoing_copy():
+    rows = [["A", "400\u00a0USD", "OK"], ["B", "双人票", "入场前 需预约"]]
+    assert canvas._table_review(rows, False) == {
+        "adjacent": {"row": 2, "columns": [2, 3]}, "token": {"row": 1, "column": 2},
+    }
 
 
 async def test_place_html_checks_copy_against_language_header(monkeypatch):

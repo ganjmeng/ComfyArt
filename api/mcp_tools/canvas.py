@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+import unicodedata
 import zlib
 from collections import deque
 from itertools import islice, zip_longest
@@ -682,6 +683,31 @@ async def _skill_csv_data(ref: dict, *, header: list[str] | None = None,
     return data, hashlib.sha256(text.encode()).hexdigest()
 
 
+def _table_review(data: list[list[str]], has_header: bool) -> dict:
+    """Pick close reading targets from checked text. No font or CSS measurements."""
+    def units(text: str) -> int:
+        return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1
+                   for c in text if unicodedata.category(c) not in ("Mn", "Me", "Cf"))
+
+    review = {}
+    pair_max = token_max = -1
+    for index, cells in enumerate(data, 0 if has_header else 1):
+        row = index or "header"
+        previous = 0
+        for col, cell in enumerate(cells, 1):
+            width = units(cell)
+            if col > 1 and previous + width > pair_max:
+                pair_max = previous + width
+                review["adjacent"] = {"row": row, "columns": [col - 1, col]}
+            previous = width
+            # Keep nonbreaking spaces with their amounts and units.
+            longest = max(map(units, re.split(r"[ \t]+", cell)))
+            if longest > token_max:
+                token_max = longest
+                review["token"] = {"row": row, "column": col}
+    return review
+
+
 async def _skill_csv_rows(ref: dict, key_columns: int) -> tuple[dict, str]:
     data, digest = await _skill_csv_data(ref)
     return _brief_rows(data, key_columns), digest
@@ -1207,6 +1233,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "place_html" and "table_ids" in args:
             result.pop("csv_sha256", None)
             result.pop("tables_unverified", None)
+            result.pop("table_review", None)
             checked_header = result.pop("table_header_checked", None)
             count = result.get("rows_per_table")
             if (result.get("checked_tables") != args["table_ids"] or type(count) is not int
@@ -1216,6 +1243,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["tables_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
             else:
                 result["csv_sha256"] = csv_digest
+                result["table_review"] = _table_review(data, check_header)
                 if check_header:
                     result["table_header_checked"] = True
         if action == "place_html" and args.get("check_navigation"):
@@ -2524,7 +2552,9 @@ SPECS: dict[str, dict] = {
              "Returns checked_tables, rows_per_table and csv_sha256. When a checked cell or ancestor through "
              "its table has hidden or aria-hidden=true, table_hidden_cell_count counts affected cells and "
              "table_hidden_cells lists up to 8 locations (1-based row and column, or row=header). "
-             "Inspect before delivery. CSS and containers outside the table are not checked."},
+             "table_review locates the longest adjacent pair and space/tab-delimited token by estimated "
+             "text length across verified rows (same indexing). Inspect spacing and wrapping in every layout. "
+             "CSS, rendered widths and containers outside the table are not checked."},
          "check_table_header": {"type": "boolean", "description":
              "With table_ids and expected_csv.has_header=true, require each table to match the CSV header "
              "in a single thead row of plain th cells without spans. Returns table_header_checked=true."},
