@@ -441,3 +441,37 @@ async def test_mixed_reference_order_after_compression(monkeypatch, brief, notes
         if brief:
             assert brief not in content
     assert history == original_history
+
+
+@pytest.mark.parametrize("card", [True, False])
+async def test_detached_reference_instructions_stay_with_their_uploads(monkeypatch, card):
+    from ComfyArt.api.bot_turns import format_ref_lines
+
+    refs = [{"id": "shape:cut", "src": "outline.png"}, {"id": "shape:ink", "src": "texture.png"}]
+    caption = "第一张只取轮廓，第二张只取材质。保留纸白，不加文字。"
+    history = [{"role": "user", "text": "Poster"}, {"role": "assistant", "text": "draft " * 5000}]
+    if card:
+        history.append({"role": "assistant", "question_answers": [{"question_id": "color", "other_text": "Teal"}]})
+    history.extend([{"role": "user", "text": "\n".join(format_ref_lines(refs)), "refs": refs},
+                    {"role": "assistant", "text": "Received."},
+                    {"role": "user", "text": caption},
+                    *({"role": "user", "text": f"later {i}"} for i in range(6))])
+    original = deepcopy(history)
+    turn, provider = _turn(), _p()
+    turn.history = history
+    model = Model("Poster").install(monkeypatch, provider)
+    rule = local_llm.fit_history(history, context_window=WINDOW)
+    summarized = await _hist(provider, turn)
+    assert summarized == await _hist(provider, turn)
+    assert len(model.calls) == 1 and caption not in str(model.calls)
+    for result in (rule, summarized):
+        upload, instruction = result[-8:-6]
+        assert upload["role"] == instruction["role"] == "user"
+        assert [r["id"] for r in json.loads(upload["content"].split("\n", 1)[1])["images"]] == [
+            "shape:cut", "shape:ink"]
+        assert json.loads(instruction["content"].split("\n", 1)[1]) == {"edit": caption}
+        assert caption not in result[0]["content"]
+    short = local_llm.fit_history(history, context_window=WINDOW,
+                                  max_input_tokens=local_llm._message_tokens(rule[-6:]) + 100)
+    assert short[1:] == rule[-6:] and caption not in short[0]["content"]
+    assert history == original

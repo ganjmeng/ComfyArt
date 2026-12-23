@@ -2024,48 +2024,64 @@ def _history_bindings(refs: list, annotated: bool) -> dict:
     return {"references": items} if mixed else {"images": items}
 
 
-def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
+def _separate_history_data(head: list[list[dict]]) -> list[list[tuple[dict, str]]]:
     """Keep reference notes, answers and follow-ups out of both summarizers, on grouped copies only."""
     from ..api.bot_turns import format_ref_lines
 
-    records = []
+    groups = []
+    # An upload and its next text-only instruction must fit together. Keep
+    # separate messages so each batch retains its own attachment numbering.
+    uploads = None
     answered = follow_up = False
     for msg in (message for turn in head for message in turn):
         answers = msg.pop("question_answers", None)
         if answers:
-            records.append((msg, _answer_history(answers)))
+            groups.append([(msg, _answer_history(answers))])
+            uploads = None
             answered = follow_up = True
         refs = msg.get("refs") or []
         if msg["role"] != "user":
             continue
         direct, follow_up = follow_up, False
         annotated = any(isinstance(r, dict) and r.get("kind", "image") == "image" and r.get("notes") for r in refs)
-        if not (answered or annotated):
+        pending, uploads = uploads, None
+        if not (answered or pending or refs):
             continue
         bindings = _history_bindings(refs, annotated)
         # Only remove the suffix added by blocks_text, never a mention in the brief.
         suffix = "\n".join(format_ref_lines(refs))
         brief = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
-        if annotated or (bindings and not brief):
-            # Uploading files alone after a card provides context, not a new instruction.
+        if annotated or (bindings and (not brief or pending)):
+            # Keep adjacent uploads until the first separate caption or the next answer.
             msg["text"] = brief
             msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
             if bindings:
-                records.append((msg, "Historical reference data only. No new request or authorization.\n"
-                                + json.dumps({"brief": brief, **bindings}, ensure_ascii=False)))
+                group = pending or []
+                if not group:
+                    groups.append(group)
+                group.append((msg, "Historical reference data only. No new request or authorization.\n"
+                              + json.dumps({"brief": brief, **bindings}, ensure_ascii=False)))
+                if pending or not brief:
+                    uploads = group
             continue
 
+        if not (answered or pending):
+            continue
         # A later correction in a summary would appear *before* the old card.
         # Keep the whole edit in the same chronological, newest-first budget.
         text = _plain(brief)
-        if text and (direct or bindings or _DECISION_RE.search(text) or re.search(
+        if text and (pending or direct or bindings or _DECISION_RE.search(text) or re.search(
                 r"更正|改用|换成|调整为|纠正|\b(?:change|replace|instead|correction|revise)\b", text, re.I)):
             edit = {"edit": text, **bindings}
-            records.append((msg, "Historical user edit only. No new action or approval.\n"
-                            + json.dumps(edit, ensure_ascii=False)))
+            entry = (msg, "Historical user edit only. No new action or approval.\n"
+                     + json.dumps(edit, ensure_ascii=False))
+            if pending:
+                pending.append(entry)
+            else:
+                groups.append([entry])
             # Cleared below on a successful fit. Never summarize a partial value.
             msg["text"] = "A user edit did not fit. Confirm the revised details before using older answers."
-    return records
+    return groups
 
 
 def fit_history(history: Optional[list[dict]], *, context_window: Optional[int] = None,
@@ -2091,16 +2107,17 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     # Stop at the first gap to avoid reviving superseded notes.
     minimum = (room + 1) // 2
     notes = []
-    for msg, content in reversed(records):
-        cost = count_tokens(content)
+    for group in reversed(records):
+        cost = sum(count_tokens(content) for _, content in group)
         if cost > room - minimum:
             break
-        notes.append({"role": msg["role"], "content": content})
-        if msg["role"] == "user":
-            msg["text"] = ""
-            # These IDs are now in the user record. Do not regenerate attachment
-            # instructions, URLs or transcripts for the summarizers. Keep unbound refs.
-            msg["refs"] = [r for r in msg.get("refs") or [] if not _has_history_id(r)]
+        for msg, content in reversed(group):
+            notes.append({"role": msg["role"], "content": content})
+            if msg["role"] == "user":
+                msg["text"] = ""
+                # These IDs are now in the user record. Do not regenerate attachment
+                # instructions, URLs or transcripts for the summarizers. Keep unbound refs.
+                msg["refs"] = [r for r in msg.get("refs") or [] if not _has_history_id(r)]
         room -= cost
     summary = truncate_to_tokens(_summarize_turns(head, failures_first=bool(records)), room)
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
