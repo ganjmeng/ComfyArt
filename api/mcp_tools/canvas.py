@@ -650,13 +650,17 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
-def _check_image_detail(crop, keep_visible):
-    """Check source coordinates before resolving the image or creating a layer."""
-    for name, box in (("crop", crop), ("keep_visible", keep_visible)):
+def _check_image_detail(args):
+    """Keep explicit crops exact. The editor can fit a detail using the actual asset size."""
+    for name in ("keep_visible", "crop"):
+        if name not in args:
+            return
+        box = args[name]
         if (not isinstance(box, dict) or box.keys() != set(_IMAGE_EDGES)
                 or not all(type(v) in (int, float) and 0 <= v <= 1 for v in box.values())
                 or box["left"] >= box["right"] or box["top"] >= box["bottom"]):
             raise ValueError(f"{name} must be ordered normalized bounds inside the original image")
+    crop, keep_visible = args["crop"], args["keep_visible"]
     cut = [e for e in ("left", "top") if crop[e] > keep_visible[e]]
     cut.extend(e for e in ("right", "bottom") if crop[e] < keep_visible[e])
     if cut:
@@ -676,7 +680,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "place_html" and type(args.get("check_navigation", False)) is not bool:
             raise ValueError("check_navigation must be a boolean")
         if action == "place_image" and "keep_visible" in args:
-            _check_image_detail(args.get("crop"), args.pop("keep_visible"))
+            _check_image_detail(args)
+            if "crop" in args:
+                del args["keep_visible"]  # already checked, preserve the explicit placement protocol
         if action == "get_canvas" and "find_skill_image" in args:
             ref, frames = args["find_skill_image"], args.get("ids")
             if (args.keys() - {"page", "ids", "find_skill_image"}
@@ -2156,7 +2162,7 @@ SPECS: dict[str, dict] = {
         "Place a new editable copy of an image inside a frame without changing its source. "
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
-        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "on the original asset, even if already cropped. Supply crop, keep_visible or both. Use 0, 0, 1, 1 for the whole image. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
@@ -2166,9 +2172,10 @@ SPECS: dict[str, dict] = {
          "frame": _PLACE["frame"], **_REGION,
          "crop": _IMAGE_BOUNDS,
          "keep_visible": {**_IMAGE_BOUNDS, "description":
-             "Optional bounds of a required detail on the original, in the same normalized coordinates as crop. "
-             "Reject placement if the crop would cut into this region. Does not check later edits or overlays."}},
-        ["frame", "x", "y", "width", "height", "crop"]),
+             "Protected detail in normalized original bounds including desired padding. "
+             "Omit crop to fit the largest centred crop shifted to retain that region. Returns applied_crop. "
+             "Rejects impossible fits and explicit crops that cut it. Does not check later edits or overlays."}},
+        ["frame", "x", "y", "width", "height"]),
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "

@@ -62,6 +62,24 @@ function addVectorBatch(editor: Editor, args: Args) {
   return { shapes: ids }
 }
 
+// Largest crop matching the destination. Keep the original centre unless that
+// would trim the protected detail, then shift only as far as necessary.
+function coverDetail(detail: Args, relativeAspect: number) {
+  function interval(start: number, end: number, span: number) {
+    if (![start, end, span].every(Number.isFinite) || start < 0 || end > 1 || start >= end || span <= 0) {
+      throw new CanvasInputError('Expected normalized keep_visible bounds and valid image dimensions')
+    }
+    if (end - start > span + Number.EPSILON) {
+      throw new CanvasInputError('Cannot fit keep_visible. Change the destination aspect ratio or leave margins.')
+    }
+    const offset = Math.min(start, Math.max((1 - span) / 2, end - span))
+    return [offset, Math.min(1, Math.max(end, offset + span))]
+  }
+  const [left, right] = interval(detail?.left, detail?.right, Math.min(1, relativeAspect))
+  const [top, bottom] = interval(detail?.top, detail?.bottom, Math.min(1, 1 / relativeAspect))
+  return { left, top, right, bottom }
+}
+
 function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frame?.type !== 'frame') throw new Error('destination must be a frame')
@@ -70,7 +88,9 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
       x + width > frame.props.w || y + height > frame.props.h) {
     throw new Error('the destination rectangle must be inside the frame')
   }
-  const { left, top, right, bottom } = args.crop ?? {}
+  const applied = args.crop === undefined && args.keep_visible !== undefined
+    ? coverDetail(args.keep_visible, (width / height) / (source.w / source.h)) : undefined
+  const { left, top, right, bottom } = applied ?? args.crop ?? {}
   if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
       left >= right || top >= bottom) {
     throw new Error('crop must be ordered normalized bounds inside the original image')
@@ -90,7 +110,7 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
     scale_y: Number((height / cropHeight).toPrecision(10)),
   }
   const valid = Object.values(metrics).every(value => Number.isFinite(value) && value > 0)
-  return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? metrics : undefined }
+  return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? { ...metrics, ...(applied && { applied_crop: applied }) } : undefined }
 }
 
 function checkAttachedImage(args: Args, id: unknown) {

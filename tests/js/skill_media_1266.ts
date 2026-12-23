@@ -226,8 +226,40 @@ async function main() {
   assert.ok(shapes.has(attachmentId))
   assert.deepEqual(attachmentReceipt, { crop_width_px: 1.25, crop_height_px: 2, scale_x: 60.2, scale_y: 60 })
 
+  const target = { frame: frame.id, x: 4, y: 6 }
+  const portrait = { ...target, skill_image: result.skill_image, width: 50, height: 100 }
+  const landscape = { ...target, id: canvasCopy.id, width: 100, height: 50 }
+  const { id: portraitId, ...portraitReceipt } = await place({
+    ...portrait, keep_visible: { left: .5, top: .25, right: .875, bottom: .75 },
+  })
+  assert.deepEqual(portraitReceipt, {
+    crop_width_px: 1, crop_height_px: 2, scale_x: 50, scale_y: 50,
+    applied_crop: { left: .375, top: 0, right: .875, bottom: 1 },
+  })
+  assert.deepEqual(shapes.get(portraitId).props.crop, {
+    topLeft: { x: .375, y: 0 }, bottomRight: { x: .875, y: 1 },
+  })
+  const { id: landscapeId, ...landscapeReceipt } = await place({
+    ...landscape, keep_visible: { left: .25, top: .125, right: .75, bottom: .5 },
+  })
+  assert.deepEqual(landscapeReceipt, {
+    crop_width_px: 2, crop_height_px: 1, scale_x: 50, scale_y: 50,
+    applied_crop: { left: 0, top: .125, right: 1, bottom: .625 },
+  })
+  assert.deepEqual(shapes.get(landscapeId).props.crop, {
+    topLeft: { x: 0, y: .125 }, bottomRight: { x: 1, y: .625 },
+  })
+  assert.equal(shapes.get(landscapeId).props.assetId, shape.props.assetId)
+
   const writes = shapes.size
   const assetCount = assets.size
+  await assert.rejects(place({
+    ...portrait, keep_visible: { left: .125, top: .25, right: .875, bottom: .75 },
+  }), /keep_visible/)
+  await assert.rejects(place({ ...landscape, keep_visible: null }), /keep_visible/)
+  assert.equal(shapes.size, writes)
+  assert.equal(assets.size, assetCount)
+
   const reads = requests.length
   await assert.rejects(place({ ...args, id }), /either a canvas id or a skill_image/)
   await assert.rejects(place({ ...args, skill_image: { id: second, path: 'references/missing.png' } }), /installed local image/)

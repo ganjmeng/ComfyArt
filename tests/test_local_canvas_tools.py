@@ -75,6 +75,16 @@ async def test_keep_visible_rejects_clipped_detail_before_placement(monkeypatch)
     assert await place_image({**args, "keep_visible": detail}) == {"id": "shape:copy"}
     assert calls == [("place_image", args)]
 
+    auto = {key: value for key, value in args.items() if key != "crop"}
+    for invalid in (None, {}, {**detail, "left": True}, {**detail, "right": 1.01},
+                    {**detail, "bottom": detail["top"]}):
+        with pytest.raises(ValueError, match="keep_visible"):
+            await place_image({**auto, "keep_visible": invalid})
+    assert calls == [("place_image", args)]
+    auto["keep_visible"] = detail
+    assert await place_image(auto) == {"id": "shape:copy"}
+    assert calls[-1] == ("place_image", auto)
+
 
 async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkeypatch):
     args = {"ids": ["shape:wide", "shape:tall"], "find_text": "20:00"}
