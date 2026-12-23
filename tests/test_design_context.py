@@ -31,6 +31,25 @@ def test_linked_image_guide_survives_only_as_a_complete_tool_read():
     assert not _design_reads([*groups, plain], 3, "paper", cost, 1024)
 
 
+def test_design_and_linked_style_read_in_parallel_are_indivisible():
+    path = "print/contrast.md"
+    args = {"action": "read", "id": "set"}
+    brief = step("brief", "skill", {**args, "path": "DESIGN.md"},
+                 {"id": "set", "path": "DESIGN.md", "content": "Preserve the skyline."})
+    guide = step("guide", "skill", {**args, "path": path}, {
+        "id": "set", "path": path, "image_paths": ["print/sky.png"], "content": "Outline only.",
+    })
+    batch = [{"role": "assistant", "tool_calls": brief[0]["tool_calls"] + guide[0]["tool_calls"]},
+             brief[1], guide[1]]
+    cost = messages_tokens(batch)
+    assert _design_reads([batch], 1, "set", cost, 1024) == {0}
+    assert not _design_reads([batch], 1, "set", cost - 1, 1024)
+    assert _design_reads([batch, guide], 2, "set", cost, 1024) == {1}
+    partial = {**json.loads(guide[1]["content"]), "offset": 0, "has_more": True}
+    batch[-1] = {**guide[1], "content": json.dumps(partial)}
+    assert not _design_reads([batch], 1, "set", cost * 2, 1024)
+
+
 def test_design_survives_compression_as_tool_data_only():
     rule = "Leave the binding edge unprinted."
     read = step("read", "skill", {"id": "atlas", "action": "read"}, {

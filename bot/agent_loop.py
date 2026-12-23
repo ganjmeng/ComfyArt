@@ -882,6 +882,12 @@ def _complete_data_reads(pages, folded, image_tokens):
                 yield indices, cost
 
 
+def _indexed_guide(data):
+    # The package reader indexes linked local images on page zero only.
+    images = data.get("image_paths")
+    return isinstance(images, list) and images and all(isinstance(p, str) and p.strip() for p in images)
+
+
 def _design_reads(groups, folded, active_skill, available, image_tokens):
     """Keep complete read exchanges under their original tool role, never as user instructions.
 
@@ -893,16 +899,15 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     primary, extra = [], []
     files = {}
     guides = {}
+    guide_batches = []
 
     def fit():
         # Keep the brief and complete data files ahead of optional image guides.
-        # The package reader indexes linked local images on page zero only.
         candidates = primary + extra + list(_complete_data_reads(files, folded, image_tokens))
         for path, reads in guides.items():
-            images = reads[-1][3].get("image_paths")
-            if isinstance(images, list) and images and all(isinstance(p, str) and p.strip() for p in images):
+            if _indexed_guide(reads[-1][3]):
                 candidates.extend(_complete_data_reads({path: reads}, folded, image_tokens))
-        return _fit_design_reads(candidates, available)
+        return _fit_design_reads(candidates + guide_batches, available)
 
     seen_pages = set()
     seen_docs = set()
@@ -964,7 +969,14 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 if len(calls) == 1 and data.get("path") == path:
                     bucket = guides if path.lower().endswith(".md") else files
                     bucket.setdefault(path, []).append((index, group, offset, data))
-                continue
+                    continue
+                # A parallel read can carry the brief and its visual examples
+                # together. Admit only whole, unpaged Markdown beside the brief.
+                # Paged files still need the separate continuity check above.
+                if (len(calls) == 1 or not path.lower().endswith(".md") or offset
+                        or data.keys() & {"offset", "total_chars", "next_offset", "has_more"}
+                        or not data.get("content") or not _indexed_guide(data)):
+                    continue
             if "error" in data or "omitted" in data or data.get("offset", 0) != offset:
                 continue
             if path:
@@ -991,6 +1003,8 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         docs = {path for _, path, offset in pages if path or offset == 0}
         if index < folded:
             bucket = primary if docs - seen_docs else extra
+            if not any(not path or path in _DESIGN_DOCUMENTS for _, path, _ in pages):
+                bucket = guide_batches
             bucket.append(([index], messages_tokens(group, image_tokens)))
         seen_docs.update(docs)
     return fit()
