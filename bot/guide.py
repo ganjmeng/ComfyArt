@@ -85,7 +85,7 @@ AGENT_GUIDE = (
     "menu in target order. Check labels and destinations at both widths. If navigation_unverified or copy_unverified, "
     "keep the placed id and check manually. Inspect currency_review rows against the source in every language. "
     "Match each price to its item and serving basis in the approved copy, even under the same currency. "
-    "Check per-person versus total terms. Never infer currency from a symbol or locale. "
+    "Check grouping and decimal marks against the brief, and per-person versus total terms. Never infer currency from a symbol or locale. "
     "Inspect quantity_review rows for differing values, signs, units or missing specs. Keep dimension axes in "
     "brief order and read every value with its unit at narrow width. Read both bounds "
     "of each range and distinguish a setpoint from its tolerance at final size. Separate documented "

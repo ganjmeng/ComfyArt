@@ -778,18 +778,35 @@ def _currency_review(data: list[list[str]]) -> dict:
             return set()
         return set(codes.findall(text)) | {c for c in text if unicodedata.category(c) == "Sc"}
 
+    def normalized(token: str) -> str:
+        # Only remove a punctuation group separator when the decimal mark
+        # disambiguates it or there are multiple groups. NFKC folds narrow NBSP.
+        token = token.replace(" ", "")
+        if "," in token and "." in token:
+            token = token.replace("," if token.rfind(".") > token.rfind(",") else ".", "")
+        elif token.count(",") > 1 or token.count(".") > 1:
+            token = token.replace(",", "").replace(".", "")
+        elif re.fullmatch(r"[+−-]?[0-9]{1,3}[.,][0-9]{3}", token):
+            # 1,000 can mean one or a thousand. Never silently equate it to 1.
+            return "ambiguous:" + token
+        value = _review_decimal(token)
+        return "0." if value == "-0." else value
+
     def amounts(text: str, marker: str) -> list[str]:
-        # Compare simple decimals adjacent to the marker, ignoring unrelated numbers.
         unit = re.escape(marker)
         if marker.isalpha():
             unit = rf"(?<![A-Za-z]){unit}(?![A-Za-z])"
-        number = r"([+−-]?[0-9]+(?:[.,][0-9]+)?)"
+        # Consume the whole price before testing adjacency to the marker.
+        number = (r"([+−-]?(?:[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|"
+                  r"[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]+)?|"
+                  r"[0-9]{1,3}(?: [0-9]{3})+(?:[.,][0-9]+)?|[0-9]+(?:[.,][0-9]+)?))")
+        # A date or quantity before a tightly prefixed price (2027 €90)
+        # must not consume its currency sign as a suffix.
         pairs = re.findall(
-            rf"{unit}\s*{number}(?![0-9]|[.,][0-9])|(?<![0-9.,]){number}\s*{unit}",
+            rf"{unit}\s*{number}(?![0-9]|[.,][0-9])|(?<![0-9.,]){number}\s*{unit}(?![+−-]?[0-9])",
             unicodedata.normalize("NFKC", text),
         )
-        values = (_review_decimal(left or right) for left, right in pairs)
-        return sorted("0." if value == "-0." else value for value in values)
+        return sorted(normalized(left or right) for left, right in pairs)
 
     rows = []
     for index, row in enumerate(data, 1):
@@ -2787,7 +2804,7 @@ SPECS: dict[str, dict] = {
              "and aria-labelledby. Checks static copy only, not image contents or screen reader output. "
              "Returns checked_languages and checked_copy_rows. Optional currency_review gives row_count and "
              "up to 8 one-based CSV data rows to inspect for shared $/¥ signs, differing markers "
-             "(symbols and selected codes) or differing simple amounts next to a single common marker. "
+             "(symbols and selected codes) or differing amounts next to a single common marker, including grouped prices. "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "including ordered 2D/3D dimensions in mm or cm, "

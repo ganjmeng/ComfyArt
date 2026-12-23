@@ -1150,6 +1150,24 @@ def test_localized_amount_review_keeps_prices_private():
     ]}
 
 
+def test_localized_price_groups_preserve_leading_digits():
+    assert canvas._currency_review([
+        ["pass", "€1,480.50", "1.840,50 €"],
+        ["pair", "1\u202f480,50 €", "2 480,50 €"],
+        ["same", "EUR 1,480.50", "1\u00a0480,5 EUR", "1.480,50 EUR"],
+        ["set", "£2,930.00 / £18", "18 £ / 2 930 £"],
+        ["total", "€1,220,000", "1.220.000 €"],
+        ["ambiguous", "€1,000", "1 €"],
+        ["date", "2027-12-18 €19.50", "18/12/2027 €19,50"],
+        ["year", "2 May 2027 €65", "2 mai 2027 €95"],
+    ]) == {"row_count": 4, "rows": [
+        {"row": 1, "reason": "different_amounts"},
+        {"row": 2, "reason": "different_amounts"},
+        {"row": 6, "reason": "different_amounts"},
+        {"row": 8, "reason": "different_amounts"},
+    ]}
+
+
 async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
     ref = {"id": "kit", "path": "specs.csv", "has_header": True}
     text = 'id,en,fr\nload,12 V / 2.5 W,"2,5 W / 12 V"\nlow,−4°C,4 °C\nnet,180 g,180 kg\nmax,30 W,Max'
