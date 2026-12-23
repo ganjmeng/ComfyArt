@@ -958,6 +958,26 @@ async def test_place_html_validates_required_navigation_and_browser_confirmation
     assert calls == [args, args]
 
 
+async def test_place_html_requires_link_confirmation_when_mapping_menus(monkeypatch):
+    menu = {"nav_ids": ["wide", "small"], "target_ids": ["dates", "tickets"],
+            "link_ids": [["day", "buy"], ["dayM", "buyM"]]}
+    args = {"html": "<html></html>", "check_navigation": True, "required_navigation": menu}
+    confirmations = iter([{}, {"link_ids_checked": True}])
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields["required_navigation"] == menu
+        return {"id": "shape:p", "checked_links": 4, "navigation_checked": True, **next(confirmations)}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    for invalid in ([["a", "b"]], [["a"], ["b"]], [["a", "b"], ["c", "b"]]):
+        with pytest.raises(ValueError, match="link_ids"):
+            await place({**args, "required_navigation": {**menu, "link_ids": invalid}})
+    old = await place(args)
+    assert old["id"] == "shape:p" and old["navigation_unverified"] and "navigation_checked" not in old
+    assert (await place(args))["link_ids_checked"] is True
+
+
 async def test_place_html_checks_each_csv_table(monkeypatch):
     import hashlib
 

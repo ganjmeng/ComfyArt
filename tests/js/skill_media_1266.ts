@@ -81,6 +81,16 @@ async function main() {
   assert.throws(() => checkPageNavigation(navPage(cafe.replace('#', '&nbsp;#'))), /local href/)
   assert.throws(() => checkPageNavigation(navPage(cafe.replace('A9', 'A9&nbsp;'))), /target id/)
 
+  const routes = { nav_ids: ['bar'], target_ids: ['sale', 'lineup'], link_ids: [['buy', 'see']] }
+  const menuPage = (first: string, second: string, extra = '') => navPage(
+    '<nav id="bar"><a id="see" data-nav href="#' + second + '">Bands</a>'
+    + '<a id="buy" data-nav href="#' + first + '">Tickets</a>' + extra + '</nav>'
+    + '<section id="sale"></section><section id="lineup"></section>')
+  assert.equal(checkPageNavigation(menuPage('sale', 'lineup'), routes), 2)
+  assert.throws(() => checkPageNavigation(menuPage('lineup', 'sale'), routes), /buy.*sale.*bar/)
+  assert.throws(() => checkPageNavigation(menuPage('sale', 'lineup', '<p id="buy"></p>'), routes), /buy/)
+  assert.throws(() => checkPageNavigation(menuPage('sale', 'lineup'), { ...routes, link_ids: [[]] }), /link_ids/)
+
   const requiredNavigation = { nav_ids: ['wide', 'small'], target_ids: ['details'] }
   const wideNav = `<nav id="wide">${navLink}</nav>`
   const smallNav = `<nav id="small">${navLink}</nav>`

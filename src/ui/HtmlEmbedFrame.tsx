@@ -41,7 +41,7 @@ function fragmentHref(value?: string) {
   return value?.replace(/^[ \t\r\n\f]+/, '')
 }
 
-type RequiredNavigation = { nav_ids: string[]; target_ids: string[] }
+type RequiredNavigation = { nav_ids: string[]; target_ids: string[]; link_ids?: string[][] }
 
 function validIds(ids: unknown): ids is string[] {
   return Array.isArray(ids) && ids.length > 0 && ids.length <= 12 && new Set(ids).size === ids.length
@@ -277,6 +277,13 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
   if (required !== undefined && (!validIds(required?.nav_ids) || !validIds(required?.target_ids))) {
     throw new Error('Use distinct nav_ids and target_ids for required_navigation')
   }
+  const bindings = required?.link_ids
+  if (required && bindings !== undefined && (!Array.isArray(bindings)
+    || bindings.length !== required.nav_ids.length
+    || !bindings.every(row => validIds(row) && row.length === required.target_ids.length)
+    || new Set(bindings.flat()).size !== bindings.length * required.target_ids.length)) {
+    throw new Error('Use distinct link_ids with one row per nav in target_ids order')
+  }
   type Menu = Map<string, PageElement[]>
   const menus = new Map<string, Menu>()
   const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Menu }[] = [
@@ -349,10 +356,10 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     if (!ids.get(target)) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
   }
   if (required) {
-    for (const id of required.nav_ids) {
+    for (const [row, id] of required.nav_ids.entries()) {
       const links = menus.get(id)
       if (!links || !ids.get(id)) throw new Error(`Expected one nav with id "${id}"`)
-      for (const target of required.target_ids) {
+      for (const [col, target] of required.target_ids.entries()) {
         const entries = links.get(target)
         if (!entries) throw new Error(`Missing a[data-nav] link to "#${target}" in nav "${id}"`)
         const destination = ids.get(target)
@@ -360,7 +367,14 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
           || hidingAttribute(destination, undefined, true))) {
           throw new Error(`Expose the required destination "#${target}" in the static page`)
         }
-        if (!entries.some(link => hasLinkName(link, ids))) {
+        // Coverage alone cannot distinguish two labels whose destinations were swapped.
+        const linkId = bindings?.[row][col]
+        if (linkId !== undefined) {
+          const link = ids.get(linkId)
+          if (!link || !entries.includes(link) || !hasLinkName(link, ids)) {
+            throw new Error('Expected a unique, named link "' + linkId + '" to "#' + target + '" in nav "' + id + '"')
+          }
+        } else if (!entries.some(link => hasLinkName(link, ids))) {
           throw new Error(`Add a text label or aria-label to an exposed link to "#${target}" in nav "${id}"`)
         }
       }

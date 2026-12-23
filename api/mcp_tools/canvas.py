@@ -1114,13 +1114,23 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "place_html" and "required_navigation" in args:
             required = args["required_navigation"]
             if (not args.get("check_navigation") or not isinstance(required, dict)
-                    or required.keys() != {"nav_ids", "target_ids"}):
+                    or required.keys() - {"link_ids"} != {"nav_ids", "target_ids"}):
                 raise ValueError("Use required_navigation with nav_ids, target_ids and check_navigation=true")
-            for ids in required.values():
+            for ids in (required["nav_ids"], required["target_ids"]):
                 if (not isinstance(ids, list) or not 1 <= len(ids) <= 12
                         or not all(isinstance(i, str) and re.fullmatch(r"\S{1,128}", i) for i in ids)
                         or len(set(ids)) != len(ids)):
                     raise ValueError("Use 1–12 distinct ids without spaces in each required_navigation list")
+            if "link_ids" in required:
+                links = required["link_ids"]
+                if (not isinstance(links, list) or len(links) != len(required["nav_ids"])
+                        or any(not isinstance(row, list) or len(row) != len(required["target_ids"])
+                               for row in links)):
+                    raise ValueError("Use one link_ids row per nav in target_ids order")
+                flat = [link for row in links for link in row]
+                if (not all(isinstance(i, str) and re.fullmatch(r"\S{1,128}", i) for i in flat)
+                        or len(set(flat)) != len(flat)):
+                    raise ValueError("Use distinct link_ids without spaces")
         if action == "place_html":
             if "skill_images" in args:
                 images = args["skill_images"]
@@ -1445,10 +1455,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             # Older editors can place the page without running the requested check.
             required = args.get("required_navigation")
             minimum = len(required["nav_ids"]) * len(required["target_ids"]) if required else 1
+            mapped = required and "link_ids" in required
+            if not mapped:
+                result.pop("link_ids_checked", None)
             if (type(result.get("checked_links")) is not int or result["checked_links"] < minimum
+                    or (mapped and result.get("link_ids_checked") is not True)
                     or (required and result.get("navigation_checked") is not True)):
                 result.pop("checked_links", None)
                 result.pop("navigation_checked", None)
+                result.pop("link_ids_checked", None)
                 result["navigation_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
         if action == "view_canvas" and isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
             layers = result.get("crop_layers")
@@ -2780,13 +2795,18 @@ SPECS: dict[str, dict] = {
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "
              "Use has_header to exclude the first row from the 1–128 data rows of at least two nonblank single-line cells."},
-         "required_navigation": {**_schema({"nav_ids": _NAV_IDS, "target_ids": _NAV_IDS}, ["nav_ids", "target_ids"]),
+         "required_navigation": {**_schema({
+             "nav_ids": _NAV_IDS, "target_ids": _NAV_IDS,
+             "link_ids": {"type": "array", "minItems": 1, "maxItems": 12, "items": _NAV_IDS},
+         }, ["nav_ids", "target_ids"]),
              "description": "With check_navigation=true list each desktop and mobile nav element id in nav_ids "
              "and required section ids in target_ids (without #). Each nav must independently contain a[data-nav] "
              "links to all these sections. Give each destination a named link in every menu, using text or "
              "aria-label for icons. Keep required links and destinations outside hidden, inert, aria-hidden=true "
              "or datalist subtrees in the static fallback. Targets may use hidden=until-found. "
-             "Nested menus count separately. Returns navigation_checked=true."}},
+             "Nested menus count separately. Optional link_ids binds specific a[data-nav] ids to destinations. "
+             "Supply one row per nav_id, in target_ids order, independent of layout order. Use unique ids. "
+             "Returns navigation_checked=true and, when requested, link_ids_checked=true."}},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "

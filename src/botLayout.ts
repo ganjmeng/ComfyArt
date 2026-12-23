@@ -1235,7 +1235,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       })
       if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
       return { id, ...tables, ...copy, ...(checked !== undefined && { checked_links: checked }),
-        ...(required && { navigation_checked: true }) }
+        ...(required && { navigation_checked: true }),
+        ...(required?.link_ids && { link_ids_checked: true }) }
     }
     if (args.skill_images === undefined) return place(source)
     const page = editor.getCurrentPageId()
