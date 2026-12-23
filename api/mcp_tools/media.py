@@ -75,6 +75,12 @@ async def _view_video(args: dict) -> dict:
     result = {**metadata, "duration_s": round(duration, 3 if "cycle_frames" in metadata else 2),
               "frames_at_s": [round(at, 6) for at, _ in frames],
               "_images": [{"data": sheet["data"], "mime": sheet["media_type"]}]}
+    # The six-decimal display time can precede the frame (e.g. 1/30 s).
+    # Seek just inside it instead. A single float step avoids rounding a
+    # rational PTS down again when at_s is serialized and parsed as decimal.
+    starts = [at for at, _ in frames]
+    if "at_s" not in args and min(starts) >= 0:
+        result["recheck_at_s"] = [math.nextafter(at, math.inf) if at else 0.0 for at in starts]
     if candidate:
         result["transient"] = candidate
     if "at_s" in args:
@@ -106,7 +112,9 @@ TOOLS: dict[str, dict] = {
             "(0 repeats forever, 1 stops at the end, players may override). "
             "Sample at evenly spaced midpoints between start and end "
             "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
-            "actual start times relative to the video. Times can repeat or precede start. url is "
+            "rounded start times relative to the video. Times can repeat or precede start. "
+            "For a crop of the same frame, reuse requested_at_s or copy its recheck_at_s entry exactly. "
+            "Entries follow sheet order. Sort and deduplicate before passing several to at_s. url is "
             "the media URL from get_canvas or an attachment. frames 2-16 (default 8); narrow "
             "start/end to study one moment closely. Alternatively pass at_s for "
             "1-16 increasing playback times in seconds before the end. requested_at_s echoes "

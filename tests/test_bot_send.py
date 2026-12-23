@@ -437,6 +437,25 @@ async def test_view_video_at_s_compares_the_same_moments_across_frame_rates(fres
             assert red == pytest.approx(frame_index * 10 % 255, abs=6)
 
 
+@pytest.mark.parametrize("fps,index", [(24, 2), (30, 1)])
+async def test_view_video_recheck_preserves_fractional_frame(fresh_user_dir, fps, index):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    url = _video(fresh_user_dir, fps=fps)
+    view = TOOLS["view_video"]["handler"]
+    sheet = await view({"url": url, "start": index / fps, "end": (index + 1) / fps, "frames": 2})
+    assert sheet["frames_at_s"] == [round(index / fps, 6)] * 2
+    first, second = sheet["recheck_at_s"]
+    assert first == second
+    assert Fraction(index, fps) <= Fraction(str(first)) < Fraction(index + 1, fps)
+    detail = await view({"url": url, "crop": dict(x=8, y=8, width=32, height=24), "at_s": [first]})
+    assert detail["frames_at_s"] == sheet["frames_at_s"][:1]
+    assert detail["requested_at_s"] == [first] and "recheck_at_s" not in detail
+    # Explicit seconds still mean exactly those seconds. Do not round up the user's seek.
+    earlier = await view({"url": url, "at_s": sheet["frames_at_s"][:1]})
+    assert earlier["frames_at_s"] == [round((index - 1) / fps, 6)]
+
+
 async def test_view_video_at_s_uses_relative_pts_and_holds_sparse_frames(fresh_user_dir):
     from ComfyArt.api.mcp_tools.media import TOOLS
 
