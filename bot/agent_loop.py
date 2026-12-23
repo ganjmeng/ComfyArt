@@ -856,7 +856,8 @@ def _complete_data_reads(pages, folded, image_tokens):
         indices = []
         for index, group, requested, data in reversed(reads):
             text = data.get("content")
-            if requested != offset or not isinstance(text, str) or not text:
+            if ("error" in data or "omitted" in data or requested != offset
+                    or not isinstance(text, str) or not text):
                 break
             if "offset" not in data:
                 if offset or len(reads) != 1 or any(k in data for k in ("has_more", "next_offset", "total_chars")):
@@ -891,9 +892,17 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         return set()
     primary, extra = [], []
     files = {}
+    guides = {}
 
     def fit():
-        return _fit_design_reads(primary + extra + list(_complete_data_reads(files, folded, image_tokens)), available)
+        # Keep the brief and complete data files ahead of optional image guides.
+        # The package reader indexes linked local images on page zero only.
+        candidates = primary + extra + list(_complete_data_reads(files, folded, image_tokens))
+        for path, reads in guides.items():
+            images = reads[-1][3].get("image_paths")
+            if isinstance(images, list) and images and all(isinstance(p, str) and p.strip() for p in images):
+                candidates.extend(_complete_data_reads({path: reads}, folded, image_tokens))
+        return _fit_design_reads(candidates, available)
 
     seen_pages = set()
     seen_docs = set()
@@ -919,7 +928,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             if not isinstance(path, str) or path in complete_docs:
                 continue
             structured = bool(path) and path not in _DESIGN_DOCUMENTS
-            if structured and (not path.lower().endswith((".csv", ".json", ".yaml", ".yml"))
+            if structured and (not path.lower().endswith((".csv", ".json", ".yaml", ".yml", ".md"))
                                or (path, 0) in seen_pages):
                 continue  # Do not mix earlier file versions into the newest read.
             if type(offset) is not int or offset < 0 or (path, offset) in seen_pages:
@@ -953,7 +962,8 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                     continue
             if structured:
                 if len(calls) == 1 and data.get("path") == path:
-                    files.setdefault(path, []).append((index, group, offset, data))
+                    bucket = guides if path.lower().endswith(".md") else files
+                    bucket.setdefault(path, []).append((index, group, offset, data))
                 continue
             if "error" in data or "omitted" in data or data.get("offset", 0) != offset:
                 continue

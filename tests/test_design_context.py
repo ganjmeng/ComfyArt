@@ -11,6 +11,26 @@ def step(uid, name, args, data):
             {"role": "tool", "tool_call_id": uid, "content": json.dumps(data)}]
 
 
+def test_linked_image_guide_survives_only_as_a_complete_tool_read():
+    path = "styles/cut/STYLE.md"
+    args = {"id": "paper", "action": "read", "path": path}
+    data = {"id": "paper", "path": path, "total_chars": 8, "file_revision": "v2"}
+    first = step("first", "skill", args, {
+        **data, "image_paths": ["styles/cut/a.png"], "content": "Use ", "offset": 0,
+        "has_more": True, "next_offset": 4,
+    })
+    last = step("last", "skill", {**args, "offset": 4}, {
+        **data, "offset": 4, "content": "rim.", "has_more": False,
+    })
+    plain = step("plain", "skill", args, {"id": "paper", "path": path, "content": "Example."})
+    groups = [first, last]
+    cost = messages_tokens(first + last)
+    assert _design_reads(groups, 2, "paper", cost, 1024) == {0, 1}
+    assert not _design_reads(groups, 2, "paper", cost - 1, 1024)
+    assert not _design_reads([first], 1, "paper", cost, 1024)
+    assert not _design_reads([*groups, plain], 3, "paper", cost, 1024)
+
+
 def test_design_survives_compression_as_tool_data_only():
     rule = "Leave the binding edge unprinted."
     read = step("read", "skill", {"id": "atlas", "action": "read"}, {
