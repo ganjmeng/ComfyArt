@@ -523,7 +523,11 @@ def _thumbnail_readback(args: dict, reply: dict, image: str):
         data = base64.b64decode(image.split(",", 1)[1], validate=True)
         with Image.open(io.BytesIO(data), formats=["JPEG"]) as rendered:
             if rendered.size == size:
-                return size, hashlib.sha256(rendered.tobytes()).digest()
+                # Keep four digests, never the decoded planner image, between edits.
+                w, h = size
+                x, y = w // 2, h // 2
+                boxes = ((0, 0, x, y), (x, 0, w, y), (0, y, x, h), (x, y, w, h))
+                return size, tuple(hashlib.sha256(rendered.crop(box).tobytes()).digest() for box in boxes)
     except (ValueError, OSError):
         pass
     return None
@@ -3364,6 +3368,11 @@ class LocalLlmProvider(AgentProvider):
                 crop_baselines[key] = digest
                 reply["thumbnail_pixels"] = "baseline" if previous is None else (
                     "unchanged" if previous == digest else "changed")
+                if previous is not None and previous != digest:
+                    regions = ("top_left", "top_right", "bottom_left", "bottom_right")
+                    reply["thumbnail_changed_regions"] = [
+                        region for region, old, new in zip(regions, previous, digest) if old != new
+                    ]
                 result_text = json.dumps(reply, ensure_ascii=False)
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if previews:

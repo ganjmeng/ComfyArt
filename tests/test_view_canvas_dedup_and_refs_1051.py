@@ -1296,6 +1296,27 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
 
 
+def test_thumbnail_quadrants_include_odd_edges():
+    import base64
+    import io
+    from PIL import Image
+
+    def parts(corner):
+        png = Image.new("RGB", (97, 65), "white")
+        if corner:
+            png.putpixel(corner, (0, 0, 0))
+        out = io.BytesIO()
+        png.save(out, "JPEG", quality=95)
+        url = "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
+        args = dict(ids=["shape:proof"], thumbnail_only=True, thumbnail_width=97)
+        reply = dict(thumbnail_only=True, thumbnail=dict(width=97, height=65))
+        return local_llm._thumbnail_readback(args, reply, url)[1]
+
+    original = parts(None)
+    for index, point in enumerate([(0, 0), (96, 0), (0, 64), (96, 64)]):
+        assert [i for i, (a, b) in enumerate(zip(original, parts(point))) if a != b] == [index]
+
+
 async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkeypatch):
     import base64
     import io
