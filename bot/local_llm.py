@@ -3376,8 +3376,12 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if previews:
+            # Images follow the whole batch on the wire. Count even calls without
+            # pixels, without copying the call id or arguments into a blind read.
+            position, total = item.get("batch_position", (1, 1))
+            source = f" (call {position} of {total})" if total > 1 else ""
             out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
+                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}{source}:"},
                 *({"type": "image_url", "image_url": {"url": u}} for u in previews),
             ]})
         return out
@@ -3409,7 +3413,7 @@ class LocalLlmProvider(AgentProvider):
         chat_id = getattr(turn, "chat_id", "") or ""
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
-        for tool_call in tool_calls:
+        for position, tool_call in enumerate(tool_calls, 1):
             if handle.stop_requested:
                 return TurnResult(aborted=True, usage=usage)
             fn = tool_call.get("function") or {}
@@ -3497,6 +3501,7 @@ class LocalLlmProvider(AgentProvider):
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
+                           "batch_position": (position, len(tool_calls)),
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
                            **({"skip": skip} if skip else {})})
 
