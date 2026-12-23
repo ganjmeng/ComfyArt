@@ -1246,6 +1246,20 @@ def test_quantity_review_preserves_bounds_and_tolerances():
     ]) == {"row_count": 3, "rows": [1, 2, 5]}
 
 
+def test_quantity_review_keeps_each_limit_with_its_value():
+    assert canvas._quantity_review([
+        ["heat", "≤ 85 °C", "不低于 85 ℃"],
+        ["tolerance", "±0.5 °C", "0,50 °C"],
+        ["load", "below 12 V", "au maximum 12 V"],
+        ["pair", "≤9 W / ≥3 W", "≤3 W / ≥9 W"],
+        ["size", "≤ 8×12 cm", "8 × 12 cm"],
+        ["mix", "≥ −20 °C / ≤ 4 W", "不超过4W，至少-20℃", "au maximum 4 W / au moins −20 °C"],
+        ["bound", "at most 85°C", "＜＝ 85 ℃", "最高 85 °C"],
+        ["negation", "不小于 3 W / 不大于 12 V", "not below 3 W / max. 12 V"],
+        ["probe", "−20 to +85 °C / ± 0.5 °C", "±0,5°C / -20 à +85°C"],
+    ]) == {"row_count": 5, "rows": [1, 2, 3, 4, 5]}
+
+
 def test_quantity_review_preserves_dimension_groups():
     assert canvas._quantity_review([
         ["case", "36 × 27 × 8 cm", "38 x 27 x 8 cm"],

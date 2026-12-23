@@ -1011,6 +1011,23 @@ def _quantity_review(data: list[list[str]]) -> dict:
         rf"(?<![A-Za-z0-9.,]){axis}(?:{axis})?({number})\s*(mm|cm)(?![A-Za-z])"
     )
 
+    # Compare the limit with its own measurement, even when whole specs move.
+    # Only read a directly adjacent prefix, not the rest of the label or sentence.
+    prefix = re.compile(
+        r"(?:(?P<le>≤|≦|<\s*=|不超过|不高于|不大于|小于等于|至多|最高"
+        r"|(?<!\w)(?:(?:no|not) more than|not above|at most|up to|au plus|pas plus de|(?:au )?maximum|max\.?))"
+        r"|(?P<ge>≥|≧|>\s*=|不低于|不少于|不小于|大于等于|至少|最低"
+        r"|(?<!\w)(?:(?:no|not) less than|not below|at least|au moins|pas moins de|(?:au )?minimum|min\.))"
+        r"|(?P<lt><|小于|低于|少于|(?<!\w)(?:below|less than|moins de))"
+        r"|(?P<gt>>|大于|高于|超过|(?<!\w)(?:above|more than|plus de))"
+        r"|(?P<pm>±))\s*:?\s*$", re.IGNORECASE,
+    )
+
+    def limit(match: re.Match) -> str:
+        before = match.string[max(0, match.start() - 64):match.start()]
+        marker = prefix.search(" ".join(before.split()))
+        return (marker.lastgroup or "") if marker else ""
+
     def measurements(text: str) -> list[tuple[str, ...]]:
         values = []
 
@@ -1018,14 +1035,15 @@ def _quantity_review(data: list[list[str]]) -> dict:
         def take_dimensions(match: re.Match) -> str:
             a, ua, b, ub, c, unit = match.groups()
             sides = ((a, ua), (b, ub), (c, unit))
-            values.append(("dimensions", *(_review_decimal(n) + (u or unit) for n, u in sides if n)))
+            values.append(("dimensions", limit(match), *(_review_decimal(n) + (u or unit) for n, u in sides if n)))
             return "|"
 
         remaining = dimensions.sub(take_dimensions, unicodedata.normalize("NFKC", text))
-        for start, first, op, end, last in quantity.findall(remaining):
+        for match in quantity.finditer(remaining):
+            start, first, op, end, last = match.groups()
             # Keep both endpoints and their relation together when translations reorder specs.
             kind = "tolerance" if op == "±" else "range" if op else "single"
-            values.append((kind, _review_decimal(start) if start else "",
+            values.append((kind, limit(match), _review_decimal(start) if start else "",
                            "".join((first or last).split()).replace("ml", "mL"),
                            _review_decimal(end), "".join(last.split()).replace("ml", "mL")))
         return sorted(values)
@@ -3062,7 +3080,7 @@ SPECS: dict[str, dict] = {
              "different_price_pairs flags changed prices for matching sizes or model codes in separate entries. "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
-             "including ordered 2D/3D dimensions in mm or cm, "
+             "including leading limits such as ≤ or ≥ and ordered 2D/3D dimensions in mm or cm, "
              "no conversion). Optional time_review gives row_count and up to 8 one-based CSV data row "
              "numbers where clock readings differ in value, count or order (H:MM or H h MM, no zone conversion). "
              "Verify visibility and switching separately."},
