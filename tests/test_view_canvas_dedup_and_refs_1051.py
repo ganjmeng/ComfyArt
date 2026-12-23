@@ -325,6 +325,35 @@ def test_image_refs_skip_media_even_when_they_fill_the_first_six_slots():
         assert re.findall(r"shape:\w+", reply.get("refs_hint", "")) == (["shape:cover"] if add_cover else [])
 
 
+def test_mixed_media_review_requires_a_matching_source(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    seen = []
+
+    def preview(url):
+        seen.append(url)
+        return url.endswith(".mp4")
+
+    monkeypatch.setattr(bot_media, "motion_preview", preview)
+    row = dict(status="done", placed=True, shapes=["shape:one", "shape:copy"],
+               urls=["cover.png", "missing.mp4", "cut.mp4"], delivered=3)
+
+    def receipt(indices, review=True):
+        seen.clear()
+        raw = json.dumps({"status": "done", "results": [{**row, "placed_url_indices": indices}]})
+        return json.loads(local_llm._append_wait_refs_hint(raw, review=review))
+
+    result = receipt([0, 2])
+    assert result["review_next"] == {"name": "view_video", "arguments": {"url": "cut.mp4"}}
+    assert seen == ["cover.png", "cut.mp4"] and "refs_hint" not in result
+    assert "review_next" not in receipt([0])
+    for invalid in (None, [True], [-1], [3], [1, 1], [0, 1, 2]):
+        assert "review_next" not in receipt(invalid) and not seen
+    assert "review_next" not in receipt([0, 2], review=False) and not seen
+    row["urls"] = ["cut.mp4", "cut.mp4", "other.mp4"]
+    assert "review_remaining" not in receipt([0, 1]) and seen == ["cut.mp4"]
+
+
 def test_wait_anchor_matches_sources_before_recommending_multi_output_refs():
     row = {"status": "done", "placed": True, "delivered": 2,
            "urls": ["east.png", "west.png"], "shapes": ["shape:east", "shape:eastCopy"]}

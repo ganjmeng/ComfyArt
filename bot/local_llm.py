@@ -487,6 +487,23 @@ def _audio_or_video_source(url: str) -> bool:
     return bool(kind and kind.startswith(("audio/", "video/")))
 
 
+def _review_sources(item: dict, targets: list[str], raster: bool) -> list[str]:
+    urls = item.get("urls")
+    if not isinstance(urls, list) or not all(isinstance(u, str) and u for u in urls):
+        return []
+    if len(urls) == 1 or raster:
+        return urls
+    # Different image sizes and mixed media have no shared delivered_size.
+    # Never infer placement from equal counts: one source may have multiple copies.
+    indices = item.get("placed_url_indices")
+    if (not isinstance(indices, list) or not indices
+            or any(type(i) is not int or not 0 <= i < len(urls) for i in indices)
+            or indices != sorted(set(indices))):
+        return []
+    matched = [urls[i] for i in indices]
+    return matched if len(set(matched)) <= len(set(targets)) else []
+
+
 def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
@@ -530,14 +547,13 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             size = item.get("delivered_size")
             raster = isinstance(size, dict) and all(
                 type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
-            # A single source can have several shapes. For multiple sources only delivered_size
-            # confirms every URL has a placed asset. Never pair shapes and URLs by index.
-            if isinstance(urls, list) and (len(urls) == 1 or raster):
+            candidates = _review_sources(item, targets, raster)
+            if candidates:
                 from ..api.bot_media import motion_preview
-                for url in urls:
-                    if isinstance(url, str) and url not in motion_sources:
+                for url in candidates:
+                    if url not in motion_sources:
                         motion_sources[url] = motion_preview(url)
-                if urls and all(isinstance(url, str) and motion_sources[url] for url in urls):
+                if all(motion_sources[url] for url in candidates):
                     raster = False  # Every source here will be reviewed in motion.
             if raster:
                 # For mixed rows keep the full contact sheet. A still is not evidence of playback.
@@ -578,10 +594,11 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         )
     if needs_match:
         data["review_hint"] += (
-            " 多份成品不能按顺序配对。用 get_canvas 按该行 shapes 查图层，逐一比对图层 url 和目标文件。"
+            " 多份成品不能按顺序配对。placed_url_indices 若有，只标记 urls 中从 0 起已匹配的文件。用 get_canvas 按该行 shapes 查图层，逐一比对图层 url 和目标文件。"
             "只引用已核实的图像。找不到时说明未匹配，勿替用其他版本或重做。"
             if lang == "zh" else
-            " For multi-output jobs never pair by position. Use get_canvas with that row's shapes as ids. "
+            " For multi-output jobs never pair by position. Optional placed_url_indices marks matched files "
+            "in urls (zero-based), not shape positions. Use get_canvas with that row's shapes as ids. "
             "Match each layer url to the intended file. Only reuse a verified image. If unmatched, report "
             "the gap without substituting another version or regenerating."
         )
@@ -703,6 +720,13 @@ def _compact_wait_result(text: str, *, final_lang: Optional[str] = None) -> Opti
     data = _json_obj(text)
     if not data or not isinstance(data.get("results"), list):
         return None
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    # Optional placement evidence must not displace the original delivery details.
+    for item in data["results"]:
+        if isinstance(item, dict):
+            item.pop("placed_url_indices", None)
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     if len(packed) <= TOOL_RESULT_CAP:
         return packed

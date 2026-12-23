@@ -275,9 +275,15 @@ async function started(editor: Editor, holder: TLShapeId | undefined) {
   return { ids: [holder], note: 'call wait_generation with these ids' }
 }
 
-function shapesWithSrc(editor: Editor, srcs: string[]): TLShape[] {
+function shapesWithSrc(editor: Editor, srcs: string[]) {
   const all = editor.store.query.records('shape').get()
-  return srcs.flatMap((src) => all.filter((shape) => fileSrc(editor, shape) === src))
+  const placed: number[] = []
+  const shapes = srcs.flatMap((src, index) => {
+    const matches = all.filter((shape) => fileSrc(editor, shape) === src)
+    if (matches.length) placed.push(index)
+    return matches
+  })
+  return { shapes, placed }
 }
 
 function deliveredImageSize(editor: Editor, srcs: string[], shapes: TLShape[]) {
@@ -300,12 +306,14 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) {
-        const shapes = shapesWithSrc(editor, r.srcs)
+        const { shapes, placed } = shapesWithSrc(editor, r.srcs)
         const deliveredSize = deliveredImageSize(editor, r.srcs, shapes)
         return {
           id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
           urls: r.srcs, shapes: shapes.map((shape) => shape.id),
-          ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
+          // URL indices are evidence of a match, not positions in the flattened shape list.
+          ...(deliveredSize ? { delivered_size: deliveredSize }
+            : r.srcs.length > 1 && placed.length ? { placed_url_indices: placed } : {}),
           ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
         }
       }
