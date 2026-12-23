@@ -215,3 +215,16 @@ async def test_animation_matte_changes_visible_flash_without_changing_source(fre
     assert path.read_bytes() == original
     with pytest.raises(ValueError, match="matte"):
         await view({**args, "matte": "#1234"})
+
+
+async def test_review_distinguishes_a_short_delivery_from_a_held_end_card(webp_review):
+    view, url = webp_review
+    args = {"url": url, "frames": 2, "start": 0.7}
+    held = await view({**args, "end": 1})
+    short = await view({**args, "end": 1.5})
+    assert held["frames_at_s"] == short["frames_at_s"] == [0.6, 0.6]
+    assert "clipped_range_s" not in held
+    assert short["clipped_range_s"] == [0.7, 1]
+    for start, end in [(1, 2), (1.2, 2), (0.4, 0.4), (0.7, 0.2), (-1, 1), (False, 1)]:
+        with pytest.raises(ValueError, match="start"):
+            await view({**args, "start": start, "end": end})

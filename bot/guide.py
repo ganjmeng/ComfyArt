@@ -37,6 +37,8 @@ AGENT_GUIDE = (
     "view_video shows frames across a video or animated WebP, GIF or APNG (or one stretch of it). "
     "To check motion against a source, use the same at_s seconds on both clips within their "
     "shared duration. Compare corresponding tiles even if frame start times differ. "
+    "For a required closing beat, check its full start/end window. If clipped_range_s is present, "
+    "report the unverified tail. A readable last frame alone cannot confirm the required hold. "
     "Never judge visual quality without seeing the resulting pixels.\n"
     "- Models: pass model only when the user named one; otherwise omit it and "
     "Auto picks by task type. A model you pass must be an id exactly as "

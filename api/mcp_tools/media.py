@@ -62,10 +62,12 @@ async def _view_video(args: dict) -> dict:
         sampling = {"boundary": True}
     else:
         count = max(2, min(int(args.get("frames") or 8), MAX_FRAMES))
-        start = float(args.get("start") or 0)
-        end = float(args["end"]) if args.get("end") is not None else None
-        if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
-            raise ValueError("video sample times must be finite")
+        start, end = args.get("start", 0), args.get("end")
+        if any(type(args[k]) not in (int, float) or not 0 <= args[k] < math.inf
+               for k in ("start", "end") if k in args):
+            raise ValueError("start and end must be finite nonnegative seconds")
+        if end is not None and end <= start:
+            raise ValueError("end must be later than start")
         sampling = {"count": count, "start": start, "end": end}
     if "matte" in args:
         sampling["matte"] = args["matte"]
@@ -85,6 +87,8 @@ async def _view_video(args: dict) -> dict:
     starts = [at for at, _ in frames]
     if "at_s" not in args and min(starts) >= 0:
         result["recheck_at_s"] = [math.nextafter(at, math.inf) if at else 0.0 for at in starts]
+    if sampling.get("end") is not None and sampling["end"] > duration:
+        result["clipped_range_s"] = [sampling["start"], duration]
     if candidate:
         result["transient"] = candidate
     if "at_s" in args:
@@ -117,7 +121,9 @@ TOOLS: dict[str, dict] = {
             "For animated images duration_s covers one cycle. play_count includes the first play "
             "(0 repeats forever, 1 stops at the end, players may override). "
             "Sample at evenly spaced midpoints between start and end "
-            "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
+            "seconds (whole video by default). Require 0 <= start < end and start before media end. "
+            "If end exceeds playback, clipped_range_s gives the available [start, end] in seconds. "
+            "The sheet and frames_at_s report the displayed frames’ "
             "rounded start times relative to the video. Times can repeat or precede start. "
             "For a crop of the same frame, reuse requested_at_s or copy its recheck_at_s entry exactly. "
             "Entries follow sheet order. Sort and deduplicate before passing several to at_s. url is "
@@ -165,7 +171,7 @@ TOOLS: dict[str, dict] = {
             "crop": {"type": "object", "properties": _RECT, "required": list(_RECT), "additionalProperties": False},
             "at_s": {"type": "array", "items": {"type": "number", "minimum": 0},
                      "minItems": 1, "maxItems": MAX_FRAMES},
-            "start": {"type": "number"}, "end": {"type": "number"}},
+            "start": {"type": "number", "minimum": 0}, "end": {"type": "number", "exclusiveMinimum": 0}},
             "required": ["url"], "additionalProperties": False},
         "handler": _view_video,
     },

@@ -115,9 +115,13 @@ def _sample_ticks(stop, base, count, start, end, at_s):
             raise ValueError("at_s must be before the end of the video")
     else:
         # Form midpoints in ticks so an exact frame boundary stays on that frame.
+        begin = Fraction(str(start)) / base
+        if begin >= stop:
+            raise ValueError(f"start must precede the media end ({float(stop * base)} s)")
         if end is not None:
-            stop = max(0, min(stop, Fraction(str(end)) / base))
-        begin = max(0, min(stop, Fraction(str(start)) / base))
+            stop = min(stop, Fraction(str(end)) / base)
+        if begin < 0 or stop <= begin:
+            raise ValueError("require 0 <= start < end")
         step = Fraction(stop - begin, count)
         ticks = [begin + (2 * i + 1) * step / 2 for i in range(count)]
     return ticks
