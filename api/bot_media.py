@@ -212,15 +212,38 @@ class _PreviewRuns:
 
     def __init__(self):
         self.length = self.longest = 0
-        self.first = 0
-        self.best = None
+        self.first = self.last = self.duration = 0
+        self.best = self.timed = None
+
+    def _close_run(self, end_s):
+        # The next distinct frame ends a run. At video EOF only the final
+        # frame start is certain, even when container duration includes audio.
+        if self.length < 2 or self.first < 0:
+            return
+        stop = self.last if end_s is None else end_s
+        if stop - self.first > self.duration:
+            self.duration = stop - self.first
+            self.timed = {"frames": self.length, "first_s": float(self.first), "last_s": float(self.last),
+                          "duration_ms": round(float(self.duration * 1000), 3),
+                          "at_s": float((self.first + stop) / 2), "lower_bound": end_s is None}
+
+    def report(self, end_s=None):
+        self._close_run(end_s)
+        fields = {"repeated_preview": self.best} if self.best else {}
+        if self.timed:
+            fields["repeated_preview_by_time"] = self.timed
+        return fields
 
     def observe(self, previews, start_s):
         # PIL equality includes changing APNG delay and disposal metadata. Compare RGB alone.
         if len(previews) < 2 or previews[-1].tobytes() != previews[-2].tobytes():
+            self._close_run(start_s)
             self.length, self.first = 1, start_s
+        else:
+            self.length += 1
+        self.last = start_s
+        if self.length < 2:
             return
-        self.length += 1
         if self.length > self.longest:
             self.longest = self.length
             self.best = {"frames": self.length, "first_s": float(self.first), "last_s": float(start_s)}
@@ -257,7 +280,7 @@ def transient_frames(path: str, *, scan_box=None, metadata: dict | None = None):
             raise ValueError("transient requires at least three frames")
         score, x, y, chosen = best
         frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream)) for f in chosen]
-        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs.best)
+        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs.report())
         return frames, video_duration(container, origin, last=frame, metadata=metadata), report
 
 
@@ -268,8 +291,7 @@ def _transient_report(count, size, score, x, y, scan_box, repeated):
         raise ValueError("transient requires a fixed display size of at least 8x8")
     box = [left + x * w // 8, top + y * h // 8, left + (x + 1) * w // 8, top + (y + 1) * h // 8]
     report = {"frames_scanned": count, "score": score, "box_px": box if score else None}
-    if repeated is not None:
-        report["repeated_preview"] = repeated
+    report.update(repeated)
     if scan_box is not None:
         report["scan_px"] = scan_box
     return report
@@ -434,7 +456,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
         elapsed += 100 if delay <= 10 else Fraction(str(delay))
         if transient:
             previews.append(_transient_preview(visible(), scan_box))
-            runs.observe(previews, starts[-1] / 1000)
+            runs.observe(previews, Fraction(starts[-1], 1000))
             if len(previews) == 3:
                 score, x, y = _reversal(*previews)
                 if best is None or score > best[0]:
@@ -448,7 +470,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
             raise ValueError("transient requires at least three frames")
         score, x, y, last = best
         indices = [last - 2, last - 1, last]
-        candidate = _transient_report(n, im.size, score, x, y, scan_box, runs.best)
+        candidate = _transient_report(n, im.size, score, x, y, scan_box, runs.report(Fraction(elapsed, 1000)))
     elif boundary:
         split = min(2, n - 1)
         indices = [*range(max(split, n - 2), n), *range(split)]

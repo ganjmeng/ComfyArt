@@ -117,6 +117,20 @@ async def test_transient_review_finds_a_local_flash_in_the_penultimate_frame(fre
     assert tool["inputSchema"]["properties"]["transient"]["type"] == "boolean"
 
 
+async def test_longest_visible_repeat_can_have_fewer_frames(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    # Four matching frames for 2 s, a flash, then two matching frames at least 4 s apart.
+    url = _clip(fresh_user_dir, [10, 11, 12, 13, 14, 15, 23], flash=14)
+    view = TOOLS["view_video"]["handler"]
+    review = (await view({"url": url, "transient": True}))["transient"]
+    assert review["repeated_preview"]["frames"] == 4
+    pause = review["repeated_preview_by_time"]
+    assert pause == {"frames": 2, "first_s": 2.5, "last_s": 6.5, "duration_ms": 4000,
+                     "at_s": 4.5, "lower_bound": True}
+    assert (await view({"url": url, "at_s": [pause["at_s"]]}))["frames_at_s"] == [2.5]
+
+
 async def test_transient_review_returns_three_frames_on_a_static_clip(fresh_user_dir):
     from ComfyArt.api.mcp_tools.media import TOOLS
 

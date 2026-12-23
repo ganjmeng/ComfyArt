@@ -141,6 +141,8 @@ TOOLS: dict[str, dict] = {
             "and RGB reversal score (0-255). Zero means no signal at 128x128, box_px null. Motion can score high. "
             "Optional transient.repeated_preview gives the longest consecutive run of identical 128x128 "
             "scan previews (frames >= 2, first tie wins). first_s and last_s are frame starts in seconds. "
+            "repeated_preview_by_time ranks those runs by measured duration_ms instead of frame count. "
+            "at_s is a midpoint for inspection. lower_bound=true excludes the final video frame's unknown hold. "
             "Check the originals for subtle motion or compression differences. "
             "By default crop only changes the preview. With transient=true and a crop of at least 8x8, "
             "set scan_crop=true to rank changes inside that region only. transient.scan_px confirms the "
