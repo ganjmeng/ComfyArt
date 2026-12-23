@@ -100,6 +100,8 @@ TOOLS: dict[str, dict] = {
             "Look inside a video or one animated WebP, GIF or APNG cycle (2-900 frames, up to 64 MiB, "
             "8,847,360 pixels/frame, transparency shown on light gray, separate poster excluded). "
             "For video, audio_streams counts embedded audio tracks, including silent ones. Audio is not decoded. "
+            "duration_s follows the video track. With audio, container_duration_s can include a longer "
+            "soundtrack or start offset. duration_estimated=true marks a fallback to container timing. "
             "For animated images duration_s covers one cycle. play_count includes the first play "
             "(0 repeats forever, 1 stops at the end, players may override). "
             "Sample at evenly spaced midpoints between start and end "

@@ -76,29 +76,35 @@ def _display_frame(frame: av.VideoFrame, stream: av.VideoStream) -> Image.Image:
     return image.transpose(op) if op is not None else image
 
 
-def video_duration(container, origin: int, *, last=None) -> float:
+def video_duration(container, origin: int, *, last=None, metadata: dict | None = None) -> float:
     stream = container.streams.video[0]
     if stream.duration and stream.time_base:
         return float(stream.duration * stream.time_base)
     fallback = container.duration / av.time_base if container.duration else 0.0
-    if not origin:
+
+    def estimate():
+        if metadata is not None:
+            metadata["duration_estimated"] = True
         return fallback
-    # Some containers count the leading offset in their duration, others don't.
-    # Use the actual video end. A loop read already decoded the final frame.
+
+    if not origin and not container.streams.audio:
+        return estimate()
+    # A soundtrack may outlast the picture even at zero origin. Prefer the
+    # last video timestamp, reusing the decoded tail for short-clip reviews.
     if last is None and fallback:
         try:
             container.seek(origin + int(fallback / stream.time_base) - 1, stream=stream)
             # Bound the tail probe and compare presentation order, not decode order.
             for index, packet in enumerate(container.demux(stream)):
                 if index >= 4096:
-                    return fallback
+                    return estimate()
                 if packet.pts is not None and (last is None or packet.pts > last.pts):
                     last = packet
         except av.FFmpegError:
-            return fallback
-    if last is not None and last.pts >= origin and last.duration and last.duration > 0:
+            return estimate()
+    if last is not None and last.pts >= origin and (getattr(last, "duration", None) or 0) > 0:
         return float((last.pts + last.duration - origin) * stream.time_base)
-    return fallback
+    return estimate()
 
 
 def _sample_ticks(stop, base, count, start, end, at_s):
@@ -123,6 +129,8 @@ def _open_video(path, metadata):
             raise ValueError("no video stream")
         if metadata is not None:
             metadata["audio_streams"] = len(container.streams.audio)
+            if container.streams.audio and container.duration and container.duration > 0:
+                metadata["container_duration_s"] = round(container.duration / av.time_base, 3)
         yield container, container.streams.video[0]
 
 
@@ -139,7 +147,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
             if first is None or first.pts is None:
                 raise ValueError("missing video start timestamp")
             origin = first.pts
-        duration = video_duration(container, origin)
+        duration = video_duration(container, origin, metadata=metadata)
         stop = stream.duration or Fraction(str(duration)) / base
         ticks = _sample_ticks(stop, base, count, start, end, at_s)
         frames = []
@@ -250,7 +258,7 @@ def transient_frames(path: str, *, scan_box=None, metadata: dict | None = None):
         score, x, y, chosen = best
         frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream)) for f in chosen]
         report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs.best)
-        return frames, video_duration(container, origin, last=frame), report
+        return frames, video_duration(container, origin, last=frame, metadata=metadata), report
 
 
 def _transient_report(count, size, score, x, y, scan_box, repeated):
@@ -301,7 +309,7 @@ def loop_review(path: str, *, metadata: dict | None = None) -> tuple[list[tuple[
         if len(head) < 2:
             raise ValueError("loop_boundary requires at least two frames")
         origin = stream.start_time if stream.start_time is not None else head[0].pts
-        duration = video_duration(container, origin, last=tail[-1] if tail else head[-1])
+        duration = video_duration(container, origin, last=tail[-1] if tail else head[-1], metadata=metadata)
         if not tail:
             tail.append(head.pop())
         # An audio tail or a container estimate is not a reliable end for the last frame.

@@ -240,6 +240,8 @@ AGENT_GUIDE = (
     "first_s and last_s. Identical previews may hide small changes. "
     "For animated images verify play_count (0 infinite, 1 plays once) against the requested repeat "
     "behavior. Compare seam_timing_ms with the median for unexpected pauses. "
+    "Check requested picture length against duration_s, not container_duration_s. "
+    "If duration_estimated is true, leave picture length unverified. "
     "If sound is required in the video, flag audio_streams=0 as missing embedded audio. "
     "A track can be silent. Leave audibility, content and sync unverified without listening. "
     "Check seam_reversal.box_px for a one-frame flash at a loop boundary. "

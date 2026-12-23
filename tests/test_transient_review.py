@@ -1,5 +1,6 @@
 from fractions import Fraction
 from struct import pack
+from types import SimpleNamespace
 
 import av
 import pytest
@@ -9,7 +10,7 @@ from PIL import Image
 FLASH_BOX = (40, 24, 48, 30)
 
 
-def _clip(base, ticks, *, flash=None, audio_amplitude=None):
+def _clip(base, ticks, *, flash=None, audio_amplitude=None, audio_start_tick=None):
     folder = base / "output" / "comfyart"
     folder.mkdir(parents=True, exist_ok=True)
     with av.open(str(folder / "transient.mkv"), "w") as out:
@@ -32,7 +33,8 @@ def _clip(base, ticks, *, flash=None, audio_amplitude=None):
         if audio_amplitude is not None:
             frame = av.AudioFrame(format="s16", layout="mono", samples=8000)
             frame.sample_rate = 8000
-            frame.pts, frame.time_base = ticks[0] * 4000, Fraction(1, 8000)
+            start_tick = ticks[0] if audio_start_tick is None else audio_start_tick
+            frame.pts, frame.time_base = start_tick * 4000, Fraction(1, 8000)
             frame.planes[0].update(pack("<hh", audio_amplitude, -audio_amplitude) * 4000)
             for packet in audio.encode(frame) + audio.encode():
                 out.mux(packet)
@@ -58,6 +60,38 @@ async def test_view_video_reports_audio_streams(fresh_user_dir, audio_amplitude,
     assert result["_images"][0]["data"]
     assert type(result["audio_streams"]) is int
     assert result["audio_streams"] == expected
+
+
+async def test_view_video_uses_video_duration_with_an_audio_tail(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _clip(fresh_user_dir, [0, 1, 2, 3], audio_amplitude=2000, audio_start_tick=4)
+    sampled = await view({"url": url, "frames": 4})
+    assert sampled["frames_at_s"] == [0, 0.5, 1, 1.5]
+    with pytest.raises(ValueError, match="at_s must be before the end of the video"):
+        await view({"url": url, "at_s": [2.25]})
+
+    boundary = await view({"url": url, "loop_boundary": True})
+    transient = await view({"url": url, "transient": True})
+    for result in (sampled, boundary, transient):
+        assert result["duration_s"] == 2
+        assert result["container_duration_s"] == 3
+        assert result["audio_streams"] == 1
+        assert result.get("duration_estimated") is not True
+
+
+def test_video_duration_estimated_when_last_frame_has_no_duration():
+    from ComfyArt.api.bot_media import video_duration
+
+    video = SimpleNamespace(duration=None, time_base=Fraction(1, 2))
+    streams = SimpleNamespace(video=[video], audio=[object()])
+    container = SimpleNamespace(streams=streams, duration=3 * av.time_base)
+    last = SimpleNamespace(pts=3, duration=None)
+    metadata = {}
+
+    assert video_duration(container, 0, last=last, metadata=metadata) == 3
+    assert metadata["duration_estimated"] is True
 
 
 async def test_transient_review_finds_a_local_flash_in_the_penultimate_frame(fresh_user_dir):
