@@ -2630,7 +2630,9 @@ SPECS: dict[str, dict] = {
          "copy_languages": {**_NAV_IDS, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"},
              "description": "Instead of table_ids, verify exact static copy from expected_csv with has_header=true. "
              "Header must be id then these lowercase languages in order, e.g. id,zh,en. For each unique id "
-             "use one plain text element with data-zh and data-en, displaying the first language. "
+             "use one plain text element or informative img with data-zh and data-en. Its text or img alt "
+             "must match the first language. For checked images avoid hidden, aria-hidden, overriding roles "
+             "and aria-labelledby. Checks static copy only, not image contents or screen reader output. "
              "Returns checked_languages and checked_copy_rows. Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "

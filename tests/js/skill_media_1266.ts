@@ -124,6 +124,14 @@ async function main() {
   }
 
   const digestCells = (cells: string[]) => createHash('sha256').update(JSON.stringify(cells)).digest('hex')
+  const altRow: [string, string] = ['pier', digestCells(['pier', 'Dock & gate 4', '四号闸门'])]
+  const imageCopy = '<img id="pier" data-en="Dock &amp; gate 4" data-zh="四号闸门" alt="Dock &amp; gate 4">'
+  const verifyImage = (image: string) => checkPageCopy(hoursCopy + image, ['en', 'zh'], [...labels, altRow])
+  assert.equal(verifyImage(imageCopy + '<img alt="">').checked_copy_rows, 2)
+  for (const bad of [imageCopy.replace('4">', '7">'), imageCopy.replace('四', '七'),
+    imageCopy.replace('<img', '<img aria-label="Gate 7"'), `<div aria-hidden="true">${imageCopy}</div>`]) {
+    assert.throws(() => verifyImage(bad), /Copy row 2/)
+  }
   const headerHash = digestCells(['Pass', 'Member', 'Guest'])
   const feeRows = [digestCells(['Day', '€8', '€12'])]
   const feeTable = (id: string) => `<table id="${id}"><thead><tr><th>Pass</th><th>Member</th><th>Guest</th></tr></thead>

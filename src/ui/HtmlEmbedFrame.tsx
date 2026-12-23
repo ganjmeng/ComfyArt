@@ -124,12 +124,24 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
     const label = `Copy row ${entry.row}`
     if (found.has(id)) throw new Error(`${label} has a duplicate id`)
     found.add(id)
-    if (node.namespaceURI !== html.NS.HTML || ['script', 'style', 'noscript', 'title', 'template'].includes(node.tagName)
-        || node.childNodes.length !== 1 || !('value' in node.childNodes[0])) {
-      throw new Error(`${label} needs one plain text element`)
-    }
     const values = languages.map(lang => attr(`data-${lang}`))
-    if (node.childNodes[0].value !== values[0]) throw new Error(`${label} must display the first language by default`)
+    if (node.namespaceURI === html.NS.HTML && node.tagName === 'img') {
+      // A localized caption elsewhere cannot stand in for this image's own fallback.
+      const alt = attr('alt')
+      if (!alt?.trim() || alt !== values[0]) throw new Error(`${label} needs alt in the first language`)
+      const role = attr('role')?.trim().toLowerCase()
+      const name = attr('aria-label')
+      if ((role && role !== 'img') || hidingAttribute(node) || attr('aria-labelledby')?.trim()
+          || (name?.trim() && name !== alt)) {
+        throw new Error(`${label} needs an exposed image without a conflicting accessible name`)
+      }
+    } else {
+      if (node.namespaceURI !== html.NS.HTML || ['script', 'style', 'noscript', 'title', 'template'].includes(node.tagName)
+          || node.childNodes.length !== 1 || !('value' in node.childNodes[0])) {
+        throw new Error(`${label} needs one plain text element or an image with alt`)
+      }
+      if (node.childNodes[0].value !== values[0]) throw new Error(`${label} must display the first language by default`)
+    }
     if (bytesToHex(sha256(encoder.encode(JSON.stringify([id, ...values])))) !== entry.digest) {
       throw new Error(`${label} differs from the CSV. Check each data attribute against its language column.`)
     }
@@ -140,16 +152,16 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
   return { checked_languages: languages, checked_copy_rows: found.size }
 }
 
-// A matching cell can still be hidden visually or from assistive technology.
-// Stop at the checked table. Outer containers may switch entire responsive layouts.
-function tableCellHidingAttribute(cell: PageElement, table: PageElement) {
-  let node: DefaultTreeAdapterTypes.ParentNode | null = cell
+// Table checks stop at the table because responsive layouts can switch containers.
+// A checked image needs its own alternative available on the static page.
+function hidingAttribute(element: PageElement, boundary?: PageElement) {
+  let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
     if (node.attrs.some(a => a.name === 'hidden' && !a.namespace)) return 'hidden'
     if (node.attrs.some(a => a.name === 'aria-hidden' && !a.namespace && a.value.trim().toLowerCase() === 'true')) {
       return 'aria-hidden'
     }
-    if (node === table) break
+    if (node === boundary) break
     node = node.parentNode
   }
 }
@@ -189,7 +201,7 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
             || cell.childNodes.some(n => !('value' in n))) {
           throw new Error(`Use plain text cells without spans in table "${id}" ${label}`)
         }
-        const attribute = tableCellHidingAttribute(cell, table)
+        const attribute = hidingAttribute(cell, table)
         if (attribute) {
           hiddenCount++
           if (hidden.length < 8) hidden.push({ table_id: id, row: position, column: index + 1, attribute })
