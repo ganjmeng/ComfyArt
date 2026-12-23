@@ -302,7 +302,12 @@ def _check_skill_crop(args: dict, reply: dict):
             and margins["left"] + margins["right"] < w and margins["top"] + margins["bottom"] < h
         ):
             raise ValueError("Missing or invalid contrast margins for the requested skill image crop")
-    return crop_measurements(sw, sh, x, y, w, h)
+    # Placement uses the same decoded source as the preview, not the
+    # downsampled PNG or the dimensions encoded before EXIF rotation.
+    return {
+        **crop_measurements(sw, sh, x, y, w, h),
+        "source_bounds": {"left": x / sw, "top": y / sh, "right": (x + w) / sw, "bottom": (y + h) / sh},
+    }
 
 
 def _tile_source(shape_id, reply, crop):
@@ -2048,7 +2053,8 @@ SPECS: dict[str, dict] = {
          "text_offset": {"type": "integer", "minimum": 0}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} without ids. "
-        "Use its original source_width and source_height for an optional crop. Still preview only. "
+        "Use its source_width and source_height for an optional pixel crop. For a single skill_image crop, "
+        "reuse source_bounds as place_image.keep_visible or an exact crop on that same source. Still preview only. "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "

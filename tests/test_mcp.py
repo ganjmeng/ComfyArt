@@ -116,6 +116,7 @@ async def test_skill_image_crop_requires_matching_source_region(bot_client):
             assert not result["isError"] and result["content"][1]["data"] == png
             info = json.loads(result["content"][0]["text"])
             assert info["crop"] == rect and info["contrast_margins_px"] is None
+            assert info["source_bounds"] == {"left": 1/40, "top": 2/20, "right": 9/40, "bottom": 6/20}
         else:
             assert result["isError"] and all(item["type"] != "image" for item in result["content"])
 
