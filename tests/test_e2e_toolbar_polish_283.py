@@ -180,12 +180,15 @@ async def test_tall_selection_controls_clear_dock(app_url, fake_tools, kind):  #
             await browser.close()
 
 
-async def test_html_preview_svg_links_stay_in_the_document(app_url, fake_tools):  # noqa: F811
+async def test_html_preview_svg_and_template_links_stay_in_the_document(app_url, fake_tools):  # noqa: F811
     source = """<svg xmlns:xlink="http://www.w3.org/1999/xlink">
       <a xlink:href="#old" href="#stop"><rect width="80" height="60"/></a>
       <a xlink:href="#old"><circle cx="120" cy="30" r="20"/></a>
       <use href="#icon"/>
-    </svg><h2 id="stop" tabindex="-1">Stop</h2><p id="old">Other</p>"""
+    </svg><h2 id="stop" tabindex="-1">Stop</h2><p id="old" tabindex="-1">Other</p>
+    <template><base href="/unused/"></template>
+    <template id="nav"><a href="#old">Read more</a></template>
+    <script>document.body.append(document.querySelector('#nav').content.cloneNode(true))</script>"""
     async with pw.async_playwright() as p:
         browser, pg = await _page(p, app_url, "en", "light")
         try:
@@ -199,9 +202,11 @@ async def test_html_preview_svg_links_stay_in_the_document(app_url, fake_tools):
             await pg.locator(".ca-toolbar").get_by_role("button", name="Preview", exact=True).click()
             frame = pg.frame_locator(".ca-htmlpreview iframe")
             assert await frame.locator("use").get_attribute("href") == "#icon"
-            assert await frame.locator("a").last.get_attribute("xlink:href") == "about:srcdoc#old"
+            assert await frame.locator("svg a").last.get_attribute("xlink:href") == "about:srcdoc#old"
             await frame.locator("rect").click()
             await frame.locator("#stop:target:focus").wait_for(timeout=3000)
+            await frame.get_by_role("link", name="Read more").click()
+            await frame.locator("#old:target:focus").wait_for(timeout=3000)
             assert await pg.evaluate("window.__caEditor.getOnlySelectedShape().props.html") == source
         finally:
             await browser.close()

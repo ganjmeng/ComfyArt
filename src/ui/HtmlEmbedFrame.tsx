@@ -25,15 +25,21 @@ export function htmlDownload(source: string) {
 }
 
 function embeddedHtml(source: string) {
-  const pending: DefaultTreeAdapterTypes.Node[] = [parse(source, { sourceCodeLocationInfo: true })]
+  const pending: { node: DefaultTreeAdapterTypes.Node; inTemplate: boolean }[] = [
+    { node: parse(source, { sourceCodeLocationInfo: true }), inTemplate: false },
+  ]
   const replacements: { start: number; end: number; attribute: string }[] = []
 
-  for (let node = pending.pop(); node; node = pending.pop()) {
-    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
+  for (let item = pending.pop(); item; item = pending.pop()) {
+    const { node, inTemplate } = item
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push({ node: child, inTemplate })
+    // Template links become live when cloned into the page. The fragment is
+    // separate from childNodes, and its inert <base> cannot set the page URL.
+    if ('content' in node) pending.push({ node: node.content, inTemplate: true })
     if (!('tagName' in node)) continue
     const isHtml = node.namespaceURI === html.NS.HTML
     const isSvg = node.namespaceURI === html.NS.SVG
-    if (isHtml && node.tagName === 'base') return source
+    if (!inTemplate && isHtml && node.tagName === 'base') return source
     const anchor = (isHtml || isSvg) && node.tagName === 'a'
     if (!anchor && !(isHtml && node.tagName === 'area')) continue
     if (node.attrs.some(({ name, value }) => name === 'download' || name === 'onclick'
