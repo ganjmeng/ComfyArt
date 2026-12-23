@@ -311,6 +311,20 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     assert _append_wait_refs_hint(out, lang) == out
 
 
+def test_image_refs_skip_media_even_when_they_fill_the_first_six_slots():
+    def result(key, url):
+        return {"status": "done", "placed": True, "urls": [url], "shapes": ["shape:" + key]}
+
+    batch = [result(f"clip{i}", f"/api/view?type=output&filename=cut{i}%2EMP4") for i in range(5)]
+    batch.append(result("voice", "https://example.org/audio.wav?download=1"))
+    for add_cover in (False, True):
+        rows = batch + ([result("cover", "/api/view?filename=front.png")] if add_cover else [])
+        raw = json.dumps({"status": "done", "results": rows})
+        reply = json.loads(local_llm._append_wait_refs_hint(raw))
+        assert reply["results"] == rows and "review_next" not in reply
+        assert re.findall(r"shape:\w+", reply.get("refs_hint", "")) == (["shape:cover"] if add_cover else [])
+
+
 def test_wait_anchor_matches_sources_before_recommending_multi_output_refs():
     row = {"status": "done", "placed": True, "delivered": 2,
            "urls": ["east.png", "west.png"], "shapes": ["shape:east", "shape:eastCopy"]}

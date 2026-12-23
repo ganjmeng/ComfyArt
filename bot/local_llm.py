@@ -473,6 +473,20 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     return False
 
 
+def _audio_or_video_source(url: str) -> bool:
+    """Exclude known non-image files from image refs without probing their content."""
+    import mimetypes
+    from urllib.parse import parse_qs, unquote, urlsplit
+
+    try:
+        parts = urlsplit(url)
+        name = (parse_qs(parts.query).get("filename") or [""])[0] if parts.path == "/api/view" else unquote(parts.path)
+        kind, _ = mimetypes.guess_type(name, strict=False)
+    except ValueError:
+        return False
+    return bool(kind and kind.startswith(("audio/", "video/")))
+
+
 def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
@@ -485,6 +499,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     unbound = False
     needs_match = False
+    has_non_image = False
     placed: list[str] = []
     images: list[str] = []
     motion_sources: dict[str, bool] = {}
@@ -506,6 +521,9 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         delivered = item.get("delivered")
         if len(set(sources)) > 1 or (type(delivered) is int and delivered > max(1, len(sources))):
             needs_match = True
+        elif sources and _audio_or_video_source(sources[0]):
+            # Keep video review independent of eligibility for generate_image.
+            has_non_image = True
         else:
             placed.extend(s for s in targets if s not in placed)
         if review:
@@ -524,7 +542,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             if raster:
                 # For mixed rows keep the full contact sheet. A still is not evidence of playback.
                 images.extend(s for s in targets if s not in images)
-    if not placed and not unbound and not needs_match:
+    if not placed and not unbound and not needs_match and not has_non_image:
         return raw
 
     # Optional hints must not evict a prompt or split an otherwise usable receipt.
@@ -546,6 +564,12 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "and placement. Do not describe the prompt as observed. If preview fails, say it is unverified. "
         "Do not regenerate for review."
     )
+    if has_non_image:
+        data["review_hint"] += (
+            " 不要将音视频对象作为图片参考。类型不明时用 get_canvas 核对。"
+            if lang == "zh" else
+            " Do not use audio or video layers as image refs. Check uncertain types with get_canvas."
+        )
     if unbound:
         data["review_hint"] += (
             " 部分结果没有可用的画布编号。使用 get_canvas 核对，不要把任务号当成参考图或重新生成。"
