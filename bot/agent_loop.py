@@ -44,6 +44,8 @@ from .run_budget import (
     confirm_policy,
     message_tokens,
     messages_tokens,
+    skill_read_matches,
+    skill_read_selector,
     text_tokens,
 )
 from .run_store import RunStore
@@ -815,7 +817,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue  # Do not mix earlier file versions into the newest read.
             if type(offset) is not int or offset < 0 or (path, offset) in seen_pages:
                 continue
-            selector = args.get("id") or args.get("name")
+            selector = skill_read_selector(args)
             # An explicit request supersedes that page even if the latest
             # exchange was parallel or incomplete. Resolve aliases below.
             if selector == active_skill:
@@ -830,7 +832,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             data = _skill_read_data(reply.get("content"))
             # A display name can belong to multiple installations. The reader's
             # resolved id is authoritative, including for name-based cache hits.
-            if data.get("id") != active_skill or not selector or selector not in (active_skill, data.get("name")):
+            if data.get("id") != active_skill or not skill_read_matches(selector, data):
                 continue
             seen_pages.add((path, offset))
             if structured:

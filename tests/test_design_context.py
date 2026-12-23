@@ -435,3 +435,22 @@ def test_latest_canvas_listing_can_page_around_active_design_without_skipping_la
         assert offset < page["next_offset"] <= len(shapes)
         assert page["shapes"] == shapes[offset:page["next_offset"]]
         offset = page["next_offset"]
+
+
+def test_latest_brief_page_by_alias_keeps_the_resolved_installation():
+    args = {"action": "read", "path": "DESIGN.md", "offset": 40}
+    page = {"id": "press-2", "name": "Press Notes", "path": "DESIGN.md", "offset": 40}
+    old = step("old", "skill", {**args, "id": "press-2"}, {**page, "content": "Coated stock"})
+    alias = {**args, "id": " ", "name": " PRESS NOTES "}
+    new = step("new", "skill", alias, {**page, "content": "Uncoated stock"})
+    other = step("other", "skill", {**args, "id": "press"}, {**page, "id": "press", "content": "Foil"})
+    assert _design_reads([old, new, other], 3, "press-2", 4000, 800) == {1}
+
+
+def test_read_progress_does_not_fall_back_to_name_for_a_conflicting_id():
+    from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
+
+    args = {"action": "read", "id": "another-pack", "name": "Press Notes"}
+    page = {"id": "press-2", "name": "Press Notes", "instructions": "Uncoated stock"}
+    call = StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(page))
+    assert not ProgressTracker()._skill_read_advances(call)

@@ -588,6 +588,23 @@ class StepObservation:
 DEFAULT_PLANNED_IMAGES = 4  # generate_image page clamp (plan_quote.units_of)
 
 
+def skill_read_selector(args: dict) -> str:
+    """Mirror the reader: a nonblank id wins over a display name."""
+    for key in ("id", "name"):
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def skill_read_matches(selector: str, page: dict) -> bool:
+    """Check the alias used for a returned page, not the identity of the active installation."""
+    return bool(selector) and any(
+        isinstance(value, str) and value.strip().lower() == selector.lower()
+        for value in (page.get("id"), page.get("name"))
+    )
+
+
 def skill_search_lines(args: dict, page: dict) -> Optional[list[int]]:
     """Return verified line starts. An older editor's ordinary read is not an empty search."""
     hits, lines = page.get("match_offsets"), page.get("line_offsets")
@@ -759,12 +776,11 @@ class ProgressTracker:
         if type(offset) is not int or offset < 0:
             return False
         skill_id = page.get("id", "")
-        if action != "list":
-            aliases = {v.strip().lower() for v in (skill_id, page.get("name")) if isinstance(v, str) and v.strip()}
-            if not isinstance(skill_id, str) or not skill_id or not any(
-                isinstance(v, str) and v.strip().lower() in aliases for v in (args.get("id"), args.get("name"))
-            ):
-                return False
+        if action != "list" and (
+            not isinstance(skill_id, str) or not skill_id.strip()
+            or not skill_read_matches(skill_read_selector(args), page)
+        ):
+            return False
         more, next_offset = page.get("has_more"), page.get("next_offset")
         if action == "read":
             path, total, content = page.get("path", ""), page.get("total_chars"), page.get("content")
