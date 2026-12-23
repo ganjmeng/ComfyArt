@@ -837,3 +837,16 @@ def test_required_visibility_survives_other_board_warnings():
     assert "hidden" in agent_loop._export_followup([result(required_skill_image_hidden=True)], "en")
     clear = result(required_text_hidden=[], required_skill_image_hidden=False)
     assert "view_canvas" not in agent_loop._export_followup([clear], "en")
+
+
+def test_covered_copy_prompts_visual_check_without_echoing_tool_data():
+    from types import SimpleNamespace
+
+    def hint(indices):
+        result = json.dumps({"layers_checked": True, "required_text_covered": indices})
+        return agent_loop._export_followup([SimpleNamespace(result=result)], "en")
+
+    assert "view_canvas" not in hint([])
+    assert "view_canvas" not in hint("untrusted")
+    assert "solid rectangle" in hint([0]) and "view_canvas" in hint([0])
+    assert "untrusted" not in hint(["untrusted"])

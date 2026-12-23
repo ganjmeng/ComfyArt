@@ -2411,7 +2411,9 @@ SPECS: dict[str, dict] = {
              "Each identifying string must match exactly one whole editable text layer on this board before export. "
              "Checks include hidden layers. required_text_hidden lists zero-based indices of hidden or transparent "
              "matches (zero opacity, including ancestors). For measured direct children, required_text_overflows reports "
-             "zero-based string index and box overhang in pixels. Inspect visibility separately. No OCR."},
+             "zero-based string index and box overhang in pixels. required_text_covered lists zero-based indices "
+             "of measured direct text boxes fully behind one opaque, solid hex-filled rectangular sibling "
+             "with square corners and normal blend. Inspect visibility separately. No OCR."},
          "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),

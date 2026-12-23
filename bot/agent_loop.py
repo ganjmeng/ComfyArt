@@ -1193,9 +1193,11 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                    "Receipts for different boards report identical PNG bytes. Check each page against the brief "
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
-    hidden = layout = False
+    hidden = layout = covered = False
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
+        covers = receipt.get("required_text_covered")
+        covered |= isinstance(covers, list) and bool(covers)
         indices = receipt.get("required_text_hidden")
         hidden |= receipt.get("required_skill_image_hidden") is True or (isinstance(indices, list) and bool(indices))
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
@@ -1208,7 +1210,10 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
     if layout:
         warning += ("导出回执提示文字框越界或重叠。" if lang == "zh" else
                     "Export receipts flag text boxes outside the frame or overlapping. ")
-    if hidden or layout:
+    if covered:
+        warning += ("必需文字框被上方实色矩形覆盖。核对图层顺序、位置和成品可读性。" if lang == "zh" else
+                    "A solid rectangle covers a required text box. Check layer order, placement and legibility. ")
+    if hidden or layout or covered:
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"
                 "区分有意排版和实际缺失、截字或遮挡。无法核实时说明。不要擅改已批准的版本。"

@@ -108,7 +108,7 @@ async function main() {
   assert.deepEqual(result.skill_image, { id: second, path })
   assert.equal((await tool('text', { action: 'read', id: second, path: textPath })).content, 'Use warm white type.')
 
-  const frame = { id: 'shape:fr', type: 'frame', opacity: 1, props: { w: 200, h: 200 }, meta: {} }
+  const frame = { id: 'shape:fr', type: 'frame', opacity: 1, props: { name: 'Proof', w: 200, h: 200 }, meta: {} }
   const shapes = new Map<string, any>([[frame.id, frame]])
   const assets = new Map<string, any>()
   const editor = {
@@ -273,6 +273,22 @@ async function main() {
   await assert.rejects(exportBoard(frame, { ...secondImage, keep_visible: detail }), /test render/)
   await assert.rejects(exportBoard(frame, { ...secondImage, keep_visible: { ...detail, right: .6 } }), /crop cuts into keep_visible/)
   assert.equal(renderCalls, 3)
+  // Matching copy can still disappear behind a later solid panel.
+  const panel = { id: 'shape:panel', parentId: frame.id, type: 'ca-shape', x: 5, y: 5, opacity: 1,
+    props: { w: 100, h: 45, kind: 'rect', radius: 0, blend: 'normal', fillType: 'solid', fill: '#fff' } }
+  shapes.set(note.id, { ...note, x: 10, y: 10, opacity: 1, props: { ...note.props, w: 80, h: 25 } })
+  shapes.set(panel.id, panel)
+  const preview = { ...lookupEditor, getCurrentPageId: () => 'page:other', updateShape: () => {},
+    toImage: async () => ({ blob: new Blob(['fixture']) }) } as unknown as Editor
+  const bitmap = globalThis.createImageBitmap
+  Object.assign(globalThis, { createImageBitmap: async () => ({ width: 200, height: 200, close() {} }) })
+  const check = async () => (await LAYOUT_HANDLERS.export_artboard(preview,
+    { id: frame.id, width: 200, height: 200, ...exactText }, () => {}, '') as any).required_text_covered
+  assert.deepEqual(await check(), [0])
+  panel.props.fill = '#ffffff80'
+  assert.equal(await check(), undefined)
+  Object.assign(globalThis, { createImageBitmap: bitmap })
+  shapes.delete(panel.id)
   shapes.set(canvasCopy.id, duplicateImage)
   assets.delete(shapes.get(otherImage.id).props.assetId)
   shapes.delete(otherImage.id)

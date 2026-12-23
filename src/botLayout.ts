@@ -556,11 +556,31 @@ function checkExportDetail(editor: Editor, frame: TLFrameShape, id: TLShapeId, d
   }
 }
 
+// Conservative box warning only. A single opaque, higher sibling must
+// contain every corner in its own space. Never infer coverage from page AABBs.
+function textBoxCovered(editor: Editor, shape: TextShape, siblings: readonly TLShapeId[]) {
+  const at = siblings.indexOf(shape.id)
+  const { w, h } = shape.props
+  if (at < 0 || at === siblings.length - 1 || !(w > 0)) return false
+  const corners = editor.getShapeLocalTransform(shape).applyToPoints(new Box(0, 0, w, h).corners)
+  for (let i = at + 1; i < siblings.length; i++) {
+    const layer = editor.getShape(siblings[i])
+    if (layer?.type !== VECTOR || layer.opacity !== 1) continue
+    const p = layer.props
+    if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' ||
+        !/^#(?:[a-f0-9]{3}f?|[a-f0-9]{6}(?:ff)?)$/i.test(p.fill.trim()) || editor.isShapeHidden(layer)) continue
+    const local = editor.getShapeLocalTransform(layer).clone().invert().applyToPoints(corners)
+    if (local.every(({ x, y }) => x >= -1e-6 && y >= -1e-6 && x <= p.w + 1e-6 && y <= p.h + 1e-6)) return true
+  }
+  return false
+}
+
 type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
 
 async function exportArtboard(editor: Editor, args: Args, chat: string, review?: ApprovedArtboardExport) {
   const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
-  if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
+  const siblings = frame?.type === 'frame' ? editor.getSortedChildIdsForParent(frame.id) : []
+  if (frame?.type !== 'frame' || !siblings.length) {
     throw new Error('export requires a non-empty artboard')
   }
   const { width, height } = args
@@ -588,6 +608,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     // Source and copy checks intentionally count hidden layers. Report visibility
     // separately, including unmeasured labels and opacity inherited from groups.
     const hiddenText: number[] = []
+    const coveredText: number[] = []
     let hiddenImage = false
     const hidden = (shape: TLShape) => editor.isShapeHidden(shape) || shape.opacity === 0 ||
       editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
@@ -610,10 +631,12 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         }
         // Count all matches as before. Measure only unique, laid-out direct children.
         exactLayers.forEach((shape, index) => {
-          if (hidden(shape)) hiddenText.push(index)
+          const isHidden = hidden(shape)
+          if (isHidden) hiddenText.push(index)
           if (shape.parentId !== frame.id || !(shape.props.h > 1)) return
           const edges = textBoxOverflow(editor, shape, frame)
           if (edges) requiredOverflows.push({ index, ...edges })
+          if (!isHidden && textBoxCovered(editor, shape, siblings)) coveredText.push(index)
         })
       }
       if (args.required_skill_image !== undefined) {
@@ -642,6 +665,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     // These checks belong to this request, not to the saved canvas metadata.
     const checks = {
       ...(hiddenText.length && { required_text_hidden: hiddenText }),
+      ...(coveredText.length && { required_text_covered: coveredText }),
       ...(hiddenImage && { required_skill_image_hidden: true }),
       ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
       ...(args.keep_visible !== undefined && { detail_checked: true }),
