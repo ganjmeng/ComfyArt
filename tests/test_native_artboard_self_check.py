@@ -822,3 +822,18 @@ async def test_export_hint_lists_only_missing_size_slots(monkeypatch, saved_expo
         assert slot in hint
         assert slot not in after and slot not in state
         assert not any(slot in event.text for event in events)
+
+
+def test_required_visibility_survives_other_board_warnings():
+    from types import SimpleNamespace
+
+    def result(**data):
+        return SimpleNamespace(result=json.dumps(data))
+
+    layout = result(text_box_overlap_count=1)
+    hidden = result(required_text_hidden=[0])
+    hint = agent_loop._export_followup([layout, hidden], "zh")
+    assert "重叠" in hint and "隐藏" in hint and "view_canvas" in hint
+    assert "hidden" in agent_loop._export_followup([result(required_skill_image_hidden=True)], "en")
+    clear = result(required_text_hidden=[], required_skill_image_hidden=False)
+    assert "view_canvas" not in agent_loop._export_followup([clear], "en")

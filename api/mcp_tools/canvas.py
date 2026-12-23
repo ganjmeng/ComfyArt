@@ -2402,7 +2402,8 @@ SPECS: dict[str, dict] = {
          "background": {"type": "boolean"},
          "required_text": {**_REQUIRED_TEXT, "description":
              "Each identifying string must match exactly one whole editable text layer on this board before export. "
-             "Checks include hidden layers. For measured direct children, required_text_overflows reports "
+             "Checks include hidden layers. required_text_hidden lists zero-based indices of hidden or transparent "
+             "matches (zero opacity, including ancestors). For measured direct children, required_text_overflows reports "
              "zero-based string index and box overhang in pixels. Inspect visibility separately. No OCR."},
          "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
@@ -2415,6 +2416,7 @@ SPECS: dict[str, dict] = {
              "Does not check visibility or unselected layers."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
+             "required_skill_image_hidden=true flags a hidden or zero-opacity match (including inherited opacity). "
              "Successful requested layer checks return layers_checked=true. Inspect the rendered design separately."},
          "keep_visible": {**_IMAGE_BOUNDS, "description":
              "With required_skill_image, repeat place_image keep_visible normalized original bounds to check "

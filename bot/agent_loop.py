@@ -1193,22 +1193,32 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                    "Receipts for different boards report identical PNG bytes. Check each page against the brief "
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
+    hidden = layout = False
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
+        indices = receipt.get("required_text_hidden")
+        hidden |= receipt.get("required_skill_image_hidden") is True or (isinstance(indices, list) and bool(indices))
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
         overflows = receipt.get("required_text_overflows")
-        if (isinstance(overflows, list) and overflows) or any(type(n) is int and n > 0 for n in counts):
-            return warning + ("导出回执提示文字框越界或重叠。逐张检查有提示的画板，内容匹配不能证明文字完整可见。"
-                    "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关文字，示例可能不全。"
-                    "区分有意排版和实际截字或遮挡。无法核实时说明。不要擅改已批准的版本。"
-                    "只有确认缺陷且允许修改时才修正、复查并重新导出受影响的画板。不要重复导出未改版本。"
-                    "核对所有交付项，按用户要求的格式回复。" if lang == "zh" else
-                    "Export receipts flag text boxes outside the frame or overlapping. Check each flagged board. "
-                    "Matching content does not prove visibility. If unverified and permitted, use view_canvas at delivery "
-                    "size to inspect the affected text. Examples may be incomplete. Distinguish intentional layout "
-                    "from clipped or obscured text. Disclose uncertainty. Preserve approved versions. "
-                    "Only fix confirmed defects when authorized, then recheck and re-export changed boards only. "
-                    "Check all deliverables and follow the requested reply format.")
+        layout |= (isinstance(overflows, list) and bool(overflows)) or any(type(n) is int and n > 0 for n in counts)
+    if hidden:
+        warning += ("导出回执提示必需的文字或图片图层隐藏或完全透明。检查对应图层和父组。"
+                    if lang == "zh" else
+                    "A required text or image layer is hidden or fully transparent. Check the layer and its parents. ")
+    if layout:
+        warning += ("导出回执提示文字框越界或重叠。" if lang == "zh" else
+                    "Export receipts flag text boxes outside the frame or overlapping. ")
+    if hidden or layout:
+        return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
+                "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"
+                "区分有意排版和实际缺失、截字或遮挡。无法核实时说明。不要擅改已批准的版本。"
+                "只有确认缺陷且允许修改时才修正、复查并重新导出受影响的画板。不要重复导出未改版本。"
+                "核对所有交付项，按用户要求的格式回复。" if lang == "zh" else
+                "Check each flagged board. Matching content does not prove visibility. If unverified and permitted, "
+                "use view_canvas at delivery size to inspect the affected content. Examples may be incomplete. "
+                "Distinguish intentional layout from missing, clipped or obscured content. Disclose uncertainty. "
+                "Preserve approved versions. Only fix confirmed defects when authorized, then recheck and re-export "
+                "changed boards only. Check all deliverables and follow the requested reply format.")
     if warning:
         return warning.rstrip()
     return ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"

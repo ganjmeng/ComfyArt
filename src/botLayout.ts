@@ -560,6 +560,12 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     if (review && review.revision !== revision) throw new CanvasInputError('artboard changed since review')
     // Check inside the revision watch: resolving a bundled image can yield to edits.
     const requiredOverflows: { index: number, [edge: string]: number }[] = []
+    // Source and copy checks intentionally count hidden layers. Report visibility
+    // separately, including unmeasured labels and opacity inherited from groups.
+    const hiddenText: number[] = []
+    let hiddenImage = false
+    const hidden = (shape: TLShape) => editor.isShapeHidden(shape) || shape.opacity === 0 ||
+      editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
     if (args.keep_visible !== undefined && args.required_skill_image === undefined) {
       throw new CanvasInputError('Export keep_visible requires required_skill_image')
     }
@@ -579,6 +585,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         }
         // Count all matches as before. Measure only unique, laid-out direct children.
         exactLayers.forEach((shape, index) => {
+          if (hidden(shape)) hiddenText.push(index)
           if (shape.parentId !== frame.id || !(shape.props.h > 1)) return
           const edges = textBoxOverflow(editor, shape, frame)
           if (edges) requiredOverflows.push({ index, ...edges })
@@ -589,8 +596,10 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         if (!('image_hits' in hits) || hits.image_hits[0].ids.length !== 1) {
           throw new CanvasInputError('Expected exactly one required_skill_image layer. Check the artboard and image source.')
         }
+        const layer = shapeOf(editor, hits.image_hits[0].ids[0])
+        hiddenImage = hidden(layer)
         if (args.keep_visible !== undefined) {
-          checkExportDetail(editor, frame, hits.image_hits[0].ids[0], args.keep_visible)
+          checkExportDetail(editor, frame, layer.id, args.keep_visible)
         }
       }
       currentFrame()
@@ -607,6 +616,8 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     currentFrame()
     // These checks belong to this request, not to the saved canvas metadata.
     const checks = {
+      ...(hiddenText.length && { required_text_hidden: hiddenText }),
+      ...(hiddenImage && { required_skill_image_hidden: true }),
       ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
       ...(args.keep_visible !== undefined && { detail_checked: true }),
     }
