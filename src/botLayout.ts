@@ -9,7 +9,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
-import { checkPageNavigation, checkPageTables } from './ui/HtmlEmbedFrame'
+import { checkPageNavigation, checkPageTables, parseCheckedPage } from './ui/HtmlEmbedFrame'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
@@ -1097,8 +1097,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     let tables
     try {
-      if (args.check_navigation === true) checked = checkPageNavigation(source, required)
-      if (args.table_ids !== undefined) tables = checkPageTables(source, args.table_ids, args._table_rows)
+      if (args.check_navigation === true || args.table_ids !== undefined) {
+        const page = parseCheckedPage(source)
+        if (args.check_navigation === true) checked = checkPageNavigation(page, required)
+        if (args.table_ids !== undefined) tables = checkPageTables(page, args.table_ids, args._table_rows)
+      }
     } catch (e) {
       throw new CanvasInputError(e instanceof Error ? e.message : 'Cannot check page')
     }

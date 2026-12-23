@@ -2428,7 +2428,8 @@ SPECS: dict[str, dict] = {
         'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
         'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
         'instead of matching raw href. Keep focus and aria-current in sync with the destination. '
-        'For responsive same-page navigation set check_navigation=true. Correct errors before placing.',
+        'For responsive same-page navigation set check_navigation=true. Navigation and table checks also '
+        'flag duplicate attributes and broken quoting that can truncate copy. Verify translations separately.',
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT, "check_navigation": {"type": "boolean", "description":
              "Before placement require one device-width viewport in head, no base and at least one a[data-nav]. "

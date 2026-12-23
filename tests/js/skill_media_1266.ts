@@ -78,6 +78,16 @@ async function main() {
     check_navigation: true, required_navigation: requiredNavigation,
   }, () => {}, ''), /(?=.*\bsmall\b)(?=.*\bdetails\b)/)
 
+  const withCopy = (copy: string) => navPage(navLink + navTarget + '\n' + copy)
+  assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {
+    html: withCopy('<p data-zh="按下"定时"后指示灯亮">Timer</p>'), check_navigation: true,
+  }, () => {}, ''), /HTML attributes at 2:\d+.*&quot;/)
+  assert.throws(() => checkPageTables('<p title="Low" TITLE="High">', ['spec'], ['row']), /Duplicate HTML attribute/)
+  assert.throws(() => checkPageNavigation(withCopy('<p title="unfinished')), /HTML attributes/)
+  assert.equal(checkPageNavigation(withCopy(
+    `<p data-zh="按下&quot;定时&quot;" title='It&#39;s on'></p><script>const label = 'Press "Timer"'</script>`,
+  )), 1)
+
   const rates = ['wide', 'small']
   const row = createHash('sha256').update(JSON.stringify(['Ink & paper', 'from £9'])).digest('hex')
   const menuTable = (id: string) => `<table id="${id}"><tr><th>Ink &amp; paper</th><td>from £9</td></tr></table>`

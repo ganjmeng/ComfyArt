@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { html, parse, type DefaultTreeAdapterTypes } from 'parse5'
+import { ErrorCodes, html, parse, type DefaultTreeAdapterTypes } from 'parse5'
 import { useMemo } from 'react'
 
 // A saved Blob loses its MIME headers. Keep an early UTF-8 declaration
@@ -42,14 +42,34 @@ function validIds(ids: unknown): ids is string[] {
     && ids.every(id => typeof id === 'string' && /^\S{1,128}$/u.test(id))
 }
 
+// HTML recovery can silently split translated copy or discard the second value.
+// Limit diagnostics to checked placements. Opening a saved page stays permissive.
+export function parseCheckedPage(source: string) {
+  return parse(source, {
+    onParseError({ code, startLine, startCol, startOffset }) {
+      const at = `${startLine}:${startCol}`
+      if (code === ErrorCodes.duplicateAttribute) {
+        throw new Error(`Duplicate HTML attribute at ${at}. Keep one value per attribute.`)
+      }
+      if (code === ErrorCodes.eofInTag || code === ErrorCodes.missingAttributeValue
+        || code === ErrorCodes.unexpectedCharacterInAttributeName
+        || (code === ErrorCodes.unexpectedCharacterInUnquotedAttributeValue && /["']/.test(source[startOffset]))) {
+        throw new Error(`Check HTML attributes at ${at}. Close the tag and escape embedded quotes as &quot; or &#39;.`)
+      }
+    },
+  })
+}
+
+type PageSource = string | DefaultTreeAdapterTypes.Document
+
 // Compare the parsed fallback, not markup found in scripts or template content.
-export function checkPageTables(source: string, ids: string[], rows: string[]) {
+export function checkPageTables(source: PageSource, ids: string[], rows: string[]) {
   if (!validIds(ids) || !Array.isArray(rows) || !rows.length || rows.length > 128) {
     throw new Error('Use table_ids with expected_csv')
   }
   type Element = DefaultTreeAdapterTypes.Element
   const tables = new Map<string, Element>()
-  const pending: DefaultTreeAdapterTypes.Node[] = [parse(source)]
+  const pending: DefaultTreeAdapterTypes.Node[] = [typeof source === 'string' ? parseCheckedPage(source) : source]
   while (pending.length) {
     const node = pending.pop()!
     if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
@@ -85,12 +105,14 @@ export function checkPageTables(source: string, ids: string[], rows: string[]) {
 }
 
 // Check the authored fallback, without executing scripts or treating template contents as live.
-export function checkPageNavigation(source: string, required?: RequiredNavigation): number {
+export function checkPageNavigation(source: PageSource, required?: RequiredNavigation): number {
   if (required !== undefined && (!validIds(required?.nav_ids) || !validIds(required?.target_ids))) {
     throw new Error('Use distinct nav_ids and target_ids for required_navigation')
   }
   const menus = new Map<string, Set<string>>()
-  const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Set<string> }[] = [{ node: parse(source) }]
+  const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Set<string> }[] = [
+    { node: typeof source === 'string' ? parseCheckedPage(source) : source },
+  ]
   const ids = new Map<string, number>()
   const targets: string[] = []
   const viewports: string[] = []
