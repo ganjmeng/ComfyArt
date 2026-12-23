@@ -1234,7 +1234,7 @@ def follows_ref(name: object) -> bool:
 
 
 def image_size(data: bytes | None) -> tuple[int, int] | None:
-    """Displayed reference size, accounting for rotated camera images."""
+    """Pixel (width, height) of image bytes; None when absent or undecodable."""
     if not data:
         return None
     try:
@@ -1243,10 +1243,6 @@ def image_size(data: bytes | None) -> tuple[int, int] | None:
         from PIL import Image
         with Image.open(io.BytesIO(data)) as img:
             w, h = img.size
-            # Read orientation without rotating the full reference. Pillow
-            # already reports TIFF dimensions in display coordinates.
-            if img.format != "TIFF" and img.getexif().get(274) in (5, 6, 7, 8):
-                w, h = h, w
     except Exception:
         return None
     return (int(w), int(h)) if w and h else None

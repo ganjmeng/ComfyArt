@@ -1574,8 +1574,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         ref_image = None
         if follows_ref(args.get("skill")) and not args.get(REF_RATIO_KEY):
             # #911: no ratio from the chat loop (e.g. an external agent): read image 1 from refs.
-            from ...bot.ref_orientation import ref_image_bytes
-            ref_image = ref_image_bytes(args.get("refs"))
+            from ...bot.ref_orientation import ref_image_bytes, sizing_reference
+            ref_image = sizing_reference(args.get("skill"), ref_image_bytes(args.get("refs")))
         args = apply_generate(args, ref_image=ref_image)
         if args.get(RATIO_REFUSAL_994):
             return args[RATIO_REFUSAL_994]

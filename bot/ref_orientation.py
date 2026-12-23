@@ -144,3 +144,31 @@ def ref_image_bytes(refs, user_text: str = "", attachments=None) -> bytes | None
         if data:
             return data
     return first_image_bytes(attachments)
+
+
+def sizing_reference(skill, data: bytes | None) -> bytes | None:
+    """Use the displayed aspect for tools that read only the image dimensions.
+
+    Card detection needs the original pixels. For a size-only skill and a camera
+    rotation that swaps axes, use the planner's bounded, upright view. Never
+    replace the original attachment or the reference sent to the provider.
+    """
+    if not data:
+        return data
+    from .skill_output import follows_ref
+
+    if not follows_ref(skill):
+        return data
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as img:
+            # Pillow already exposes TIFF dimensions in display coordinates.
+            if img.format == "TIFF" or img.getexif().get(274) not in (5, 6, 7, 8):
+                return data
+        from ..api.bot_media import planner_jpeg
+
+        return base64.b64decode(planner_jpeg(data)["data"])
+    except Exception:
+        # An unreadable preview must not prevent using the original reference.
+        return data

@@ -107,7 +107,11 @@ def test_rotated_reference_agrees_for_card_and_follow_ref():
     assert _gen("compare", ref)["ratio"] == "4:5"
     assert _gen("比例 1:1", ref)["ratio"] == "1:1"
     args = {"prompt": "ink", "refs": ["shape:r"]}
-    result = apply_generate(args, "style-transfer", ref_image=ref)
+    from ComfyArt.bot.ref_orientation import sizing_reference
+
+    assert sizing_reference("before-after", ref) is ref
+    sized = sizing_reference("style-transfer", ref)
+    result = apply_generate(args, "style-transfer", ref_image=sized)
     assert (result["width"], result["height"]) == (1536, 2048)
 
 

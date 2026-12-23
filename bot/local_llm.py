@@ -3173,13 +3173,15 @@ class LocalLlmProvider(AgentProvider):
                 try:
                     from .plan_quote import units_of
                     from .skill_output import apply_generate, output_of, resolve
-                    from .ref_orientation import ref_image_bytes
+                    from .ref_orientation import ref_image_bytes, sizing_reference
                     _ut = getattr(turn, "user_text", "") or ""
                     current_skill = getattr(run, "current_skill", "")
                     prepared = apply_generate(
                         dict(raw_args), current_skill,
                         user_text=_ut,
-                        ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                        ref_image=sizing_reference(
+                            raw_args.get("skill") or current_skill,
+                            ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None))),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1])
                     sid = resolve(prepared.get("skill") or current_skill)
@@ -3439,14 +3441,16 @@ class LocalLlmProvider(AgentProvider):
                 # so multi-shot calls differ by angle and a repeated placeholder does not look identical.
                 from .shot_plan import bind_generate
                 from .skill_output import apply_generate
-                from .ref_orientation import ref_image_bytes
+                from .ref_orientation import ref_image_bytes, sizing_reference
                 _ut = getattr(turn, "user_text", "") or ""
                 # #905: user_text lets before-after honor a ratio the user named.
                 # #905/#911: image 1 (first of refs: canvas shape or file, else the turn's
                 # attachment) is passed through; apply_generate uses it for before-after
                 # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
                 args = apply_generate(args, current_skill, user_text=_ut,
-                                      ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                                      ref_image=sizing_reference(
+                                          args.get("skill") or current_skill,
+                                          ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None))),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
                                       confirmed_images=confirmed_quote_budget(run)[1])
                 preview, early_refuse = bind_generate(run, args, consume=False)
