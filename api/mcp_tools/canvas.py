@@ -643,14 +643,14 @@ def _brief_rows(rows: list, key_columns: int) -> dict:
 
 
 def _compare_rows(source: list[str], target: list[str], scene: dict, expected: dict | None,
-                  key_columns: int, *, match_row_order: bool, vertical: bool = False) -> dict:
+                  key_columns: int, *, match_row_order: bool, vertical: bool, source_vertical: bool) -> dict:
     """Compare whole rows by key, or by position when the source sequence matters."""
     shapes = scene.get("shapes")
     if (not isinstance(shapes, list) or len(shapes) != len(source) + len(target)
             or not all(isinstance(s, dict) and isinstance(s.get("id"), str) for s in shapes)):
         raise ValueError("Cannot compare an incomplete selection. Check page and ids.")
 
-    def index(ids, *, require_values: bool):
+    def index(ids, *, require_values: bool, vertical: bool):
         wanted = set(ids)
         group = _text_rows(ids, {**scene, "shapes": [s for s in shapes if s["id"] in wanted]}, vertical=vertical)
         along = "y" if vertical else "x"
@@ -666,9 +666,10 @@ def _compare_rows(source: list[str], target: list[str], scene: dict, expected: d
             by_label[label] = [{"id": c["id"], "text": c["text"]} for c in row]
         return group["frame"], by_label
 
-    first, reference = index(source, require_values=True) if expected is None else (None, expected)
+    first, reference = ((None, expected) if expected is not None else
+                        index(source, require_values=True, vertical=source_vertical))
     # A surviving key still identifies the layer to repair when all its values disappeared.
-    second, current = index(target, require_values=False)
+    second, current = index(target, require_values=False, vertical=vertical)
     if first == second:
         raise ValueError("Compare rows from two different frames")
     matches = 0
@@ -910,6 +911,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if not row_request or direction not in ("horizontal", "vertical"):
                 raise ValueError("Use row_direction horizontal or vertical with a row check")
             vertical = direction == "vertical"
+        source_vertical = vertical
+        if "source_row_direction" in args:
+            direction = args.pop("source_row_direction")
+            if not compare or direction not in ("horizontal", "vertical"):
+                raise ValueError("Use source_row_direction horizontal or vertical with compare_rows_to")
+            source_vertical = direction == "vertical"
         if action == "get_canvas" and "row_cursor" in args:
             cursor = args.pop("row_cursor")
             if not row_request or not isinstance(cursor, str) or not re.fullmatch(r"[0-9a-f]{20}\.[1-9][0-9]?", cursor):
@@ -1102,10 +1109,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["_images"].append(image)
         if row_request:
             grouped = (_compare_rows(source, ids, result, expected, key_columns, match_row_order=match_order,
-                                     vertical=vertical)
+                                     vertical=vertical, source_vertical=source_vertical)
                        if compare or expected is not None else _text_rows(ids, result, vertical=vertical))
             if vertical:
                 grouped["row_direction"] = "vertical"
+            if source_vertical != vertical:
+                grouped["source_row_direction"] = "vertical" if source_vertical else "horizontal"
             if match_order:
                 grouped["match_row_order"] = True
             if key_columns > 1:
@@ -1948,7 +1957,7 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 _ROW_INPUTS = {
     "row_direction": {"type": "string", "enum": ["horizontal", "vertical"], "description":
         "Default horizontal reads each row left to right. For centered stacks set vertical to read each column "
-        "top to bottom as one record, columns left to right. Applies to both frames. Keep source rows intact."},
+        "top to bottom as one record, columns left to right. Applies to both frames by default."},
     "match_row_order": {"type": "boolean", "description":
         "For expected_csv, expected_rows or compare_rows_to, set true to compare each row by position "
         "in display order, including keys. Unique keys still required. Default matches by key in any order."},
@@ -2003,11 +2012,14 @@ SPECS: dict[str, dict] = {
              "Returns text_rows of {id,text,x,y} by page box centre, top to bottom then left to right by default. "
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
          **_ROW_INPUTS,
+         "source_row_direction": {"type": "string", "enum": ["horizontal", "vertical"], "description":
+             "Only with compare_rows_to. Override row_direction for the source frame when records change "
+             "from left-to-right rows to centered stacks or vice versa. Keep cell order within each record."},
          "compare_rows_to": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 36, "description":
              "Source text IDs (2–36). Supply 1–36 distinct target ids on another frame on the same page. "
              "Select all cells in each single-line row. A target key alone is reported as a difference. "
              "Match by leading key cells, "
-             "compare exact text along row_direction in any row order unless match_row_order is true. Returns rows_match, matching_rows "
+             "compare exact cell text in any row order unless match_row_order is true. Returns rows_match, matching_rows "
              "and row_differences with source and target cells (empty if absent). Selected rows only."},
          "find_skill_image": {**_SKILL_IMAGE, "description":
              "Locate the installed skill image by local source in 1–12 frame ids. Only ids and optional page. "

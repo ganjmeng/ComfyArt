@@ -434,6 +434,33 @@ async def test_vertical_records_bind_labels_to_the_values_below_them(monkeypatch
         await read({**request, "row_direction": "auto"})
 
 
+async def test_compare_rows_across_reflow(monkeypatch):
+    cells = [{"id": f"shape:{frame}{i}", "type": "ca-text", "name": name, "frame": f"shape:{frame}",
+              "x": x * 120, "y": y * 50, "width": 80, "height": 20}
+             for frame in ("list", "stacks")
+             for i, name in enumerate(("East", "08:30", "West", "09:00"))
+             for x, y in [(i % 2, i // 2) if frame == "list" else divmod(i, 2)]]
+    ids = [c["id"] for c in cells]
+
+    async def submit(action, args, *_, **kwargs):
+        assert action == "get_canvas" and args in ({"ids": ids}, {"ids": ids[4:] + ids[:4]})
+        return {"page": "page:1", "shapes": cells[::-1]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    request = {"ids": ids[:4], "compare_rows_to": ids[4:], "source_row_direction": "vertical"}
+    assert (await read(request))["matching_rows"] == 2
+    reverse = {"ids": ids[4:], "compare_rows_to": ids[:4], "row_direction": "vertical",
+               "source_row_direction": "horizontal"}
+    assert (await read(reverse))["rows_match"]
+    cells[1]["name"], cells[3]["name"] = cells[3]["name"], cells[1]["name"]
+    diff = await read(request)
+    assert diff["matching_rows"] == 0 and diff["source_row_direction"] == "vertical"
+    assert diff["row_differences"][0]["target"][1] == {"id": ids[1], "text": "09:00"}
+    with pytest.raises(ValueError, match="source_row_direction"):
+        await read({"text_rows": True, "ids": ids[:4], "source_row_direction": "vertical"})
+
+
 async def test_text_rows_keep_label_unit_and_price_together(monkeypatch):
     from ComfyArt.bot.local_llm import cap_tool_result
 
