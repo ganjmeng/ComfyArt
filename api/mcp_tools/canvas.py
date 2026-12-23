@@ -1310,7 +1310,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "view_canvas":
             if isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
                 ids = args["crop"]["check_ids"]
-                if ("skill_image" in args or not isinstance(ids, list) or not 1 <= len(ids) <= 12
+                boards = args.get("ids")
+                if (not isinstance(boards, list) or len(boards) != 1
+                        or not isinstance(boards[0], str) or not boards[0].startswith("shape:")
+                        or "skill_image" in args or not isinstance(ids, list) or not 1 <= len(ids) <= 12
                         or not all(isinstance(s, str) and s.startswith("shape:") for s in ids)
                         or len(set(ids)) != len(ids)):
                     raise ValueError("Use crop.check_ids with 1–12 distinct child ids on one artboard")
@@ -1503,10 +1506,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result.pop("navigation_checked", None)
                 result.pop("link_ids_checked", None)
                 result["navigation_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
-        if action == "view_canvas" and isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
-            layers = result.get("crop_layers")
-            if not _confirmed_crop_layers(layers, args["crop"]["check_ids"]):
-                raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
         if thumbnail:
             only = thumbnail.only
             if not result.get("_images"):
@@ -1821,6 +1820,15 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "view_canvas" and isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
+        if (result.get("id") != args["ids"][0]
+                or not _confirmed_crop_layers(result.get("crop_layers"), args["crop"]["check_ids"])):
+            raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
+        # Layer bounds alone cannot confirm which publication crop was previewed.
+        pixels = await asyncio.to_thread(read_crop_pixels, args, result, result.get("png"))
+        if not pixels:
+            raise ValueError("Unconfirmed layer crop. Refresh the editor and check artboard coordinates.")
+        result.update(crop_measurements(*pixels[0]))
     # Check the upload before thumbnail_only strips source metadata.
     if action == "view_canvas" and "_attached_image" in args and (result.get("png") or result.get("_images")):
         if (result.get("id") != args["ids"][0] or "skill_image" in result
@@ -2541,7 +2549,8 @@ SPECS: dict[str, dict] = {
              "check_ids": {"type": "array", "items": _ID, "minItems": 1, "maxItems": 12, "description":
                  "For one upright artboard only. Check distinct visible direct children against this crop. "
                  "crop_layers gives id, outside (no area inside), and overflow_px (rounded box overhang on "
-                 "each affected side in 1x artboard pixels). Inspect actual pixels for padding and occlusion."},
+                 "each affected side in 1x artboard pixels). crop_margins_px measures the inset from the artboard, "
+                 "not padding around children. Inspect pixels for padding and occlusion."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),

@@ -1227,14 +1227,31 @@ async def test_crop_check_requires_geometry_for_each_layer(monkeypatch):
     time = {"id": ids[1], "outside": True, "overflow_px": {"right": 24}}
     layers = [title, time]
 
+    from base64 import b64encode
+    from io import BytesIO
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (70, 100)).save(buf, "PNG")
+    rect = {"x": 8, "y": 8, "width": 280, "height": 400}
+    reply = {"id": "shape:sheet", "crop_layers": layers, "crop": rect,
+             "source_width": 320, "source_height": 420, "width": 70, "height": 100,
+             "png": b64encode(buf.getvalue()).decode()}
+
     async def submit(*args, **kwargs):
-        return {"crop_layers": layers}
+        return reply.copy()
 
     monkeypatch.setattr(canvas, "submit_command", submit)
     view = canvas.TOOLS["view_canvas"]["handler"]
-    crop = {"x": 8, "y": 8, "width": 280, "height": 400, "check_ids": ids}
-    args = {"ids": ["shape:sheet"], "crop": crop}
-    assert (await view(args))["crop_layers"] == layers
+    args = {"ids": ["shape:sheet"], "crop": {**rect, "check_ids": ids}, "max_px": 100}
+    preview = await view(args)
+    assert preview["crop_layers"] == layers
+    assert preview["crop_margins_px"] == {"left": 8, "top": 8, "right": 32, "bottom": 12}
+    for field, wrong in (("id", "shape:other"), ("crop", {**rect, "y": 7}), ("png", None)):
+        with monkeypatch.context() as patch:
+            patch.setitem(reply, field, wrong)
+            with pytest.raises(ValueError, match="(?i)layer crop"):
+                await view(args)
     for invalid in ({"id": ids[1]}, {**time, "outside": 1}, {**time, "overflow_px": None},
                     *({**time, "overflow_px": {key: px}} for key, px in
                       (("width", 1), ("left", True), ("top", 0), ("bottom", -1), ("right", 1.5)))):
