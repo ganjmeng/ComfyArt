@@ -150,6 +150,54 @@ async def test_export_requires_confirmation_only_for_requested_layers(monkeypatc
         assert await export(request) == reply
 
 
+async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatch):
+    frame = {"id": "shape:menu", "width": 30, "height": 40}
+    expected_rows = [["Balcony", "£18"], ["Floor", "£24"]]
+    cells = [
+        {"id": f"shape:cell-{row}-{col}", "frame": frame["id"], "type": "ca-text", "name": text,
+         "x": col * 15, "y": row * 15, "width": 14, "height": 8}
+        for row, values in enumerate(expected_rows) for col, text in enumerate(values)
+    ]
+    ids = [cell["id"] for cell in cells]
+    request = {**frame, "required_rows": {"ids": ids, "expected_rows": expected_rows}}
+    revision = {"width": 30, "height": 40, "content_revision": "b" * 64}
+    receipt = {**frame, **revision, "status": "done", "format": "png", "sha256": "a" * 64,
+               "url": "/api/view?filename=menu.png&subfolder=comfyart&type=input"}
+    swapped = [{**cell, "y": 15 - cell["y"]} if cell["x"] else cell for cell in cells]
+    other_frame = [{**cell, "frame": "shape:other-menu"} for cell in cells]
+    exports = []
+
+    async def submit(action, fields, *_, **kwargs):
+        if action == "get_canvas" and "export_revisions_for" in fields:
+            assert fields["export_revisions_for"] == [frame["id"]]
+            return {"export_revisions": revisions}
+        if action == "get_canvas":
+            assert fields["ids"] == ids
+            return {"page": "page:test", "shapes": shapes}
+        assert action == "export_artboard"
+        assert "required_rows" not in fields
+        exports.append(fields)
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(canvas, "verified_artboard_png", lambda *args: None)
+    export = canvas.TOOLS["export_artboard"]["handler"]
+    reply = receipt
+    current = {frame["id"]: revision}
+    for shapes, revisions in ((swapped, current), (other_frame, current), (cells, {})):
+        with pytest.raises(ValueError):
+            await export(request)
+        assert not exports
+
+    shapes, revisions = cells, current
+    reply = {**receipt, "content_revision": "c" * 64}
+    with pytest.raises(ValueError):
+        await export(request)
+    assert exports
+    reply = receipt
+    assert (await export(request))["rows_checked"] == len(expected_rows)
+
+
 async def test_required_text_requires_complete_ordered_coverage(monkeypatch):
     args = {"ids": ["shape:a", "shape:b"], "required_text": ["5 m", "支持连拍"]}
     page = {"page": "page:1"}

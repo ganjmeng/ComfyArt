@@ -1841,6 +1841,25 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
     return {"description": description, "inputSchema": _schema(properties, required), "relay": relay}
 
 
+_ROW_INPUTS = {
+    "row_key_columns": {"type": "integer", "minimum": 1, "maximum": 35, "description":
+        "For expected_csv, expected_rows or compare_rows_to, match rows by this many leading cells (default 1). "
+        "Use 2 for repeated names with distinct sizes. Keys must be unique. Each source key needs a value."},
+    "expected_csv": {**_schema({"id": {"type": "string"}, "path": {"type": "string"},
+                                "has_header": {"type": "boolean"}}, ["id", "path", "has_header"]),
+        "description": "Instead of expected_rows, check ids against an installed skill's complete CSV "
+        "(relative path, one read page up to 3000 UTF-16 units). Skip the first row only if has_header. "
+        "Same limits and keys as expected_rows. csv_sha256 identifies the UTF-8 source text."},
+    "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,
+        "items": {"type": "array", "minItems": 2, "maxItems": 36,
+                  "items": {"type": "string", "minLength": 1, "maxLength": 160}},
+        "description": "Check selected text ids on one frame against complete rows copied from the brief "
+        "(36 single-line cells total at most). Each row starts with its key followed by values "
+        "in display order. Same comparison as compare_rows_to, but source_frame is null and source "
+        "cells have text only. Do not combine the two."},
+}
+
+
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
@@ -1869,21 +1888,7 @@ SPECS: dict[str, dict] = {
              "With ids of 2–36 short single-line ca-text layers directly in one frame. Optional page and row_cursor. "
              "Returns text_rows of {id,text,x,y} by page box centre from top to bottom, then left to right. "
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
-         "row_key_columns": {"type": "integer", "minimum": 1, "maximum": 35, "description":
-             "For expected_csv, expected_rows or compare_rows_to, match rows by this many leading cells (default 1). "
-             "Use 2 for repeated names with distinct sizes. Keys must be unique. Each source key needs a value."},
-         "expected_csv": {**_schema({"id": {"type": "string"}, "path": {"type": "string"},
-                                     "has_header": {"type": "boolean"}}, ["id", "path", "has_header"]),
-             "description": "Instead of expected_rows, check ids against an installed skill's complete CSV "
-             "(relative path, one read page up to 3000 UTF-16 units). Skip the first row only if has_header. "
-             "Same limits and keys as expected_rows. csv_sha256 identifies the UTF-8 source text."},
-         "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,
-             "items": {"type": "array", "minItems": 2, "maxItems": 36,
-                       "items": {"type": "string", "minLength": 1, "maxLength": 160}},
-             "description": "Check selected text ids on one frame against complete rows copied from the brief "
-             "(36 single-line cells total at most). Each row starts with its key followed by values "
-             "in display order. Same comparison as compare_rows_to, but source_frame is null and source "
-             "cells have text only. Do not combine the two."},
+         **_ROW_INPUTS,
          "compare_rows_to": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 36, "description":
              "Source text IDs (2–36). Supply 1–36 distinct target ids on another frame on the same page. "
              "Select all cells in each single-line row. A target key alone is reported as a difference. "
@@ -2305,6 +2310,12 @@ SPECS: dict[str, dict] = {
          "required_text": {**_REQUIRED_TEXT, "description":
              "Each identifying string must match exactly one whole editable text layer on this board before export. "
              "Checks include hidden layers. Inspect visibility separately. No OCR."},
+         "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
+                                      **{k: {f: v for f, v in spec.items() if f != "description"}
+                                         for k, spec in _ROW_INPUTS.items()}}, ["ids"]),
+             "description": "Recheck selected table data on this board before export. Pass the same ids and "
+             "either expected_csv or expected_rows as get_canvas. Returns rows_checked (count). "
+             "Does not check visibility or unselected layers."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
              "Successful requested layer checks return layers_checked=true. Inspect the rendered design separately."},
@@ -2431,12 +2442,39 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
     return data, digest
 
 
+async def _check_export_rows(frame: str, request: dict) -> tuple[str, dict]:
+    """Bracket the existing row check with the board revision and the export receipt."""
+    from ...bot.self_check import valid_content_revision
+
+    if (not isinstance(frame, str) or not frame.strip() or not isinstance(request, dict)
+            or request.keys() - {"ids", "page", *_ROW_INPUTS} or "ids" not in request
+            or ("expected_csv" in request) == ("expected_rows" in request)):
+        raise ValueError("Use required_rows with cell ids and either expected_csv or expected_rows")
+    read = TOOLS["get_canvas"]["handler"]
+    snapshot = await read({"export_revisions_for": [frame]})
+    revisions = snapshot.get("export_revisions") if isinstance(snapshot, dict) else None
+    board = revisions.get(frame) if isinstance(revisions, dict) else None
+    revision = board.get("content_revision") if isinstance(board, dict) else None
+    if not valid_content_revision(revision):
+        raise ValueError("Cannot verify the artboard revision before checking rows")
+    result = await read(request)
+    if result["frame"] != frame or not result["rows_match"]:
+        raise ValueError("Rows do not match this artboard. Use get_canvas with the required_rows fields to inspect.")
+    checks = {"rows_checked": result["matching_rows"]}
+    if "csv_sha256" in result:
+        checks["csv_sha256"] = result["csv_sha256"]
+    return revision, checks
+
+
 async def _export_artboard(args: dict) -> dict:
     from .. import reviewed_artboard
     from ...bot.self_check import _local_export_url, valid_content_revision
 
     args = dict(args)
     args.pop(reviewed_artboard.BRIDGE, None)
+    row_revision, checks = None, {}
+    if "required_rows" in args:
+        row_revision, checks = await _check_export_rows(args.get("id"), args.pop("required_rows"))
     pin = None
     if reviewed_artboard.BINDING in args:
         authorization = args.pop(reviewed_artboard.BINDING)
@@ -2457,8 +2495,10 @@ async def _export_artboard(args: dict) -> dict:
         raise ValueError("Export layer checks unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
     if not valid_content_revision(result["sha256"]):
         raise ValueError("saved PNG bytes do not match the rendered artboard")
+    if row_revision is not None and result["content_revision"] != row_revision:
+        raise ValueError("Artboard changed after row check. A PNG may have been saved. Recheck before delivery.")
     verified_artboard_png(result["url"], size, result["sha256"])
-    return result
+    return {**result, **checks}
 
 
 async def _style_text(args: dict) -> dict:
