@@ -364,9 +364,10 @@ def test_parallel_design_documents_survive_as_one_original_exchange():
     pairs = [step(path, "skill", {"action": "read", "id": active, "path": path},
                   {"id": active, "path": path, "content": rule})
              for path, rule in [("DESIGN.md", "Keep the trim clear."),
-                                ("design-contract.md", "Preserve the accession number.")]]
+                                ("design-contract.md", "Preserve the accession number."),
+                                ("tokens.css", ":root { --accent: #dd8032 }")]]
     batch = [{"role": "assistant", "tool_calls": [pair[0]["tool_calls"][0] for pair in pairs]},
-             pairs[0][1], pairs[1][1]]
+             *(pair[1] for pair in pairs)]
     policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
     messages = [{"role": "user", "content": "Revise the proof"}] + batch
     indices = []
@@ -378,6 +379,7 @@ def test_parallel_design_documents_survive_as_one_original_exchange():
         assert changed and messages_tokens(messages) <= 1800
         assert messages[indices[0] + 1:][:len(batch)] == batch
         assert "accession" not in messages[indices[0]]["content"]
+        assert "--accent" not in messages[indices[0]]["content"]
 
     # Neither a later revision nor a tighter budget may replay half a tool turn.
     def retained(groups, room=1800):
@@ -386,7 +388,7 @@ def test_parallel_design_documents_survive_as_one_original_exchange():
     assert retained([batch], messages_tokens(batch) - 1) == set()
     assert retained([batch, pairs[1]]) == {1}
     assert not retained([batch[:-1]])
-    assert not retained([[batch[0], batch[1], batch[1]]])
+    assert not retained([[*batch[:-1], batch[1]]])
 
 
 def test_fold_one_older_canvas_listing_only_when_it_recovers_the_brief():

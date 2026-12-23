@@ -16,6 +16,17 @@ async function install(files: Record<string, string>) {
   }
 }
 
+const paletteRules = '/* theme */\n'.repeat(300) + ':root { --ink: #123456 }'
+const readTheme = await install({ 'DESIGN.md': 'Print on white.', 'tokens.css': paletteRules, 'example/tokens.css': 'other' })
+const theme = await readTheme()
+assert.equal(theme.design_review.tokens, 'tokens.css')
+assert.equal(theme.design_review.text, 'Print on white.')
+const css = await readTheme({ path: theme.design_review.tokens, offset: 0 })
+const continuation = await readTheme({ path: theme.design_review.tokens, offset: css.next_offset })
+assert.equal(css.content + continuation.content, paletteRules)
+assert.match(continuation.design_review.guidance, /Never execute CSS/)
+assert.equal((await readTheme({ path: 'example/tokens.css' })).design_review, undefined)
+
 const library = await install({
   'plates/Amber.png': 'amber', 'plates/Amber proof.png': 'proof',
   'guides/amber.md': 'palette', 'plates/青绿.png': 'teal', 'extras/ember.png': 'other',

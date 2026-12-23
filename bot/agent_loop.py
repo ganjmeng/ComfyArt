@@ -585,7 +585,7 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
     return lines
 
 
-_DESIGN_DOCUMENTS = ("DESIGN.md", "design-contract.md", "implementation-handoff.md")
+_DESIGN_DOCUMENTS = ("DESIGN.md", "design-contract.md", "implementation-handoff.md", "tokens.css")
 
 
 def _skill_read_data(content):
