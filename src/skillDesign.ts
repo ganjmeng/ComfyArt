@@ -1,3 +1,5 @@
+import { html, parseFragment, type DefaultTreeAdapterTypes } from 'parse5'
+
 const paths: Record<string, string> = {
   spec: 'DESIGN.md', checklist: 'design-contract.md', handoff: 'implementation-handoff.md',
 }
@@ -110,33 +112,35 @@ function* markdownProse(source: string) {
   }
 }
 
+const imageTag = /<img(?=[\s/>]|$)/i
+
 export function mayReferenceImages(source: string) {
-  return source.includes('](') || source.includes('![') || source.includes('`')
+  return imageTag.test(source) || source.includes('](') || source.includes('![') || source.includes('`')
 }
 
 // Skip examples in both passes. A definition must occupy its own line.
 // A single backtick pair may instead name a literal bundle path.
-function* imageSpans(source: string) {
+function* imageSpans(source: string, allLines = false) {
   let delimiter = ''
   let previousEnd = 0
   for (const { line, offset } of markdownProse(source)) {
     if (delimiter && !/^(?:\r\n?|\n)$/.test(source.slice(previousEnd, offset))) delimiter = ''
     previousEnd = offset + line.length
-    if (!mayReferenceImages(line) && !line.includes(']:')) continue
+    if (!allLines && !mayReferenceImages(line) && !line.includes(']:')) continue
     let start = 0
     for (const { 0: ticks, index } of line.matchAll(/`+/g)) {
       if (delimiter) {
         if (ticks !== delimiter) continue
-        if (ticks.length === 1 && start > 0) yield { offset, text: line.slice(start, index), literal: true }
+        if (ticks.length === 1 && start > 0) yield { offset, start, text: line.slice(start, index), literal: true }
         delimiter = ''
       } else {
         if (line[index - 1] === '\\') continue
-        yield { offset, text: line.slice(start, index) }
+        yield { offset, start, text: line.slice(start, index) }
         delimiter = ticks
       }
       start = index + ticks.length
     }
-    if (!delimiter) yield { offset, text: line.slice(start), whole: start === 0 }
+    if (!delimiter) yield { offset, start, text: line.slice(start), whole: start === 0 }
   }
 }
 
@@ -148,13 +152,44 @@ const pathChar = String.raw`(?:[^\s<>()\\]|\\[()])`
 const barePath = String.raw`(?:${pathChar}|\(${pathChar}*\))+`
 const destination = String.raw`(?:<([^<>\r\n]{1,768})>|(${barePath}))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
 const definition = new RegExp(String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*${destination}[ \t]*$`)
-const inline = String.raw`\[[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
+const inline = String.raw`\[(?![^\[\]]{0,256}<img(?=[\s/>]|$))[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
 // An explicit destination or label takes precedence over a shortcut with the same alt text.
 const imageReference = String.raw`!\[([^\[\]]{0,256})\](?:\[([^\[\]]{0,256})\]|(?![\[(]))`
-const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference})`, 'g')
+const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference}|(<img)(?=[\s/>]|$))`, 'gi')
 
 function referenceLabel(label: string) {
   return label.trim().replace(/[ \t]+/g, ' ').toLowerCase()
+}
+
+// Preview grids often wrap a thumbnail in a link to a different asset.
+// Parse inertly and key by source position: table recovery can reorder nodes.
+function galleryImages(source: string) {
+  const images = new Map<number, { src: string; end: number }>()
+  if (!imageTag.test(source)) return images
+  // An unclosed example such as <pre> in a Markdown code block must not
+  // swallow the rest of the gallery. Preserve offsets across skipped spans.
+  const prose: string[] = []
+  let cursor = 0
+  for (const { offset, start, text, literal } of imageSpans(source, true)) {
+    if (literal || !text) continue
+    const at = offset + start
+    prose.push(' '.repeat(at - cursor), text)
+    cursor = at + text.length
+  }
+  const pending: DefaultTreeAdapterTypes.Node[] = [parseFragment(prose.join(''), { sourceCodeLocationInfo: true })]
+  while (pending.length) {
+    const node = pending.pop()!
+    if ('tagName' in node) {
+      if (['pre', 'code', 'template', 'noscript'].includes(node.tagName)) continue
+      if (node.tagName === 'img' && node.namespaceURI === html.NS.HTML) {
+        const src = node.attrs.find(attr => !attr.namespace && attr.name === 'src')?.value.trim()
+        const loc = node.sourceCodeLocation
+        if (loc) images.set(loc.startOffset, { src: src ?? '', end: loc.endOffset })
+      }
+    }
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
+  }
+  return images
 }
 
 function* localImageLinks(source: string) {
@@ -167,14 +202,21 @@ function* localImageLinks(source: string) {
       if (label && !references.has(label)) references.set(label, match[2] ?? match[3])
     }
   }
-  for (const { offset, text, literal, whole } of imageSpans(source)) {
+  const gallery = galleryImages(source)
+  let tagEnd = 0
+  for (const { offset, start, text, literal, whole } of imageSpans(source)) {
     if (literal) {
-      yield { target: text, offset }
+      if (offset + start >= tagEnd) yield { target: text, offset }
       continue
     }
     if (whole && definition.test(text)) continue
-    for (const [, angle, bare, alt, label] of text.matchAll(link)) {
-      const target = angle ?? bare ?? references.get(referenceLabel(label || alt))
+    for (const match of text.matchAll(link)) {
+      const [token, angle, bare, alt, label, tag] = match
+      const at = offset + start + match.index
+      if (at < tagEnd) continue
+      const image = tag ? gallery.get(at + token.length - tag.length) : undefined
+      if (image) tagEnd = image.end // Markdown in alt text is not another image.
+      const target = tag ? image?.src : angle ?? bare ?? references.get(referenceLabel(label || alt))
       if (!target || target.length > 768) continue
       try {
         yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset }

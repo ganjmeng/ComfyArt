@@ -398,3 +398,19 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert(last.content.startsWith(tail))
   assert.equal(last.image_repeat_lines, undefined)
 }
+
+// A thumbnail in a linked HTML gallery can differ from the link destination.
+{
+  const lead = '🌊 study\r\n'.repeat(410)
+  const role = '![cut](cut.png) <a href="other.png"><IMG alt="[ink](other.png) `other.png`" src="a%20b.png"></a> [grid](grid.png)'
+  const tail = 'Avoid [<img\r\n  src="a b.png">](other.png) glare.'
+  const guide = [role, '`<img src="other.png">`', '<!-- <img src="other.png"> -->', tail].join('\r\n')
+  const read = await install({
+    'notes/mood.md': lead + guide,
+    'notes/cut.png': 'cut', 'notes/a b.png': 'ink', 'notes/grid.png': 'grid', 'notes/other.png': 'decoy',
+  })
+  const page = await read({ path: 'notes/mood.md' })
+  assert.deepEqual(page.image_paths, ['notes/cut.png', 'notes/a b.png', 'notes/grid.png'])
+  assert.deepEqual(page.image_line_offsets, [lead.length, lead.length, lead.length])
+  assert.deepEqual(page.image_repeat_lines, { 1: [lead.length + guide.indexOf(tail)] })
+}
