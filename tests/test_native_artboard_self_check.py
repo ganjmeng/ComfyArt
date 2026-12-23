@@ -877,3 +877,19 @@ def test_low_contrast_prompts_review_for_text_and_row_indices_only():
         assert "view_canvas" not in hint(key, [False, -1, "untrusted"])
         assert "untrusted" not in hint(key, [1, "untrusted"])
         assert "view_canvas" not in hint(key, [])
+
+
+def test_required_reference_warnings_reach_the_next_turn():
+    from types import SimpleNamespace
+
+    def hint(key, value, lang):
+        obs = SimpleNamespace(result=json.dumps({key: value}))
+        return agent_loop._export_followup([obs], lang)
+
+    for key, en, zh in (("required_upload_hidden", "hidden", "隐藏"),
+                        ("required_image_outside", "outside", "画板外"),
+                        ("required_image_covered", "covers a required image", "图片被")):
+        assert en in hint(key, True, "en") and zh in hint(key, True, "zh")
+        assert "view_canvas" in hint(key, True, "en")
+        for value in (False, 1, "untrusted"):
+            assert "view_canvas" not in hint(key, value, "en")

@@ -562,16 +562,24 @@ function overlapsBox(box: Box, width: number, height: number) {
 
 // Test both rectangles' local axes so rotation and mere edge contact do not
 // create spurious intersections. An image box says nothing about pixel alpha.
-function textBoxObstructions(editor: Editor, shape: TextShape, siblings: readonly TLShapeId[]) {
+function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, siblings: readonly TLShapeId[], frame: TLFrameShape) {
   const at = siblings.indexOf(shape.id)
   const { w, h } = shape.props
-  if (at < 0 || at === siblings.length - 1 || !(w > 0)) return
+  if (at < 0 || !(w > 0 && h > 0)) return
   const transform = editor.getShapeLocalTransform(shape)
   const corners = transform.applyToPoints(new Box(0, 0, w, h).corners)
+  if (shape.type === 'image') {
+    // Both boxes are in the frame's coordinate system. A rotated layer can
+    // miss the frame even when their axis-aligned bounds intersect.
+    const { w: fw, h: fh } = frame.props
+    if (!overlapsBox(Box.FromPoints(corners), fw, fh)) return 'outside'
+    const local = transform.clone().invert().applyToPoints(new Box(0, 0, fw, fh).corners)
+    if (!overlapsBox(Box.FromPoints(local), w, h)) return 'outside'
+  }
   let image = false
   for (let i = at + 1; i < siblings.length; i++) {
     const layer = editor.getShape(siblings[i])
-    if (!image && layer?.type === 'image' && layer.opacity > 0 && !editor.isShapeHidden(layer)) {
+    if (shape.type === TEXT && !image && layer?.type === 'image' && layer.opacity > 0 && !editor.isShapeHidden(layer)) {
       const { w: iw, h: ih } = layer.props
       const matrix = editor.getShapeLocalTransform(layer)
       if (iw > 0 && ih > 0 && overlapsBox(Box.FromPoints(matrix.clone().invert().applyToPoints(corners)), iw, ih)) {
@@ -676,6 +684,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     const visibility: Record<string, number[]> = {}
     const inspected = new Set<TLShapeId>()
     let hiddenImage = false
+    let imageObstruction: ReturnType<typeof boxObstruction>
     const hidden = (shape: TLShape) => editor.isShapeHidden(shape) || shape.opacity === 0 ||
       editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
     const inspectText = (shape: TextShape, index: number, prefix: 'required_text' | 'row_text') => {
@@ -691,7 +700,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         if (edges) requiredOverflows.push({ index, ...edges })
       }
       if (isHidden) return
-      const obstruction = textBoxObstructions(editor, shape, siblings)
+      const obstruction = boxObstruction(editor, shape, siblings, frame)
       if (obstruction === 'covered') flag('covered')
       if (obstruction === 'image') flag('image_overlaps')
       if (!obstruction && frame.opacity === 1 && textBoxLowContrast(editor, shape, siblings)) flag('low_contrast')
@@ -737,6 +746,9 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         }
         const layer = shapeOf(editor, matches[0])
         hiddenImage = hidden(layer)
+        if (!hiddenImage && layer.type === 'image' && layer.parentId === frame.id) {
+          imageObstruction = boxObstruction(editor, layer, siblings, frame)
+        }
         if (args.keep_visible !== undefined) {
           checkExportDetail(editor, frame, layer.id, args.keep_visible)
         }
@@ -771,6 +783,8 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       ...visibility,
       ...(upload !== undefined && { upload_checked: upload }),
       ...(hiddenImage && (upload !== undefined ? { required_upload_hidden: true } : { required_skill_image_hidden: true })),
+      ...(imageObstruction === 'outside' && { required_image_outside: true }),
+      ...(imageObstruction === 'covered' && { required_image_covered: true }),
       ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
       ...(args.keep_visible !== undefined && { detail_checked: true }),
     }

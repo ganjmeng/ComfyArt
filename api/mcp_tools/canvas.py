@@ -2605,10 +2605,13 @@ SPECS: dict[str, dict] = {
          "required_upload": {"type": "string", "pattern": "^loose:[0-9]+$", "description":
              "Instead of required_skill_image, require exactly one image layer from this chat upload. "
              "Checks the current source reference, not pixels. upload_checked echoes the id. "
-             "required_upload_hidden flags hidden or zero-opacity matches. Inspect the rendered PNG."},
+             "required_upload_hidden flags hidden or zero-opacity matches. For either image source, "
+             "required_image_outside flags direct layers entirely outside the board, required_image_covered "
+             "flags full coverage by a single higher opaque solid hex rectangle. Inspect the rendered PNG."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
              "required_skill_image_hidden=true flags a hidden or zero-opacity match (including inherited opacity). "
+             "For direct layers check required_image_outside and required_image_covered as for required_upload. "
              "Successful requested layer checks return layers_checked=true. Inspect the rendered design separately."},
          "keep_visible": {**_IMAGE_BOUNDS, "description":
              "With required_upload or required_skill_image, repeat place_image keep_visible normalized original bounds to check "

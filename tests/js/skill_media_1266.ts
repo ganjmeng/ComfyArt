@@ -362,6 +362,21 @@ async function main() {
   const uploadReceipt = await LAYOUT_HANDLERS.export_artboard(preview, { id: frame.id, width: 200, height: 200, ...upload }, () => {}, '') as any
   assert.equal(uploadReceipt.upload_checked, upload.required_upload)
   assert.equal(uploadReceipt.layers_checked, true)
+  const inspectImage = async (source: object) => await LAYOUT_HANDLERS.export_artboard(preview,
+    { id: frame.id, width: 200, height: 200, ...source }, () => {}, '') as any
+  shapes.set(id, { ...shape, x: 200 })
+  assert.equal((await inspectImage(upload)).required_image_outside, true)
+  shapes.set(id, { ...shape, x: 199 })
+  assert.equal((await inspectImage(upload)).required_image_outside, undefined)
+  shapes.set(id, { ...shape, opacity: 0 })
+  assert.equal((await inspectImage(upload)).required_upload_hidden, true)
+  shapes.set(id, shape)
+  const mask = { ...panel, id: 'shape:mask', x: 0, y: 0, props: { ...panel.props, w: 200, h: 200 } }
+  shapes.set(mask.id, mask)
+  assert.equal((await inspectImage(secondImage)).required_image_covered, true)
+  mask.opacity = 0.5
+  assert.equal((await inspectImage(upload)).required_image_covered, undefined)
+  shapes.delete(mask.id)
   await assert.rejects(exportBoard(other, upload), /required_upload/)
   assert.deepEqual(await check(), [0])
   panel.props.fill = '#ffffff80'

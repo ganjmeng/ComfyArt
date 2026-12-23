@@ -1315,6 +1315,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
     hidden = layout = covered = image_overlap = low_contrast = False
+    outside_image = covered_image = False
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
         for prefix in ("required_text", "row_text"):
@@ -1326,7 +1327,9 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
             image_overlap |= isinstance(images, list) and bool(images)
             indices = receipt.get(f"{prefix}_hidden")
             hidden |= isinstance(indices, list) and bool(indices)
-        hidden |= receipt.get("required_skill_image_hidden") is True
+        hidden |= receipt.get("required_skill_image_hidden") is True or receipt.get("required_upload_hidden") is True
+        outside_image |= receipt.get("required_image_outside") is True
+        covered_image |= receipt.get("required_image_covered") is True
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
         overflows = receipt.get("required_text_overflows")
         layout |= (isinstance(overflows, list) and bool(overflows)) or any(type(n) is int and n > 0 for n in counts)
@@ -1346,7 +1349,13 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
     if low_contrast:
         warning += ("必需文字与底色的估算对比度低于 3:1。按交付尺寸核对文字能否看清。" if lang == "zh" else
                     "Estimated contrast below 3:1 for required text. Check readability at delivery size. ")
-    if hidden or layout or covered or image_overlap or low_contrast:
+    if outside_image:
+        warning += ("必需图片位于画板外。核对图片位置和画板边界。" if lang == "zh" else
+                    "A required image is outside the artboard. Check placement and frame bounds. ")
+    if covered_image:
+        warning += ("必需图片被上方实色矩形覆盖。核对图层顺序和成品。" if lang == "zh" else
+                    "A solid rectangle covers a required image. Check layer order and the rendered result. ")
+    if hidden or layout or covered or image_overlap or low_contrast or outside_image or covered_image:
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"
                 "区分有意排版和实际缺失、截字或遮挡。无法核实时说明。不要擅改已批准的版本。"
