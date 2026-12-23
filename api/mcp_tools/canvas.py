@@ -591,6 +591,12 @@ def _check_image_detail(crop, keep_visible):
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "skill" and "find_text" in args:
+            query, path, offset = args["find_text"], args.get("path"), args.get("offset", 0)
+            if (args.get("action") != "read" or not isinstance(path, str) or not path or "limit" in args
+                    or not isinstance(query, str) or not query.strip() or len(query.encode("utf-16-le")) > 240
+                    or type(offset) is not int or offset < 0):
+                raise ValueError("Use find_text with a bundled text path, read and optional offset")
         if action == "place_image" and "keep_visible" in args:
             _check_image_detail(args.get("crop"), args.pop("keep_visible"))
         if action == "get_canvas" and "find_text" in args:
@@ -790,6 +796,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if overlaps:
                 return {**result, "text_box_overlaps": overlaps}
         if action == "skill":
+            if "find_text" in args:
+                from ...bot.run_budget import skill_search_lines
+                if skill_search_lines(args, result) is None:
+                    raise ValueError("Skill text search unavailable. Refresh the editor or read the file in pages.")
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
         return result
@@ -2065,9 +2075,15 @@ SPECS: dict[str, dict] = {
         "has_more is true, call action='read' again with the same id/name and offset=next_offset (same path for "
         "a bundled file) to read the rest; a page is the real text, never a summary, and one page is never the "
         "whole skill. "
+        "For a long table, locate the exact variant with find_text, then read the source row and header. "
+        "Verify each language against the same record, including units, prices and limits. "
         "When a task matches a skill, read it first and follow it.",
         {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
          "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive substring of a bundle path for resources, or id, display name or description for list."},
+         "find_text": {"type": "string", "description":
+             "Read with path only. Literal case-sensitive substring (1–120 UTF-16 units). Returns up to 12 "
+             "non-overlapping match_offsets and corresponding line_offsets, no text. Continue with the same "
+             "find_text and offset=next_search_offset if present. Omit find_text to read at a line offset. No limit."},
          "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
          "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
          "design": _schema({key: {"type": "string", "minLength": 1}

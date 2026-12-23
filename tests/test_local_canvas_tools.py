@@ -631,3 +631,25 @@ async def test_focus_error_missing_shape(bot_client):
     data = await (await call).json()
     assert data["result"]["isError"] is True
     assert "no shape" in _text(data)
+
+
+async def test_skill_search_distinguishes_no_hits_from_older_editors(monkeypatch):
+    args = {"action": "read", "id": "spec", "path": "list.csv", "find_text": "Model A"}
+    reply = {"id": "spec", "path": "list.csv"}
+
+    async def respond(action, fields, *_, **kwargs):
+        assert action == "skill" and fields == args
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", respond)
+    search = canvas.TOOLS["skill"]["handler"]
+    with pytest.raises(ValueError, match="search unavailable"):
+        await search(args)
+    reply.update(match_offsets=[5], line_offsets=[0], next_search_offset=5)
+    with pytest.raises(ValueError, match="search unavailable"):
+        await search(args)
+    del reply["next_search_offset"]
+    reply.update(match_offsets=[], line_offsets=[])
+    assert await search(args) == reply
+    with pytest.raises(ValueError, match="find_text"):
+        await search({**args, "action": "save"})

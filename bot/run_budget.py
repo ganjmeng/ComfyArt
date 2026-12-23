@@ -588,6 +588,24 @@ class StepObservation:
 DEFAULT_PLANNED_IMAGES = 4  # generate_image page clamp (plan_quote.units_of)
 
 
+def skill_search_lines(args: dict, page: dict) -> Optional[list[int]]:
+    """Return verified line starts. An older editor's ordinary read is not an empty search."""
+    hits, lines = page.get("match_offsets"), page.get("line_offsets")
+    start = args.get("offset", 0)
+    if (not args.get("path") or page.get("path") != args["path"] or type(start) is not int or start < 0
+            or not isinstance(hits, list) or not isinstance(lines, list) or len(hits) != len(lines) or len(hits) > 12):
+        return None
+    for hit, line in zip(hits, lines):
+        if type(hit) is not int or type(line) is not int or not 0 <= line <= hit or hit < start:
+            return None
+        start = hit + 1
+    if "next_search_offset" in page:
+        cursor = page["next_search_offset"]
+        if not hits or type(cursor) is not int or cursor < start:
+            return None
+    return lines
+
+
 def _call_args(obs: StepObservation) -> dict:
     """Decode the JSON arguments stored after the NUL in an observation's call key."""
     try:
@@ -753,6 +771,15 @@ class ProgressTracker:
             if not isinstance(path, str) or path != args.get("path", ""):
                 return False
             key = _h(action, skill_id, path, str(args.get("preset") or ""))
+            # Jumping to a returned line is real progress even if it is not the
+            # next sequential page. Bound this to one set of locations per file.
+            locations = _h("skill-lines", skill_id, path)
+            if "find_text" in args:
+                lines = skill_search_lines(args, page)
+                if not lines or locations in self.skill_read_cursors:
+                    return False
+                self.skill_read_cursors[locations] = list(dict.fromkeys(line for line in lines if line))
+                return True
             if "offset" not in page and not offset:
                 text = content if path else page.get("instructions")
                 image = bool(path) and page.get("skill_image") == {"id": skill_id, "path": path}
@@ -784,6 +811,10 @@ class ProgressTracker:
                 key = _h(action, skill_id, query) if query else _h(action, skill_id)
         if (more and (type(next_offset) is not int or next_offset != end)) or (not more and next_offset is not None):
             return False
+        if action == "read" and offset in self.skill_read_cursors.get(locations, []):
+            self.skill_read_cursors[locations].remove(offset)
+            if self.skill_read_cursors.get(key) != [offset, total]:
+                return True  # Leave the ordinary pagination cursor intact.
         previous = self.skill_read_cursors.get(key)
         if previous is None:
             if offset != 0:

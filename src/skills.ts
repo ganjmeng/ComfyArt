@@ -1366,6 +1366,26 @@ function skillReadRange(args: Record<string, unknown>) {
   }
 }
 
+// Locate source text without promoting a snippet or a partial table row to a fact.
+// Both offsets address ordinary skill reads, even after CRLF and non-BMP characters.
+function skillTextMatches(text: string, query: string, offset: number, fields: Record<string, unknown>) {
+  const match_offsets: number[] = []
+  const line_offsets: number[] = []
+  let pos = text.indexOf(query, offset)
+  while (pos >= 0 && match_offsets.length < 12) {
+    match_offsets.push(pos)
+    line_offsets.push(pos === 0 ? 0 : Math.max(text.lastIndexOf('\n', pos - 1), text.lastIndexOf('\r', pos - 1)) + 1)
+    pos = text.indexOf(query, pos + query.length)
+  }
+  const result = {
+    ...fields, match_offsets, line_offsets,
+    ...(pos >= 0 ? { next_search_offset: pos } : {}),
+    note: 'Locations only. Omit find_text and read from a line offset. Check full records, labels and units before use.',
+  }
+  if (!textPageFits(result)) throw new Error('Skill search metadata exceeds the tool result limit.')
+  return result
+}
+
 function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
   const total = text.length
   const offset = textBoundary(text, Math.min(total, range.offset))
@@ -1482,6 +1502,12 @@ function directoryPreview(text: string, match: number) {
 }
 
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
+  const search = args.find_text
+  if (search !== undefined && (args.action !== 'read' || typeof args.path !== 'string' || !args.path
+      || typeof search !== 'string' || !search.trim() || search.length > 120 || args.limit !== undefined
+      || (args.offset !== undefined && (!Number.isSafeInteger(args.offset) || Number(args.offset) < 0)))) {
+    throw new Error('Use find_text (1–120 UTF-16 units) with read, a bundled text path and optional offset only')
+  }
   if (args.design !== undefined && args.action !== 'save') throw new Error('design is for saving a new skill only')
   if (args.action === 'list') {
     const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
@@ -1576,6 +1602,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const path = String(args.path)
     const image = bundledImage(await images(), path)
     if (image) {
+      if (search !== undefined) throw new Error('find_text needs a text resource, not an image')
       const result = { ...identity, path, kind: 'image', skill_image: { id: skill.id, path } }
       if (!skill.custom) return result
       const ref = installedImageRef(image)
@@ -1583,7 +1610,12 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       return { ...result, source_width: w, source_height: h }
     }
     if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
-    const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
+    const raw = skill.custom ? await read(`${skill.id}/files/${path}`) : skill.files![path]
+    if (typeof search === 'string') {
+      if (raw == null) throw new Error('Skill text unavailable. Check the installed resource before searching.')
+      return skillTextMatches(raw, search, range.offset, { ...identity, path })
+    }
+    const content = raw ?? ''
     const fields: Record<string, unknown> = { ...identity, path }
     const reference = designReference(path)
     if (reference) fields.design_review = reference

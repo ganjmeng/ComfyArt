@@ -631,7 +631,7 @@ def _summary_parts(groups, previous):
                 if m.get("tool_call_id") in skill_reads:
                     data = _skill_read_data(m.get("content"))
                     if ((c.lstrip().startswith(("{", "[cached]")) and c.endswith("…[compressed]"))
-                            or "omitted" in data
+                            or "omitted" in data or "match_offsets" in data
                             or data.get("path") and isinstance(data.get("content"), str)):
                         # A prefix may end mid-value and is not a user instruction.
                         lines.append("  → Skill file omitted. Re-read the source before using its values.")
@@ -780,7 +780,8 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             args = _parse_json(fn.get("arguments")) or {}
             if args.get("action") == "save":
                 return fit()
-            if args.get("action") != "read":
+            # A location lookup has no file content and cannot supersede page zero.
+            if args.get("action") != "read" or "find_text" in args:
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)

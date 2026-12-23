@@ -293,6 +293,9 @@ def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
     room = sum(messages_tokens(pair) for pair in pages)
     assert not _design_reads(pages, 2, "leaf", room - 1, policy["image_tokens"])
     assert _design_reads(pages + [pages[1]], 3, "leaf", room, policy["image_tokens"]) == {0, 2}
+    search = step("find", "skill", {"action": "read", "id": "leaf", "path": args["path"], "find_text": "Fig"},
+                  {"id": "leaf", "path": args["path"], "match_offsets": [split + 5], "line_offsets": [split + 5]})
+    assert _design_reads(pages + [search], 3, "leaf", room, policy["image_tokens"]) == {0, 1}
 
 
 def test_oversized_latest_checklist_never_becomes_a_partial_instruction():

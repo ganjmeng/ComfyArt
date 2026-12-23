@@ -283,3 +283,22 @@ const readLamp = await install({
 const lampBrief = await readLamp()
 assert.deepEqual(lampBrief.image_paths, ['photos/lamp.png'])
 assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', 'photos/lamp.png'])
+
+// Locate the exact variant without copying a similarly named row or losing CRLF/UTF-16 offsets.
+{
+  const path = 'reference/specs.csv'
+  const prefix = '🎧,B-10,€49\r\n'.repeat(400)
+  const row = '黑色,B-1,€99,8 h'
+  const sheet = await install({ [path]: prefix + row })
+  const hit = await sheet({ path, find_text: ',B-1,' })
+  assert.deepEqual(hit.line_offsets, [prefix.length])
+  assert.deepEqual(hit.match_offsets, [prefix.length + 2])
+  assert.equal(hit.content, undefined)
+  assert.equal((await sheet({ path, offset: hit.line_offsets[0] })).content, row)
+  assert.deepEqual((await sheet({ path, find_text: ',b-1,' })).match_offsets, [])
+  const repeated = await sheet({ path, find_text: 'B-10' })
+  assert.equal(repeated.match_offsets.length, 12)
+  const more = await sheet({ path, find_text: 'B-10', offset: repeated.next_search_offset })
+  assert.equal(more.line_offsets[0], prefix.length / 400 * 12)
+  await assert.rejects(sheet({ find_text: 'B-1' }))
+}
