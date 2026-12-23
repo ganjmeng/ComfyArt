@@ -230,6 +230,8 @@ AGENT_GUIDE = (
     "results even if suggestions are missing. Skip previews already inspected. Identify unverified items. "
     "Check stills individually at each required thumbnail size before reviewing a contact sheet. "
     "For animated WebP, GIF or APNG, inspect the returned URL with view_video. "
+    "For transparent artwork set matte to the intended solid background. Check the mark and lettering "
+    "at the same times on each requested color. Keep matte when checking details and the loop seam. "
     "If a brief flash is suspected, use view_video(url, transient=true) and compare the middle "
     "frame to both neighbors. A candidate alone neither proves a defect nor rules out others. "
     "If motion elsewhere masks a suspected local flash, repeat with transient=true, crop and "

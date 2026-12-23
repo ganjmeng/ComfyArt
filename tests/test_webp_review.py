@@ -193,3 +193,25 @@ async def test_gif_without_repeat_extension_uses_whole_cycle_for_timing(fresh_us
     })
     assert result["play_count"] == 1
     assert result["seam_timing_ms"] == {"first": 40, "last": 100, "median": 80}
+
+
+async def test_animation_matte_changes_visible_flash_without_changing_source(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    path = fresh_user_dir / "output" / "pulse.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    clear = Image.new("RGBA", (48, 32))
+    ink = clear.copy()
+    ink.paste("#112233", (12, 8, 36, 24))
+    clear.save(path, save_all=True, append_images=[ink, clear], duration=80, loop=0)
+    original = path.read_bytes()
+    view = TOOLS["view_video"]["handler"]
+    args = {"url": "/api/view?filename=pulse.png&type=output", "transient": True}
+    dark = await view({**args, "matte": "#112233"})
+    light = await view({**args, "matte": "#FFFfee"})
+    assert dark["transient"]["score"] == 0 < light["transient"]["score"]
+    assert light["preview_matte"] == "#ffffee"
+    assert dark["frames_at_s"] == light["frames_at_s"] == [0, 0.08, 0.16]
+    assert path.read_bytes() == original
+    with pytest.raises(ValueError, match="matte"):
+        await view({**args, "matte": "#1234"})

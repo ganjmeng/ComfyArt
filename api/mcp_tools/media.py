@@ -16,6 +16,8 @@ def _review_motion(path, *, transient=False, boundary=False, scan_box=None, **sa
     cycle = animated_image(path, transient=transient, boundary=boundary, scan_box=scan_box, **sampling)
     if cycle is not None:
         return cycle
+    if "matte" in sampling:
+        raise ValueError("matte is only available for animated WebP, GIF or APNG")
     metadata = {}
     if transient:
         return (*transient_frames(path, scan_box=scan_box, metadata=metadata), metadata)
@@ -65,6 +67,8 @@ async def _view_video(args: dict) -> dict:
         if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
             raise ValueError("video sample times must be finite")
         sampling = {"count": count, "start": start, "end": end}
+    if "matte" in args:
+        sampling["matte"] = args["matte"]
     frames, duration, candidate, metadata = await asyncio.to_thread(_review_motion, path, **sampling)
     sizes = {image.size for _, image in frames}
     if box and (len(sizes) != 1 or box[2] > frames[0][1].width or box[3] > frames[0][1].height):
@@ -104,7 +108,9 @@ TOOLS: dict[str, dict] = {
     "view_video": {
         "description": (
             "Look inside a video or one animated WebP, GIF or APNG cycle (2-900 frames, up to 64 MiB, "
-            "8,847,360 pixels/frame, transparency shown on light gray, separate poster excluded). "
+            "8,847,360 pixels/frame, separate poster excluded). "
+            "For animated images only, matte sets a #RRGGBB background for transparency in the preview "
+            "and visual checks (default #e5e5e5). preview_matte reports the color. The file is unchanged. "
             "For video, audio_streams counts embedded audio tracks, including silent ones. Audio is not decoded. "
             "duration_s follows the video track. With audio, container_duration_s can include a longer "
             "soundtrack or start offset. duration_estimated=true marks a fallback to container timing. "
@@ -154,6 +160,7 @@ TOOLS: dict[str, dict] = {
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},
+            "matte": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
             "transient": {"type": "boolean"}, "scan_crop": {"type": "boolean"},
             "crop": {"type": "object", "properties": _RECT, "required": list(_RECT), "additionalProperties": False},
             "at_s": {"type": "array", "items": {"type": "number", "minimum": 0},

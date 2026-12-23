@@ -1,6 +1,7 @@
 import base64
 import io
 import math
+import re
 import struct
 import threading
 import warnings
@@ -341,12 +342,15 @@ def loop_review(path: str, *, metadata: dict | None = None) -> tuple[list[tuple[
         return frames, duration, _longest_hold(edges, includes_last=False)
 
 
-def animated_image(path: str, *, boundary=False, transient=False, scan_box=None, count=8, start=0.0, end=None, at_s=None):
+def animated_image(path: str, *, boundary=False, transient=False, scan_box=None, count=8,
+                   start=0.0, end=None, at_s=None, matte="#e5e5e5"):
     """Inspect one playback cycle. Dispatch by signature, including APNG stored as .png."""
+    if not isinstance(matte, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", matte):
+        raise ValueError("matte must be a solid #RRGGBB color")
     with _open_animation(path) as im:
         if im is None:
             return None
-        return _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box)
+        return _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte.lower())
 
 
 def motion_preview(url: str) -> bool:
@@ -405,12 +409,13 @@ def _open_animation(path):
             raise ValueError(f"cannot decode animated {fmt}") from exc
 
 
-def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
+def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte):
+    # Composite before review, so the scan, seam checks and displayed pixels agree.
     def visible():
         if im.mode == "RGB" and "transparency" not in im.info:
             return im.copy()
         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
-        frame = Image.new("RGB", im.size, "#e5e5e5")
+        frame = Image.new("RGB", im.size, matte)
         frame.paste(rgba, mask=rgba.getchannel("A"))
         return frame
 
@@ -485,7 +490,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
         im.load()
         selected[i] = visible()
     frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
-    animation = {"cycle_frames": n, "preview_matte": "#e5e5e5"}
+    animation = {"cycle_frames": n, "preview_matte": matte}
     if isinstance(plays, int):
         animation["play_count"] = plays
     if boundary:
