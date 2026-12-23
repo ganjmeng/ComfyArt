@@ -7,7 +7,7 @@ import json
 import logging
 import math
 import re
-from itertools import zip_longest
+from itertools import islice, zip_longest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -661,9 +661,22 @@ def _bounded_rows(result: dict, shapes: list[dict], cursor: str | None) -> dict:
     def encode(value):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
+    # Row requests select at most 36 cells per board. Count across the entire
+    # selection, even when only a few example IDs fit on a result page.
+    overlaps = list(_iter_text_box_overlaps(shapes))
+    if overlaps:
+        result = {**result, "text_box_overlap_count": len(overlaps)}
+
     def with_hints(page):
-        # Reserve room for complete data rows before optional layout warnings.
-        pairs = _text_box_overlaps(shapes)
+        # Prioritize cells on this page instead of repeating the same eight
+        # examples. Matched rows can still overlap, so keep them as fallbacks.
+        pairs = overlaps
+        if overlaps and (cursor or "next_row_cursor" in page):
+            visible = {c["id"] for row in page.get("text_rows", []) for c in row}
+            for diff in page.get("row_differences", []):
+                visible.update(c["id"] for c in diff["source"] + diff["target"] if "id" in c)
+            pairs = sorted(overlaps, key=visible.isdisjoint)
+        pairs = pairs[:8]
         while pairs:
             candidate = {**page, "text_box_overlaps": pairs}
             if len(encode(candidate)) <= TOOL_RESULT_CAP:
@@ -696,10 +709,9 @@ def _bounded_rows(result: dict, shapes: list[dict], cursor: str | None) -> dict:
     raise ValueError("Select fewer complete rows to fit the tool result limit")
 
 
-def _text_box_overlaps(shapes: list) -> list[list[str]]:
+def _iter_text_box_overlaps(shapes: list):
     """Compare page bounds within this browser batch, not glyphs or line spacing."""
     frames = {}
-    pairs = []
     for shape in shapes[:300]:  # get_canvas browser batch limit
         if not isinstance(shape, dict) or shape.get("type") != "ca-text":
             continue
@@ -713,11 +725,8 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
         siblings = frames.setdefault(frame, [])
         for other, left, top, right, bottom in siblings:
             if other != sid and x < right and left < x + w and y < bottom and top < y + h:
-                pairs.append([other, sid])
-                if len(pairs) == 8:
-                    return pairs
+                yield [other, sid]
         siblings.append((sid, x, y, x + w, y + h))
-    return pairs
 
 
 def _check_image_detail(args):
@@ -1062,7 +1071,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     and isinstance(layers[0].get("text"), str) and layers[0].get("text_offset") == args["text_offset"]):
                 raise ValueError("Exact text unavailable. Reload the updated editor before replacing copy.")
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
-            overlaps = _text_box_overlaps(result["shapes"])
+            overlaps = list(islice(_iter_text_box_overlaps(result["shapes"]), 8))
             if overlaps:
                 return {**result, "text_box_overlaps": overlaps}
         if action == "skill":
@@ -1912,6 +1921,8 @@ SPECS: dict[str, dict] = {
         "Inspect the frame to confirm visible clipping. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "Row checks report text_box_overlap_count for all selected pairs that intersect, across pages. "
+        "If examples are incomplete, inspect smaller groups of neighboring rows. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "row_cursor": {"type": "string", "description":
@@ -2350,7 +2361,8 @@ SPECS: dict[str, dict] = {
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),
              "description": "Recheck selected table data on this board before export. Pass the same ids and "
              "either expected_csv or expected_rows as get_canvas. Keep match_row_order for ordered lists. Returns rows_checked and optional "
-             "text_box_overlaps. Review intersecting cells visually even when values match. "
+             "text_box_overlap_count with up to 8 example pairs in text_box_overlaps. "
+             "Review intersecting cells visually even when values match. "
              "Does not check visibility or unselected layers."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
@@ -2497,7 +2509,7 @@ async def _check_export_rows(frame: str, request: dict) -> tuple[str, dict]:
     if result["frame"] != frame or not result["rows_match"]:
         raise ValueError("Rows do not match this artboard. Use get_canvas with the required_rows fields to inspect.")
     checks = {"rows_checked": result["matching_rows"]}
-    for key in ("csv_sha256", "text_box_overlaps", "match_row_order"):
+    for key in ("csv_sha256", "text_box_overlaps", "text_box_overlap_count", "match_row_order"):
         if key in result:
             checks[key] = result[key]
     return revision, checks

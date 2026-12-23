@@ -200,7 +200,10 @@ async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatc
     clean_export = await export(request)
     assert clean_export["rows_checked"] == len(expected_rows)
     assert "text_box_overlaps" not in clean_export
-    assert "text_box_overlaps" not in await read(row_args)
+    assert "text_box_overlap_count" not in clean_export
+    clean_read = await read(row_args)
+    assert "text_box_overlaps" not in clean_read
+    assert "text_box_overlap_count" not in clean_read
 
     ordered_request = {**request, "required_rows": {**row_args, "match_row_order": True}}
     shapes = [{**cell, "y": 15 - cell["y"]} for cell in cells]
@@ -222,6 +225,7 @@ async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatc
     assert exported["rows_checked"] == len(expected_rows)
     for result in (checked, exported):
         assert result["text_box_overlaps"] == [ids[:2]]
+        assert result["text_box_overlap_count"] == 1
 
 
 async def test_required_text_requires_complete_ordered_coverage(monkeypatch):
@@ -530,7 +534,7 @@ async def test_long_row_review_preserves_pairs_and_rejects_edits_between_pages(m
 
     brief = [[f"Stop {i}", "Weekends only " * 9] for i in range(18)]
     cells = [{"id": f"shape:{i}-{j}", "type": "ca-text", "frame": "shape:f",
-              "name": text, "x": j * 100, "y": i * 40, "width": 90, "height": 24}
+              "name": text, "x": j * 100, "y": i * 40, "width": 110, "height": 24}
              for i, (label, _) in enumerate(brief) for j, text in enumerate([label, "Weekdays only " * 9])]
     args = {"ids": [c["id"] for c in cells], "expected_rows": brief}
 
@@ -543,19 +547,28 @@ async def test_long_row_review_preserves_pairs_and_rejects_edits_between_pages(m
     page = await read(args)
     cursor = page["next_row_cursor"]
     seen = []
+    first_overlaps = set()
     while True:
         assert len(_payload_to_content(page, compact=True)[0]["text"]) <= TOOL_RESULT_CAP
         assert not page["rows_match"] and page["row_differences"]
+        assert page["text_box_overlap_count"] == 18
+        overlaps = page.get("text_box_overlaps", [])
+        assert len(overlaps) <= 8
+        if overlaps:
+            target_ids = {cell["id"] for row in page["row_differences"] for cell in row["target"]}
+            assert target_ids.intersection(overlaps[0])
+            first_overlaps.add(tuple(overlaps[0]))
         seen.extend(row["target"][1]["id"] for row in page["row_differences"])
         assert len(seen) <= len(brief)
         if "next_row_cursor" not in page:
             break
         page = await read({**args, "row_cursor": page["next_row_cursor"]})
     assert seen == args["ids"][1::2]
-    cells[0]["width"] = 110
+    assert len(first_overlaps) >= 2
+    cells[0]["width"] = 90
     with pytest.raises(ValueError, match="restart"):
         await read({**args, "row_cursor": cursor})
-    cells[0]["width"] = 90
+    cells[0]["width"] = 110
     cells[1]["name"] = brief[0][1]
     with pytest.raises(ValueError, match="restart"):
         await read({**args, "row_cursor": cursor})
