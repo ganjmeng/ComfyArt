@@ -1650,11 +1650,18 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       }
     }
   }
-  const metadata = { ...base, description: skill.description ?? '', files }
-  const fields = !skill.custom || textPageFits({ ...metadata, content: ' '.repeat(1000) })
-    ? metadata
-    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths. Optional query filters by path.' }
-  await indexImages(fields, skill.instructions)
+  // For imports the resource directory can be paged. Reserve linked images
+  // first so a longer list of unrelated files cannot hide the visual brief.
+  if (skill.custom) await indexImages(base, skill.instructions)
+  const fields: Record<string, unknown> = { ...base, description: skill.description ?? '', files }
+  const fitsDirectory = () => textPageFits({ ...fields, content: ' '.repeat(1000) })
+  if (!skill.custom) {
+    await indexImages(fields, skill.instructions)
+  } else if (!fitsDirectory()) {
+    delete fields.files
+    fields.resources_note = 'Use skill action="resources" with this installed id to list bundle paths. Optional query filters by path.'
+    if (!fitsDirectory()) delete fields.description
+  }
   if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
     const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
     if (textPageFits(whole)) return whole

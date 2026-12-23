@@ -162,8 +162,12 @@ assert.equal(swatchContent, swatchBrief)
 
 const solImagePaths = Array.from({ length: 8 }, (_, i) => `assets/${i + 1}.png`)
 const solLinks = solImagePaths.map((imagePath, i) => `[Ink ${i + 1}](${imagePath})`)
+const solGuidePaths = Array.from({ length: 41 }, (_, i) => `guides/press-reference-sheet-${i}.md`)
 const readSol = await install({
   'SKILL.md': [
+    '---',
+    'description: Pocket print.',
+    '---',
     'Lay out a pocket guide to leaf prints.',
     ...solLinks.slice(0, 6),
     '[Notes](assets/notes.md) [Repeat](./assets/1.png)',
@@ -183,12 +187,17 @@ const readSol = await install({
   'assets/parent.png': 'parent decoy',
   'assets/inline.png': 'inline decoy',
   'assets/fenced.png': 'fenced decoy',
+  ...Object.fromEntries(solGuidePaths.map((guidePath) => [guidePath, 'Press guide'])),
 })
 const solFirstPage = await readSol()
 assert(solFirstPage.has_more)
 assert(!solFirstPage.content.includes(solLinks[6]))
 assert.deepEqual(solFirstPage.image_paths, solImagePaths)
+assert.equal(solFirstPage.description, 'Pocket print.')
 assert.deepEqual(solFirstPage.design_review?.image_paths, ['assets/g.png'])
+assert(solFirstPage.resources_note && !solFirstPage.files)
+const solGuidePage = await readSol({ action: 'resources', query: solGuidePaths[0] })
+assert.deepEqual(solGuidePage.resources, [{ path: solGuidePaths[0], kind: 'text' }])
 
 // A saved design uses the same resource and review paths as a ZIP installation.
 const designSave = { action: 'save', name: 'Field guide', instructions: 'Set a label.',
