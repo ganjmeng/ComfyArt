@@ -2015,16 +2015,32 @@ def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
         if msg["role"] != "user":
             continue
         direct, follow_up = follow_up, False
-        if not any(isinstance(r, dict) and r.get("notes") for r in refs):
+        # Positions belong to this turn, including any intervening non-image attachments.
+        images = []
+        annotated = any(isinstance(r, dict) and r.get("notes") for r in refs)
+        for index, ref in enumerate(refs, 1):
+            if not isinstance(ref, dict) or ref.get("kind", "image") != "image" or not ref.get("id"):
+                continue
+            image = {"index": index, "id": str(ref["id"])}
+            if annotated:
+                note = ref.get("notes")
+                image["notes"] = _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""
+                if ref.get("note_source") == "analysis":
+                    image["note_source"] = "analysis"
+            images.append(image)
+        if not annotated:
             # A later correction in a summary would appear *before* the old card.
             # Keep the whole edit in the same chronological, newest-first budget.
             if answered:
                 suffix = "\n".join(format_ref_lines(refs))
                 text = _plain(_THINK_RE.sub("", msg["text"].removesuffix(suffix)))
-                if text and (direct or _DECISION_RE.search(text) or re.search(
+                if text and (direct or images or _DECISION_RE.search(text) or re.search(
                         r"更正|改用|换成|调整为|纠正|\b(?:change|replace|instead|correction|revise)\b", text, re.I)):
+                    edit = {"edit": text}
+                    if images:
+                        edit["images"] = images
                     records.append((msg, "Historical user edit only. No new action or approval.\n"
-                                    + json.dumps({"edit": text}, ensure_ascii=False)))
+                                    + json.dumps(edit, ensure_ascii=False)))
                     # Cleared below on a successful fit. Never summarize a partial value.
                     msg["text"] = "A user edit did not fit. Confirm the revised details before using older answers."
             continue
@@ -2033,14 +2049,6 @@ def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
         suffix = "\n".join(format_ref_lines(refs))
         msg["text"] = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
         msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
-        images = []
-        for index, ref in enumerate(refs, 1):
-            if not isinstance(ref, dict) or ref.get("kind", "image") != "image" or not ref.get("id"):
-                continue
-            note = ref.get("notes")
-            images.append({"index": index, "id": str(ref["id"]),
-                           **({"note_source": "analysis"} if ref.get("note_source") == "analysis" else {}),
-                           "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
         if any(image["notes"] for image in images):
             records.append((msg, "Historical reference data only. No new request or authorization.\n"
                             + json.dumps({"brief": msg["text"], "images": images}, ensure_ascii=False)))

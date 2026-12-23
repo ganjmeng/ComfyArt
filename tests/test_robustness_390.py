@@ -343,13 +343,19 @@ async def test_ac2_declared_window_reaches_history_budget():
     assert len(narrow) < len(history)
 
 
-async def test_edited_copy_follows_the_original_answer_after_compression(monkeypatch):
+@pytest.mark.parametrize("with_images", [False, True], ids=["text-only", "attached-images"])
+async def test_edited_copy_follows_the_original_answer_after_compression(monkeypatch, with_images):
+    from ComfyArt.api.bot_turns import format_ref_lines
+
     old = "5 km every day"
     change = "Keep the route. Change the caption to 3.75 km on Sundays only."
+    refs = [{"kind": "image", "id": f"loose:{i}", "src": f"https://example.invalid/{i}.png"}
+            for i in (9, 2)] if with_images else []
+    edited_text = "\n".join([change, *format_ref_lines(refs)])
     history = [{"role": "user", "text": "Design a trail sign."},
                {"role": "assistant", "question_answers": [{"question_id": "caption", "other_text": old}]},
                {"role": "assistant", "text": "draft " * 5000},
-               {"role": "user", "text": change},
+               {"role": "user", "text": edited_text, "refs": refs},
                *({"role": "user", "text": f"recent {i}"} for i in range(6))]
     turn = _turn()
     turn.history = history
@@ -360,12 +366,24 @@ async def test_edited_copy_follows_the_original_answer_after_compression(monkeyp
         summary, answer, revision, *tail = messages
         assert old in answer["content"] and answer["role"] == "assistant"
         assert revision["role"] == "user" and change in revision["content"]
+        if with_images:
+            record = json.loads(revision["content"].split("\n", 1)[1])
+            assert record == {"edit": change, "images": [
+                {"index": 1, "id": "loose:9"}, {"index": 2, "id": "loose:2"}]}
         assert old not in summary["content"] and "3.75" not in summary["content"]
         assert [m["content"] for m in tail] == [m["text"] for m in history[-6:]]
         assert local_llm._message_tokens(messages[:3]) <= local_llm.summary_token_cap(WINDOW)
     assert len(model.calls) == 1 and "3.75" not in model.calls[0][2]
-    assert history[3]["text"] == change
+    assert history[3]["text"] == edited_text
     # An edit too long for the record allowance must not resurrect the old choice.
     history[3]["text"] = "3.75 km on Sundays only. " + "Conditions " * 500
     tight = local_llm.fit_history(history, context_window=WINDOW)
     assert old not in str(tight) and "3.75" not in str(tight)
+
+    if with_images:
+        # A subsequent image brief can specify roles without a correction verb.
+        history[3]["text"] = edited_text
+        history.insert(4, {"role": "user", "text": "Cover: second image only.", "refs": refs[::-1]})
+        later = local_llm.fit_history(history, context_window=WINDOW)[-7]
+        assert json.loads(later["content"].split("\n", 1)[1]) == {"edit": "Cover: second image only.", "images": [
+            {"index": 1, "id": "loose:2"}, {"index": 2, "id": "loose:9"}]}
