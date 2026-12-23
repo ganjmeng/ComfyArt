@@ -72,7 +72,10 @@ async def test_keep_visible_rejects_clipped_detail_before_placement(monkeypatch)
         await place_image({**args, "keep_visible": {**detail, "bottom": 0.2}})
     assert not calls
     args["crop"] = dict(left=0.05, top=0, right=0.675, bottom=1)
-    assert await place_image({**args, "keep_visible": detail}) == {"id": "shape:copy"}
+    assert await place_image({**args, "keep_visible": detail}) == {
+        "id": "shape:copy",
+        "detail_crop": dict(x=0, y=200, width=640, height=600),
+    }
     assert calls == [("place_image", args)]
 
     auto = {key: value for key, value in args.items() if key != "crop"}
@@ -84,6 +87,32 @@ async def test_keep_visible_rejects_clipped_detail_before_placement(monkeypatch)
     auto["keep_visible"] = detail
     assert await place_image(auto) == {"id": "shape:copy"}
     assert calls[-1] == ("place_image", auto)
+
+
+async def test_place_image_projects_visible_detail_using_applied_crop(monkeypatch):
+    detail = dict(left=0.32, top=0.38, right=0.67, bottom=0.62)
+    crop = dict(left=0.2, top=0.25, right=0.8, bottom=0.75)
+    args = dict(id="shape:src", frame="shape:dst", x=17.5, y=43.25, width=123, height=79,
+                keep_visible=detail)
+    receipt = {"id": "shape:copy", "applied_crop": crop}
+
+    async def place(action, fields, *_, **kwargs):
+        assert (action, fields) == ("place_image", args)
+        return dict(receipt)
+
+    monkeypatch.setattr(canvas, "submit_command", place)
+    place_image = canvas.TOOLS["place_image"]["handler"]
+    assert await place_image(args) == {
+        **receipt,
+        "detail_crop": dict(x=42, y=63, width=72, height=39),
+    }
+
+    for receipt in (
+        {"id": "shape:copy"},
+        {"id": "shape:copy", "applied_crop": {**crop, "right": 0.1}},
+        {"id": "shape:copy", "applied_crop": {**crop, "left": 0.35}},
+    ):
+        assert await place_image(args) == receipt
 
 
 async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkeypatch):

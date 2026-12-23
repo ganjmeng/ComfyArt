@@ -668,6 +668,31 @@ def _check_image_detail(args):
                          "Reframe the crop or change the layout to preserve the required detail.")
 
 
+def _detail_crop(args, detail, result):
+    """Project protected source bounds to a view_canvas crop at placement time."""
+    crop = args.get("crop", result.get("applied_crop"))
+    if not isinstance(result.get("id"), str) or not result["id"] or result.get("error"):
+        return None
+    try:
+        _check_image_detail({"crop": crop, "keep_visible": detail})
+    except ValueError:
+        return None  # An incomplete receipt must not turn a successful placement into a retry.
+    x, y, w, h = (args.get(k) for k in _CROP_RECT)
+    if not all(type(v) in (int, float) and 0 <= v < 2**53 for v in (x, y, w, h)) or min(w, h) <= 0:
+        return None
+
+    def interval(origin, size, lo, hi):
+        def project(edge):
+            # Remove floating-point noise at pixel boundaries before rounding outwards.
+            return round(origin + size * ((detail[edge] - crop[lo]) / (crop[hi] - crop[lo])), 9)
+        return math.floor(project(lo)), math.ceil(project(hi))
+
+    left, right = interval(x, w, "left", "right")
+    top, bottom = interval(y, h, "top", "bottom")
+    if left < right < 2**53 and top < bottom < 2**53:
+        return dict(x=left, y=top, width=right - left, height=bottom - top)
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -679,6 +704,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use find_text with a bundled text path, read and optional offset")
         if action == "place_html" and type(args.get("check_navigation", False)) is not bool:
             raise ValueError("check_navigation must be a boolean")
+        detail = args.get("keep_visible") if action == "place_image" else None
         if action == "place_image" and "keep_visible" in args:
             _check_image_detail(args)
             if "crop" in args:
@@ -875,6 +901,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if detail is not None:
+            result.pop("detail_crop", None)
+            region = _detail_crop(args, detail, result)
+            if region:
+                result["detail_crop"] = region
         if action == "place_html" and args.get("check_navigation"):
             # Older editors can place the page without running the requested check.
             if type(result.get("checked_links")) is not int or result["checked_links"] < 1:
@@ -2174,7 +2205,8 @@ SPECS: dict[str, dict] = {
          "keep_visible": {**_IMAGE_BOUNDS, "description":
              "Protected detail in normalized original bounds including desired padding. "
              "Omit crop to fit the largest centred crop shifted to retain that region. Returns applied_crop. "
-             "Rejects impossible fits and explicit crops that cut it. Does not check later edits or overlays."}},
+             "Rejects impossible fits and explicit crops that cut it. When available, detail_crop is the protected "
+             "region in frame pixels for view_canvas at placement. Recheck after overlays. Invalid after moving or resizing the image."}},
         ["frame", "x", "y", "width", "height"]),
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
