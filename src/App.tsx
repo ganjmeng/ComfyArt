@@ -11,6 +11,7 @@ import { errorText, resumeJobs } from './jobs'
 import { loadWorkflowConfig } from './customWorkflows'
 import './layers'
 import { artboardContentRevision } from './artboardRevision'
+import { fitDelivery } from './fitDelivery'
 import { kitsAtom } from './agent'
 import { defaultKitId, libraryAtom, loadLibrary } from './library'
 import { loadMemory } from './memory'
@@ -215,7 +216,10 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
             typeof receipt.content_revision === 'string' && receipt.content_revision === artboardContentRevision(editor, frame)
         })
         const content = delivered ? editor.getShapesPageBounds(frames.map(f => f.id)) : editor.getCurrentPageBounds()
-        if (content) editor.zoomToBounds(content, { targetZoom: 1, inset: delivered ? 112 : undefined })
+        if (content) {
+          if (delivered) fitDelivery(editor, content)
+          else editor.zoomToBounds(content, { targetZoom: 1 })
+        }
         editor.clearHistory()
         onCanvasReady?.()
         stopJobs = resumeJobs(editor, setError)

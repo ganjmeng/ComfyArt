@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { atom, type Editor, type TLFrameShape } from 'tldraw'
 
 import * as production from '../../src/artboardRevision'
+import { deliveryView } from '../../src/fitDelivery'
 
 const initialRecords = [
   { id: 'shape:export', parentId: 'page:main', type: 'frame', props: { w: 1280, h: 720 }, meta: {} },
@@ -92,5 +93,13 @@ assets.set({ props: { src: '/api/view?filename=locked.png' } })
 assert.equal(fingerprint(), afterUpload.revision)
 assert.equal(afterUpload.hasChanged(), true, 'a linked asset replacement must invalidate an in-progress export')
 afterUpload.dispose()
+
+// The bottom-right controls sit 108px above the viewport edge. Leave 12px of air.
+const cover = { x: -200, y: 120, w: 840, h: 1000 }
+const { target, zoom } = deliveryView(cover, 920, 840, 108)
+const bottomEdge = (840 + cover.h * zoom) / 2 - (target.y - cover.y) * zoom
+assert.ok(Math.abs(bottomEdge - 720) < 1e-6)
+const panorama = { ...cover, w: 2300, h: 400 }
+assert.deepEqual(deliveryView(panorama, 920, 840, 108).target, panorama)
 
 process.stdout.write('Persisted artboard protects in-flight gradient and asset revisions\n', () => process.exit(0))

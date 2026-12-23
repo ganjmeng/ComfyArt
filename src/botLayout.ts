@@ -3,6 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
+import { fitDelivery } from './fitDelivery'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
@@ -535,7 +536,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     if ((!chat || chatIdAtom.get() === chat) && editor.getAncestorPageId(current) === editor.getCurrentPageId() &&
         !editor.isShapeHidden(current) && current.opacity > 0) {
       const bounds = editor.getShapePageBounds(current)
-      if (bounds) editor.zoomToBounds(bounds, { inset: 112, targetZoom: 1 })
+      if (bounds) fitDelivery(editor, bounds)
     }
     return { id: frame.id, status: 'done', ...saved }
   } finally {
