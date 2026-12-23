@@ -224,6 +224,37 @@ def test_replaced_image_keeps_answer_without_replaying_stale_layer():
     assert question_result(fresh, outcome, "")["selected_images"][0]["shape_id"] == "shape:oak"
 
 
+def test_replay_invalidates_only_changed_choices_after_answer(monkeypatch):
+    url = "/linen.png"
+    spec = bot_asks.validate_spec({"questions": [{**DIRECTION, "options": [
+        {**DIRECTION["options"][0], "image_url": url}, DIRECTION["options"][1],
+    ]}]})
+    wait = {"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": [
+        {"status": "done", "shapes": ["shape:cover"], "urls": [url]},
+    ]})}
+    bot_asks.pin_option_shapes(spec, [wait])
+    card = {"type": "ask", **spec, "status": "answered", "answers": {"direction": {"selected": ["linen"]}}}
+    changed = {"type": "tool_result", "name": "get_canvas", "text": json.dumps({"shapes": [
+        {"id": "shape:cover", "type": "image", "url": "/new.png"},
+    ]})}
+    rows = [{"id": "first", "role": "assistant", "status": "done", "blocks": [wait, card]},
+            {"id": "second", "role": "assistant", "status": "done", "blocks": []}]
+    monkeypatch.setattr(chat_store, "list_messages", lambda _: rows)
+
+    def replay(*later):
+        rows[1]["blocks"] = list(later)
+        return json.dumps(bot_turns._replay_history("chat", "next"))
+
+    assert "shape:cover" in replay(dict(changed, status="error"))
+    changed_history = replay(changed)
+    assert "needs_reference_check" in changed_history and "shape:cover" not in changed_history
+    assert "shape:cover" not in replay({"type": "tool_result", "name": "delete_shapes",
+                                         "text": json.dumps({"deleted": ["shape:cover"]})})
+    rows[0]["blocks"].append(changed)
+    assert "Warm linen" in replay() and "shape:cover" not in replay()
+    assert card["questions"][0]["options"][0]["shape_id"] == "shape:cover"
+
+
 def test_ambiguous_thumbnails_never_guess_a_reference():
     urls = ["board", "board", "batch", "copy", "removed", "unknown"]
     options = [{"id": str(i), "label": str(i), "image_url": url, "shape_id": "shape:forged"}

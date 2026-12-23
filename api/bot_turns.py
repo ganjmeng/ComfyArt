@@ -253,7 +253,28 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
-def _recorded_question_answers(block: dict) -> list[dict]:
+def _replay_cards(rows: list[dict], skip: set[str]) -> dict:
+    """Only later assistant receipts may disprove a previously pinned thumbnail."""
+    evidence = bot_asks.ThumbnailEvidence()
+    cards = {}
+    for row in reversed(rows):
+        if row["id"] in skip or row["role"] != "assistant" or row["status"] == "queued":
+            continue
+        answers = []
+        stale: set[str] = set()
+        for block in reversed(row["blocks"]):
+            if block.get("type") == "ask":
+                records = _recorded_question_answers(block, evidence=evidence, stale=stale)
+                answers.extend(reversed(records))
+            elif block.get("type") == "tool_result":
+                evidence.read(block)
+        if answers:
+            cards[row["id"]] = (list(reversed(answers)), stale)
+    return cards
+
+
+def _recorded_question_answers(block: dict, *, evidence: bot_asks.ThumbnailEvidence | None = None,
+                               stale: set[str] | None = None) -> list[dict]:
     """Only submitted design choices. A restored card has no live tool result."""
     if (block.get("type") != "ask" or block.get("kind") != bot_asks.QUESTION_KIND
             or block.get("status") != "answered" or block.get("skipped")):
@@ -307,8 +328,17 @@ def _recorded_question_answers(block: dict) -> list[dict]:
             shapes = bot_asks.option_shapes(options)
             record["selected"] = [{"id": key, "label": labels[key]} for key in selected]
             for item in record["selected"]:
-                if item["id"] in shapes:
-                    item["shape_id"] = shapes[item["id"]]
+                key = item["id"]
+                if key not in shapes:
+                    continue
+                sid = shapes[key]
+                if evidence is not None and stale is not None:
+                    source = next(o.get("image_url") for o in options if isinstance(o, dict) and o.get("id") == key)
+                    if not evidence.matches(sid, source):
+                        item["needs_reference_check"] = True
+                        stale.add(sid)
+                        continue
+                item["shape_id"] = sid
         if question.get("allow_other") and isinstance(other, str) and other.strip():
             record["other_text"] = other.strip()
         if selected or "other_text" in record:
@@ -362,6 +392,7 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
+    cards = _replay_cards(rows, skip)
     history = []
     for row in rows:
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
@@ -375,12 +406,16 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
-            answers = [a for block in row["blocks"] for a in _recorded_question_answers(block)]
+            answers, stale = cards.get(row["id"], ([], None))
             if answers:
                 item["question_answers"] = answers
             recorded = turn_result_from_blocks(row["blocks"])
             if recorded:
-                item["result"] = recorded
+                # Pinned candidates came from this turn's wait_generation results.
+                if stale:
+                    recorded["shapes"] = [s for s in recorded["shapes"] if s["id"] not in stale]
+                if recorded["shapes"] or recorded["failures"]:
+                    item["result"] = recorded
         if text or item.get("result") or refs or item.get("question_answers"):
             history.append(item)
     return history

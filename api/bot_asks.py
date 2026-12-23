@@ -189,30 +189,30 @@ def _thumbnail_placements(urls: list, shapes: object, observed: dict[str, str]) 
     return by_url
 
 
-def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
-    """Bind ordinary thumbnails to unambiguous placements before persisting the card."""
-    questions = [q for q in spec.get("questions", []) if not q.get("collect_option_reasons")]
-    wanted = {o["image_url"] for q in questions for o in q["options"] if o.get("image_url")}
-    if not wanted:
-        return
+class ThumbnailEvidence:
+    """Walk from newest to oldest. Never infer a new binding from a later observation."""
 
-    from ..bot.local_llm import _json_obj, _tool_base
+    def __init__(self):
+        self.observed: dict[str, str] = {}
+        self.deleted: set[str] = set()
 
-    candidates: dict[str, set[str]] = {}
-    deleted = set()
-    sources: dict[str, set[str]] = {}
-    # Only observations made after delivery can resolve its shape ids.
-    observed: dict[str, str] = {}
-    for block in reversed(blocks):
+    def matches(self, sid: str, url: object) -> bool:
+        return sid not in self.deleted and (sid not in self.observed or bool(url) and self.observed[sid] == url)
+
+    def read(self, block: dict, *, include_jobs: bool = False) -> dict | None:
+        from ..bot.local_llm import _json_obj, _tool_base
+
         if (not isinstance(block, dict) or block.get("type") != "tool_result"
                 or block.get("status") not in (None, "success", "done", "ok")):
-            continue
+            return None
         name = _tool_base(str(block.get("name") or ""))
         if name not in ("wait_generation", "delete_shapes", "get_canvas"):
-            continue
+            return None
+        if name == "wait_generation" and not include_jobs:
+            return None
         data = _json_obj(str(block.get("text") or "")) or {}
         if data.get("error") or data.get("cancelled") or data.get("success") is False:
-            continue
+            return None
         if (name == "get_canvas" and data.get("status") in (None, "ok", "done", "success")
                 and isinstance(data.get("shapes"), list)):
             for layer in data["shapes"]:
@@ -221,13 +221,29 @@ def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
                 sid = layer["id"]
                 url = layer.get("url") if layer.get("type") == "image" else None
                 # Conflicting observations are not proof of identity.
-                if not isinstance(url, str) or observed.setdefault(sid, url) != url:
-                    observed[sid] = ""
-            continue
+                if not isinstance(url, str) or self.observed.setdefault(sid, url) != url:
+                    self.observed[sid] = ""
+            return None
         if (name == "delete_shapes" and data.get("status") in (None, "ok", "done", "success")
                 and isinstance(data.get("deleted"), list)):
-            deleted.update(s for s in data["deleted"] if isinstance(s, str))
-        if name != "wait_generation" or not isinstance(data.get("results"), list):
+            self.deleted.update(s for s in data["deleted"] if isinstance(s, str))
+        return data if name == "wait_generation" else None
+
+
+def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
+    """Bind ordinary thumbnails to unambiguous placements before persisting the card."""
+    questions = [q for q in spec.get("questions", []) if not q.get("collect_option_reasons")]
+    wanted = {o["image_url"] for q in questions for o in q["options"] if o.get("image_url")}
+    if not wanted:
+        return
+
+    candidates: dict[str, set[str]] = {}
+    evidence = ThumbnailEvidence()
+    sources: dict[str, set[str]] = {}
+    # Only observations made after delivery can resolve its shape ids.
+    for block in reversed(blocks):
+        data = evidence.read(block, include_jobs=True)
+        if not data or not isinstance(data.get("results"), list):
             continue
         for row in data["results"]:
             if (not isinstance(row, dict) or row.get("status") != "done"
@@ -241,7 +257,7 @@ def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
             count = row.get("delivered")
             if count is not None and (type(count) is not int or count != len(urls)):
                 continue
-            placements = _thumbnail_placements(urls, shapes, observed)
+            placements = _thumbnail_placements(urls, shapes, evidence.observed)
             for url in urls:
                 if isinstance(url, str):
                     shape = placements.get(url)
@@ -256,7 +272,7 @@ def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
             shapes = candidates.get(url, set())
             if len(shapes) == 1 and urls.count(url) == 1:
                 shape = next(iter(shapes))
-                if shape not in deleted and sources.get(shape) == {url} and valid_option_shape(shape):
+                if shape not in evidence.deleted and sources.get(shape) == {url} and valid_option_shape(shape):
                     option["shape_id"] = shape
 
 
