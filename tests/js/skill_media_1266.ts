@@ -102,6 +102,18 @@ async function main() {
   assert.equal(checkCompact(compactLink('aria-labelledby="later"') + '<span id="later" hidden>Details</span>'), 2)
   assert.equal(checkCompact(compactLink('') + compactLink('', '<img alt="Details">')), 3)
 
+  for (const attr of ['hidden', 'inert', 'aria-hidden=" true "']) {
+    assert.throws(() => checkCompact(`<div ${attr}>${navLink}</div>`), /label.*details.*small/)
+    assert.throws(() => checkPageNavigation(
+      navPage(wideNav + smallNav + `<div ${attr}>${navTarget}</div>`), requiredNavigation), /destination.*details/)
+  }
+  assert.throws(() => checkPageNavigation(
+    navPage(wideNav + smallNav + '<template id="details"></template>'), requiredNavigation), /destination.*details/)
+  const reveal = `<div hidden="until-found">${navTarget}</div>`
+  assert.equal(checkPageNavigation(navPage(wideNav + smallNav + reveal), requiredNavigation), 2)
+  assert.throws(() => checkCompact(compactLink('', '<span inert>More</span>')), /label.*small/)
+  assert.equal(checkCompact(`<span inert>${navLink}</span><details><summary>Menu</summary>${navLink}</details>`), 3)
+
   const withCopy = (copy: string) => navPage(navLink + navTarget + '\n' + copy)
   assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {
     html: withCopy('<p data-zh="按下"定时"后指示灯亮">Timer</p>'), check_navigation: true,

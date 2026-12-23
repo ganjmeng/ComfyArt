@@ -2769,7 +2769,9 @@ SPECS: dict[str, dict] = {
              "description": "With check_navigation=true list each desktop and mobile nav element id in nav_ids "
              "and required section ids in target_ids (without #). Each nav must independently contain a[data-nav] "
              "links to all these sections. Give each destination a named link in every menu, using text or "
-             "aria-label for icons. Nested menus count separately. Returns navigation_checked=true."}},
+             "aria-label for icons. Keep required links and destinations outside hidden, inert, aria-hidden=true "
+             "or datalist subtrees in the static fallback. Targets may use hidden=until-found. "
+             "Nested menus count separately. Returns navigation_checked=true."}},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "

@@ -156,12 +156,13 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
 
 // Table checks stop at the table because responsive layouts can switch containers.
 // A matching translation is insufficient if its subtree excludes it from readers.
-function hidingAttribute(element: PageElement, boundary?: PageElement) {
+function hidingAttribute(element: PageElement, boundary?: PageElement, fragment = false) {
   let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
     if (node.namespaceURI === html.NS.HTML && node.tagName === 'datalist') return 'datalist'
     if (node.attrs.some(a => a.name === 'inert' && !a.namespace)) return 'inert'
-    if (node.attrs.some(a => a.name === 'hidden' && !a.namespace)) return 'hidden'
+    if (node.attrs.some(a => a.name === 'hidden' && !a.namespace
+      && !(fragment && a.value.toLowerCase() === 'until-found'))) return 'hidden'
     if (node.attrs.some(a => a.name === 'aria-hidden' && !a.namespace && a.value.trim().toLowerCase() === 'true')) {
       return 'aria-hidden'
     }
@@ -241,15 +242,14 @@ type PageElement = DefaultTreeAdapterTypes.Element
 function hasLinkName(link: PageElement, byId: Map<string, PageElement | null>) {
   const attr = (el: PageElement, key: string) => el.attrs.find(a => !a.namespace && a.name === key)?.value
   const named = (text?: string) => !!text && /[^\s\u200b-\u200f\u2060]/u.test(text)
-  const hidden = (el: PageElement) => attr(el, 'hidden') !== undefined || attr(el, 'aria-hidden')?.toLowerCase() === 'true'
-  if (hidden(link)) return false
+  if (hidingAttribute(link)) return false
 
   const hasContent = (root: PageElement) => {
     const todo: DefaultTreeAdapterTypes.Node[] = [root]
     while (todo.length) {
       const node = todo.pop()!
       if ('value' in node && named(node.value)) return true
-      if (!('tagName' in node) || (node !== root && hidden(node))
+      if (!('tagName' in node) || (node !== root && hidingAttribute(node, node))
         || ['script', 'style', 'template', 'noscript', 'desc', 'metadata'].includes(node.tagName)) continue
       if (named(attr(node, 'aria-label')) || (node.tagName === 'img' && named(attr(node, 'alt')))) return true
       for (const child of node.childNodes) todo.push(child)
@@ -340,8 +340,13 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
       for (const target of required.target_ids) {
         const entries = links.get(target)
         if (!entries) throw new Error(`Missing a[data-nav] link to "#${target}" in nav "${id}"`)
+        const destination = ids.get(target)
+        if (destination && (['template', 'script', 'style'].includes(destination.tagName)
+          || hidingAttribute(destination, undefined, true))) {
+          throw new Error(`Expose the required destination "#${target}" in the static page`)
+        }
         if (!entries.some(link => hasLinkName(link, ids))) {
-          throw new Error(`Add a text label or aria-label to a link to "#${target}" in nav "${id}"`)
+          throw new Error(`Add a text label or aria-label to an exposed link to "#${target}" in nav "${id}"`)
         }
       }
     }
