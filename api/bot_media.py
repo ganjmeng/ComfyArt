@@ -474,6 +474,17 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
             "last": round(float(elapsed - starts[-1]), 3),
             "median": animation["longest_hold"]["median_ms"],
         }
+        # Adjacent endpoint holds join across a repeat. Compare the full displayed
+        # composites before any requested crop or contact-sheet compression.
+        if isinstance(plays, int) and (plays == 0 or plays > 1):
+            cut = len(frames) // 2
+            last, first_frame = frames[cut - 1][1], frames[cut][1]
+            # Bound temporary RGB comparisons even on a 4K canvas.
+            w, h = size
+            tiles = ((x, y, min(x + 512, w), min(y + 512, h))
+                     for y in range(0, h, 512) for x in range(0, w, 512))
+            if all(last.crop(box).tobytes() == first_frame.crop(box).tobytes() for box in tiles):
+                animation["seam_hold_min_ms"] = math.floor((elapsed - starts[-1] + starts[1]) * 1000) / 1000
     return frames, float(elapsed / 1000), candidate, animation
 
 

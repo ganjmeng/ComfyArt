@@ -46,6 +46,27 @@ async def test_webp_review_precise_frames_and_transparent_crop(webp_review):
             assert sheet.getpixel((x + 3 * cell_w // 4, y)) == pytest.approx(color, abs=3)
 
 
+async def test_repeated_endpoints_combine_holds_before_crop(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    path = fresh_user_dir / "output" / "comfyart" / "seam.webp"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    view = TOOLS["view_video"]["handler"]
+    args = {"url": "/api/view?filename=seam.webp&subfolder=comfyart&type=output",
+            "loop_boundary": True, "crop": {"x": 0, "y": 0, "width": 32, "height": 32}}
+    start = Image.new("RGB", (64, 32), COLORS[0])
+    middle = Image.new("RGB", start.size, COLORS[1])
+    end = start.copy()
+    for plays, changed in [(0, False), (1, False), (2, True)]:
+        if changed:
+            end.putpixel((63, 31), COLORS[2])
+        start.save(path, save_all=True, append_images=[middle, end], lossless=True,
+                   duration=[75, 80, 95], loop=plays)
+        result = await view(args)
+        assert result["seam_timing_ms"] == {"first": 75, "last": 95, "median": 80}
+        assert result.get("seam_hold_min_ms") == (170 if plays == 0 else None)
+
+
 async def test_webp_review_loop_boundary_order(webp_review):
     view, url = webp_review
     result = await view({"url": url, "loop_boundary": True})
