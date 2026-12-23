@@ -2480,12 +2480,16 @@ SPECS: dict[str, dict] = {
              "row_text_hidden, row_text_covered and row_text_image_overlaps follow the required_text checks "
              "using zero-based positions in required_rows.ids. Layers also in required_text report there only. "
              "Inspect flagged cells visually even when values match. Unselected layers remain unchecked."},
+         "required_upload": {"type": "string", "pattern": "^loose:[0-9]+$", "description":
+             "Instead of required_skill_image, require exactly one image layer from this chat upload. "
+             "Checks the current source reference, not pixels. upload_checked echoes the id. "
+             "required_upload_hidden flags hidden or zero-opacity matches. Inspect the rendered PNG."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
              "required_skill_image_hidden=true flags a hidden or zero-opacity match (including inherited opacity). "
              "Successful requested layer checks return layers_checked=true. Inspect the rendered design separately."},
          "keep_visible": {**_IMAGE_BOUNDS, "description":
-             "With required_skill_image, repeat place_image keep_visible normalized original bounds to check "
+             "With required_upload or required_skill_image, repeat place_image keep_visible normalized original bounds to check "
              "the current crop and frame before export. Requires a direct rectangular image. "
              "detail_checked confirms geometry only. Inspect the PNG for occlusion and legibility."},
          "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
@@ -2707,9 +2711,16 @@ async def _export_artboard(args: dict) -> dict:
 
     args = dict(args)
     args.pop(reviewed_artboard.BRIDGE, None)
+    args.pop("_attached_image", None)
+    upload = args.get("required_upload")
+    if "required_upload" in args:
+        if ("required_skill_image" in args or not isinstance(upload, str)
+                or not re.fullmatch(r"loose:[0-9]+", upload)):
+            raise ValueError("Use one required_upload from this chat without required_skill_image")
+        args["_attached_image"] = _chat_image_url(upload)
     if "keep_visible" in args:
-        if not isinstance(args.get("required_skill_image"), dict):
-            raise ValueError("Export keep_visible requires required_skill_image")
+        if not upload and not isinstance(args.get("required_skill_image"), dict):
+            raise ValueError("Export keep_visible requires required_skill_image or required_upload")
         _check_image_detail({"keep_visible": args["keep_visible"]})
     row_revision, checks = None, {}
     args.pop("_row_text_ids", None)
@@ -2733,7 +2744,9 @@ async def _export_artboard(args: dict) -> dict:
     if pin and (result["url"] != pin["url"] or result["content_revision"] != pin["revision"]
                 or result.get("sha256") != pin["sha256"]):
         raise ValueError("The artboard export no longer matches the approved review")
-    if ("required_text" in args or "required_skill_image" in args) and result.get("layers_checked") is not True:
+    if upload and result.get("upload_checked") != upload:
+        raise ValueError("Upload check unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
+    if (upload or "required_text" in args or "required_skill_image" in args) and result.get("layers_checked") is not True:
         raise ValueError("Export layer checks unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
     if "keep_visible" in args and result.get("detail_checked") is not True:
         raise ValueError("Image detail check unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")

@@ -284,6 +284,11 @@ async function main() {
   Object.assign(globalThis, { createImageBitmap: async () => ({ width: 200, height: 200, close() {} }) })
   const check = async () => (await LAYOUT_HANDLERS.export_artboard(preview,
     { id: frame.id, width: 200, height: 200, ...exactText }, () => {}, '') as any).required_text_covered
+  const upload = { required_upload: 'loose:0', _attached_image: asset.props.src }
+  const uploadReceipt = await LAYOUT_HANDLERS.export_artboard(preview, { id: frame.id, width: 200, height: 200, ...upload }, () => {}, '') as any
+  assert.equal(uploadReceipt.upload_checked, upload.required_upload)
+  assert.equal(uploadReceipt.layers_checked, true)
+  await assert.rejects(exportBoard(other, upload), /required_upload/)
   assert.deepEqual(await check(), [0])
   panel.props.fill = '#ffffff80'
   assert.equal(await check(), undefined)
@@ -291,6 +296,7 @@ async function main() {
   // Even a partial image overlap needs visual review. Touching the edge does not.
   const photo = { ...duplicateImage, x: 89, y: 12, opacity: 1, props: { ...duplicateImage.props, w: 20, h: 20 } }
   shapes.set(photo.id, photo)
+  await assert.rejects(exportBoard(frame, upload), /required_upload/, 'two uses of one upload are ambiguous')
   const overlaps = async () => (await LAYOUT_HANDLERS.export_artboard(preview,
     { id: frame.id, width: 200, height: 200, ...exactText }, () => {}, '') as any).required_text_image_overlaps
   assert.deepEqual(await overlaps(), [0])

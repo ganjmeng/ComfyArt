@@ -587,6 +587,13 @@ function textBoxObstructions(editor: Editor, shape: TextShape, siblings: readonl
   return image ? 'image' : undefined
 }
 
+function matchesImageSource(editor: Editor, shape: TLShape, source: string) {
+  if (shape.type !== 'image') return false
+  const asset = mediaAsset(editor, shape)
+  const src = asset?.type === 'image' && asset.props.src
+  return !!src && isViewUrl(src) && viewUrl(refFromUrl(src)) === source
+}
+
 type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
 
 async function exportArtboard(editor: Editor, args: Args, chat: string, review?: ApprovedArtboardExport) {
@@ -641,10 +648,13 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       if (obstruction === 'covered') flag('covered')
       if (obstruction === 'image') flag('image_overlaps')
     }
-    if (args.keep_visible !== undefined && args.required_skill_image === undefined) {
-      throw new CanvasInputError('Export keep_visible requires required_skill_image')
+    const upload = args.required_upload
+    const skillImage = args.required_skill_image
+    if (upload !== undefined && skillImage !== undefined) throw new CanvasInputError('Require only one image source')
+    if (args.keep_visible !== undefined && skillImage === undefined && upload === undefined) {
+      throw new CanvasInputError('Export keep_visible requires required_skill_image or required_upload')
     }
-    const checkLayers = args.required_text !== undefined || args.required_skill_image !== undefined
+    const checkLayers = args.required_text !== undefined || skillImage !== undefined || upload !== undefined
     if (checkLayers) {
       const page = editor.getAncestorPageId(frame)
       if (!page) throw new CanvasInputError('Expected an artboard on a page')
@@ -660,12 +670,24 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         }
         exactLayers.forEach((shape, index) => inspectText(shape, index, 'required_text'))
       }
-      if (args.required_skill_image !== undefined) {
-        const hits = await searchFrames(editor, { ids, find_skill_image: args.required_skill_image }, { id: page })
-        if (!('image_hits' in hits) || hits.image_hits[0].ids.length !== 1) {
-          throw new CanvasInputError('Expected exactly one required_skill_image layer. Check the artboard and image source.')
+      if (upload !== undefined || skillImage !== undefined) {
+        let matches: TLShapeId[]
+        if (upload !== undefined) {
+          checkAttachedImage(args, upload)
+          const src = viewUrl(refFromUrl(args._attached_image))
+          matches = [...editor.getShapeAndDescendantIds(ids)].filter(id => {
+            const shape = editor.getShape(id)
+            return shape && matchesImageSource(editor, shape, src)
+          })
+        } else {
+          const hits = await searchFrames(editor, { ids, find_skill_image: skillImage }, { id: page })
+          matches = 'image_hits' in hits ? hits.image_hits[0].ids : []
         }
-        const layer = shapeOf(editor, hits.image_hits[0].ids[0])
+        if (matches.length !== 1) {
+          const key = upload !== undefined ? 'required_upload' : 'required_skill_image'
+          throw new CanvasInputError(`Expected exactly one ${key} layer. Check the artboard and image source.`)
+        }
+        const layer = shapeOf(editor, matches[0])
         hiddenImage = hidden(layer)
         if (args.keep_visible !== undefined) {
           checkExportDetail(editor, frame, layer.id, args.keep_visible)
@@ -699,7 +721,8 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     // These checks belong to this request, not to the saved canvas metadata.
     const checks = {
       ...visibility,
-      ...(hiddenImage && { required_skill_image_hidden: true }),
+      ...(upload !== undefined && { upload_checked: upload }),
+      ...(hiddenImage && (upload !== undefined ? { required_upload_hidden: true } : { required_skill_image_hidden: true })),
       ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
       ...(args.keep_visible !== undefined && { detail_checked: true }),
     }
@@ -903,12 +926,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
     // layers cannot identify the asset. Never fetch pixels or follow remote URLs.
     return skillImageSource(image.id, image.path).then(ref => {
       const source = viewUrl(ref)
-      return scan(shape => {
-        if (shape.type !== 'image') return false
-        const asset = mediaAsset(editor, shape)
-        const src = asset?.type === 'image' && asset.props.src
-        return !!src && isViewUrl(src) && viewUrl(refFromUrl(src)) === source
-      })
+      return scan(shape => matchesImageSource(editor, shape, source))
     })
   }
   if (typeof query !== 'string' || !query.trim() || query.length > 512) {
