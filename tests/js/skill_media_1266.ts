@@ -125,6 +125,20 @@ async function main() {
     html: swapped, table_ids: feeIds, _table_rows: feeRows, check_table_header: true, _table_header: headerHash,
   }, () => {}, ''), /phone.*header/)
 
+  // The CSV still matches when a narrow layout drops a condition or its column heading.
+  const tariff = '<table id="fare"><thead><tr><th>Trip</th><th>Fare</th><th>Terms</th></tr></thead>'
+    + '<tbody><tr><td>Ferry</td><td>€5</td><td>Under 16</td></tr></tbody></table>'
+  const fares = (table: string) => checkPageTables(table, ['fare'],
+    [digestCells(['Ferry', '€5', 'Under 16'])], digestCells(['Trip', 'Fare', 'Terms']))
+  assert.equal(fares(tariff).table_hidden_cells, undefined)
+  const masked = fares(tariff.replace('<th>Terms', '<th aria-hidden="true">Terms')
+    .replace('<td>Under', '<td hidden>Under'))
+  assert.equal(masked.table_hidden_cell_count, 2)
+  assert.deepEqual(masked.table_hidden_cells, [
+    { table_id: 'fare', row: 'header', column: 3, attribute: 'aria-hidden' },
+    { table_id: 'fare', row: 1, column: 3, attribute: 'hidden' },
+  ])
+
   const rates = ['wide', 'small']
   const row = createHash('sha256').update(JSON.stringify(['Ink & paper', 'from £9'])).digest('hex')
   const menuTable = (id: string) => `<table id="${id}"><tr><th>Ink &amp; paper</th><td>from £9</td></tr></table>`

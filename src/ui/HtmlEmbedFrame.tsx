@@ -100,6 +100,20 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
   return { checked_languages: languages, checked_copy_rows: found.size }
 }
 
+// A matching cell can still be hidden visually or from assistive technology.
+// Stop at the checked table. Outer containers may switch entire responsive layouts.
+function tableCellHidingAttribute(cell: PageElement, table: PageElement) {
+  let node: DefaultTreeAdapterTypes.ParentNode | null = cell
+  while (node && 'tagName' in node) {
+    if (node.attrs.some(a => a.name === 'hidden' && !a.namespace)) return 'hidden'
+    if (node.attrs.some(a => a.name === 'aria-hidden' && !a.namespace && a.value.trim().toLowerCase() === 'true')) {
+      return 'aria-hidden'
+    }
+    if (node === table) break
+    node = node.parentNode
+  }
+}
+
 // Compare the parsed fallback, not markup found in scripts or template content.
 export function checkPageTables(source: PageSource, ids: string[], rows: string[], header?: string) {
   if (!validIds(ids) || !Array.isArray(rows) || !rows.length || rows.length > 128) {
@@ -121,15 +135,24 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
   }
   const children = (node: Element) => node.childNodes.filter((child): child is Element => 'tagName' in child)
   const encode = new TextEncoder()
+  let hiddenCount = 0
+  const hidden: { table_id: string; row: 'header' | number; column: number; attribute: string }[] = []
   for (const id of ids) {
     const table = tables.get(id)
     if (!table) throw new Error(`Missing table "${id}"`)
-    const checkRow = (row: Element, digest: string, label: string, heading = false) => {
-      const cells = children(row).map(cell => {
+    const checkRow = (row: Element, digest: string, position: 'header' | number) => {
+      const heading = position === 'header'
+      const label = heading ? 'header' : `row ${position}`
+      const cells = children(row).map((cell, index) => {
         if (!(heading ? cell.tagName === 'th' : ['th', 'td'].includes(cell.tagName))
             || cell.attrs.some(a => ['rowspan', 'colspan'].includes(a.name))
             || cell.childNodes.some(n => !('value' in n))) {
           throw new Error(`Use plain text cells without spans in table "${id}" ${label}`)
+        }
+        const attribute = tableCellHidingAttribute(cell, table)
+        if (attribute) {
+          hiddenCount++
+          if (hidden.length < 8) hidden.push({ table_id: id, row: position, column: index + 1, attribute })
         }
         return cell.childNodes.map(n => 'value' in n ? n.value : '').join('')
       })
@@ -142,13 +165,17 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
       if (heads.length !== 1 || children(heads[0]).length !== 1) {
         throw new Error(`Table "${id}" needs one thead with one header row of th cells`)
       }
-      checkRow(children(heads[0])[0], header, 'header', true)
+      checkRow(children(heads[0])[0], header, 'header')
     }
     const body = children(table).filter(el => el.tagName === 'tbody').flatMap(children)
     if (body.length !== rows.length) throw new Error(`Table "${id}" needs ${rows.length} body rows`)
-    body.forEach((row, i) => checkRow(row, rows[i], `row ${i + 1}`))
+    body.forEach((row, i) => checkRow(row, rows[i], i + 1))
   }
-  return { checked_tables: ids, rows_per_table: rows.length, ...(header !== undefined && { table_header_checked: true }) }
+  return {
+    checked_tables: ids, rows_per_table: rows.length,
+    ...(header !== undefined && { table_header_checked: true }),
+    ...(hiddenCount > 0 && { table_hidden_cell_count: hiddenCount, table_hidden_cells: hidden }),
+  }
 }
 
 type PageElement = DefaultTreeAdapterTypes.Element

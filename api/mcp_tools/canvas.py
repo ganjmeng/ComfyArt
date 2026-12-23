@@ -2505,7 +2505,10 @@ SPECS: dict[str, dict] = {
              "With expected_csv, list each HTML table id (one responsive table or separate layouts). "
              "Each table must match every CSV data row in order before placement. Use tbody with plain text "
              "th/td cells, no spans. Only static body rows checked by default. Visibility, scripts and tfoot untested. "
-             "Returns checked_tables, rows_per_table and csv_sha256."},
+             "Returns checked_tables, rows_per_table and csv_sha256. When a checked cell or ancestor through "
+             "its table has hidden or aria-hidden=true, table_hidden_cell_count counts affected cells and "
+             "table_hidden_cells lists up to 8 locations (1-based row and column, or row=header). "
+             "Inspect before delivery. CSS and containers outside the table are not checked."},
          "check_table_header": {"type": "boolean", "description":
              "With table_ids and expected_csv.has_header=true, require each table to match the CSV header "
              "in a single thead row of plain th cells without spans. Returns table_header_checked=true."},
