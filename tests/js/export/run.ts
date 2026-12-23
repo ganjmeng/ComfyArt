@@ -25,7 +25,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:f4': { type: 'frame', x: 0, y: 1900, w: 600, h: 600 },
   'shape:t1': { type: 'ca-text', x: 550, y: 1200, w: 100, h: 400 },
   'shape:t2': { type: 'ca-text', x: 100, y: 1500, w: 400, h: 100 },
-  'shape:r1': { type: 'ca-vector', x: 100, y: 1400, w: 200, h: 100 },
+  'shape:r1': { type: 'ca-vector', x: 150, y: 1350, w: 100, h: 200 },
   'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
   'shape:g1': { type: 'frame', x: 0, y: 2600, w: 400, h: 300 },
   'shape:g2': { type: 'frame', x: 0, y: 3000, w: 400, h: 300 },
@@ -70,8 +70,9 @@ const toImageCalls: unknown[] = []
 const editor = {
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
     rotation: 0, opacity: id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
-  // The rich title inherits a quarter turn. Only its page bounds swap axes.
-  getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' ? { a: 0, b: -1 } : { a: 1, b: 0 },
+  // The rich title and rectangle inherit opposite quarter turns. Only page bounds swap axes.
+  getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' ? { a: 0, b: -1 }
+    : s.id === 'shape:r1' ? { a: 0, b: 1 } : { a: 1, b: 0 },
   getShapeMask: (s: { id: string }) => s.id === 'shape:bleed'
     ? [{ x: 0, y: 1900 }, { x: 600, y: 1900 }, { x: 600, y: 2500 }, { x: 0, y: 2500 }] : undefined,
   getShapeMaskedPageBounds: () => ({ x: 0, y: 2000, w: 600, h: 100 }),
@@ -82,7 +83,7 @@ const editor = {
   },
   getShapeAncestors: (ref: string | { id: string }) => {
     const id = typeof ref === 'string' ? ref : ref.id
-    if (id === 'shape:r1') return [{ meta: {}, rotation: 0, opacity: 0.5 }]
+    if (id === 'shape:r1') return [{ meta: {}, rotation: Math.PI / 2, opacity: 0.5 }]
     return id === 'shape:rotated-parent' ? [{ meta: {}, rotation: Math.PI / 4, opacity: 1 }] : []
   },
   getSelectedShapeIds: () => [],

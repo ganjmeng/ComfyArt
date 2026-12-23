@@ -203,6 +203,16 @@ function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContex
   return { lineSpacing: pitch * points, margin: [0, 0, 0, top * points] }
 }
 
+// Page bounds include parent rotations. Native objects rotate around their
+// centre in DrawingML, so keep the centre but recover the unrotated size.
+// Rendered images already contain that rotation and still use the page bounds.
+function nativeBox(editor: Editor, shape: TextShape | TLImageShape | VectorShape, at: Place, k: number) {
+  const { a, b } = editor.getShapePageTransform(shape)
+  const rotate = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360
+  const w = shape.props.w * k, h = shape.props.h * k
+  return { x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate }
+}
+
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, opacity: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
   if (s.rotation && s.type !== TEXT) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
@@ -212,16 +222,11 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       // Rendered fallbacks already include layer opacity. Only the original asset needs it.
       if (flip) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
       const data = await dataUrl(await (await fetch(asset.props.src)).blob())
-      return slide.addImage({ ...at, data, transparency: (1 - opacity) * 100 })
+      return slide.addImage({ ...nativeBox(editor, s as TLImageShape, at, k), data, transparency: (1 - opacity) * 100 })
     }
   }
   if (s.type === TEXT) {
     const p = (s as TextShape).props
-    // DrawingML rotates the original box about its centre. The page bounds
-    // already include rotation (including parent groups), so use only their centre.
-    const { a, b } = editor.getShapePageTransform(s)
-    const rotate = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360
-    const w = p.w * k, h = p.h * k
     // Canvas text uses one outline width for the entire layer, including rich runs.
     const outline = p.stroke && /^#[0-9a-f]{6}$/i.test(p.stroke)
       ? { color: hex(p.stroke), size: Math.max(1, p.size / 24) * k * PT_PER_IN }
@@ -233,7 +238,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
     return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity, p.decoration) : p.text, {
-      x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate,
+      ...nativeBox(editor, s as TextShape, at, k),
       fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       ...decorations(p.decoration),
       charSpacing: p.letter * k * PT_PER_IN, outline,
@@ -261,7 +266,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     if ((p.kind === 'rect' || p.kind === 'ellipse') && p.fillType === 'solid' && p.dash === 'solid' && p.blend === 'normal') {
       const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : p.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
-        ...at,
+        ...nativeBox(editor, s as VectorShape, at, k),
         ...(p.fill ? { fill: { color: hex(p.fill), transparency: transparency(p.fill, opacity) } } : { fill: { type: 'none' } as never }),
         ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: p.strokeWidth * k * PT_PER_IN } } : {}),
         ...(p.kind === 'rect' && p.radius ? { rectRadius: Math.min(0.5, p.radius / Math.min(p.w, p.h)) } : {}),

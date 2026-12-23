@@ -172,6 +172,13 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     off, ext = title.find(f"{a}off"), title.find(f"{a}ext")
     actual = [int(off.get("x")), int(off.get("y")), int(ext.get("cx")), int(ext.get("cy"))]
     assert actual == [round(px * 13.333 / 800 * EMU) for px in (400, 250, 400, 100)]
+    # The rotated rectangle stays native, centred at (200, 350) without stretching.
+    rect_pos = slide.findall(f".//{{*}}sp/{{*}}spPr/{a}xfrm")[1]
+    assert int(rect_pos.get("rot")) == 90 * 60000
+    off, ext = rect_pos.find(f"{a}off"), rect_pos.find(f"{a}ext")
+    assert [int(off.get("x")), int(off.get("y")), int(ext.get("cx")), int(ext.get("cy"))] == [
+        round(px * 13.333 / 800 * EMU) for px in (100, 300, 200, 100)
+    ]
     # The solid frame background stays behind the editable artwork.
     (rect,) = square.findall(".//{*}sp/{*}spPr")
     assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
