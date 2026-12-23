@@ -960,6 +960,56 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
 
 
+async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
+    args = dict(ids=["shape:a"], thumbnail_only=True, thumbnail_width=96)
+    baselines, viewed = {}, set()
+    color, level, width = "red", 0, 95
+
+    async def render(session, endpoint, name, options):
+        if name != "view_canvas":
+            return "{}", []
+        png = io.BytesIO()
+        Image.new("RGB", (96, 64), color).save(png, "PNG", compress_level=level)
+        thumbnail = dict(width=width, height=64)
+        if options.get("thumbnail_grayscale"):
+            thumbnail["grayscale"] = True
+        receipt = dict(thumbnail_only=options.get("thumbnail_only", False), thumbnail=thumbnail)
+        return json.dumps(receipt), ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", render)
+
+    async def emit(event):
+        pass
+
+    async def call(name="view_canvas", **options):
+        item = dict(name=name, args=options, id="tc", skill_key="", cached=False)
+        out = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+                                       done=[], lang="en", skill_cache={}, llm_model="test",
+                                       viewed_canvas=viewed, crop_baselines=baselines)
+        return json.loads(out[0]["content"]).get("thumbnail_pixels"), out[1:]
+
+    assert (await call(**args))[0] is None and not baselines
+    await call("update_shapes")
+    width = 96
+    assert (await call(**{**args, "thumbnail_only": False}))[0] is None and not baselines
+    assert (await call(**args))[0] == "baseline"
+    await call("update_shapes")
+    color = "blue"
+    status, changed_image = await call(**args)
+    assert status == "changed" and changed_image[0]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;")
+    assert (await call(**{**args, "ids": ["shape:b"]}))[0] == "baseline"
+    assert (await call(**args, thumbnail_grayscale=True))[0] == "baseline"
+    await call("update_shapes")
+    level = 9
+    assert await call(**args) == ("unchanged", changed_image)
+
+
 @pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
 async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")

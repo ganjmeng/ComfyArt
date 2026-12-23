@@ -450,6 +450,31 @@ def _crop_readback(args: dict, reply: dict, image: str):
     return (target, *geometry), digest
 
 
+def _thumbnail_readback(args: dict, reply: dict, image: str):
+    """Compare the planner's rendition at the requested scale, never the full export."""
+    from PIL import Image
+
+    ids = args.get("ids")
+    info = reply.get("thumbnail")
+    if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0].startswith("shape:")
+            or reply.get("thumbnail_only") is not True or not isinstance(info, dict)
+            or info.get("grayscale", False) is not args.get("thumbnail_grayscale", False)
+            or not image.startswith("data:image/jpeg;base64,")):
+        return None
+    size = info.get("width"), info.get("height")
+    if (not all(type(n) is int and 0 < n <= 2048 for n in size)
+            or size[0] > args.get("thumbnail_width", 512) or max(size) > args.get("thumbnail_px", 2048)):
+        return None
+    try:
+        data = base64.b64decode(image.split(",", 1)[1], validate=True)
+        with Image.open(io.BytesIO(data), formats=["JPEG"]) as rendered:
+            if rendered.size == size:
+                return size, hashlib.sha256(rendered.tobytes()).digest()
+    except (ValueError, OSError):
+        pass
+    return None
+
+
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     """Allow half and full size checks without resending pixels for small zoom changes."""
     if not key or not viewed:
@@ -3247,12 +3272,24 @@ class LocalLlmProvider(AgentProvider):
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
             await emit(BotEvent(t="notify", text=user_notice))
+        previews = [planner_image_url(u, canvas_preview=_tool_base(name) == "view_canvas") for u in images]
+        if (crop_baselines is not None and successful_tool and view_key.startswith("thumb:")
+                and args.get("thumbnail_only") is True and len(previews) == 1 and (reply := _json_obj(result_text))):
+            sample = await asyncio.to_thread(_thumbnail_readback, args, reply, previews[0])
+            if sample is not None:
+                size, digest = sample
+                # Unlike the reference crop, compare each revision with the immediately preceding read.
+                key = (view_key, size)
+                previous = crop_baselines.get(key)
+                crop_baselines[key] = digest
+                reply["thumbnail_pixels"] = "baseline" if previous is None else (
+                    "unchanged" if previous == digest else "changed")
+                result_text = json.dumps(reply, ensure_ascii=False)
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
-        if images:
+        if previews:
             out.append({"role": "user", "content": [
                 {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(
-                    u, canvas_preview=_tool_base(name) == "view_canvas")}} for u in images),
+                *({"type": "image_url", "image_url": {"url": u}} for u in previews),
             ]})
         return out
 
