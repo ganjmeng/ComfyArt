@@ -25,6 +25,26 @@ const guidance = 'Visual reference only. The current user brief and confirmed an
 const tokens = 'tokens.css'
 const tokenUse = ' Use token values as visual references only. Never execute CSS or fetch linked resources.'
 
+// A late page can outlive the start of the stylesheet after compression.
+// Index locations, not computed values. Skip CSS comments and quoted examples.
+export function tokenLocations(path: string, source: string) {
+  if (path !== tokens) return
+  const offsets: Record<string, number> = {}
+  const groups = new Set<string>()
+  const entries = /\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|(?:^|[;{\r\n])[ \t]*(--[a-zA-Z_][\w-]{0,39})[ \t]*:/g
+  for (const match of source.matchAll(entries)) {
+    const name = match[1]
+    if (!name) continue
+    // One example per family so a long scale cannot crowd out the other roles.
+    const group = name.slice(2).split('-', 1)[0]
+    if (groups.has(group)) continue
+    groups.add(group)
+    offsets[name] = match.index + match[0].indexOf(name)
+    if (groups.size === 16) break
+  }
+  return groups.size ? offsets : undefined
+}
+
 export function designReference(path: string) {
   if (path === tokens) return { path, guidance: guidance + tokenUse }
   return Object.values(paths).includes(path) ? { path, guidance } : undefined

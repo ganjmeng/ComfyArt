@@ -5,7 +5,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
-import { designFiles, designReference, designReview, linkedDesignImages, mayReferenceImages } from './skillDesign'
+import { designFiles, designReference, designReview, linkedDesignImages, mayReferenceImages, tokenLocations } from './skillDesign'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { BRAND } from './brand'
 
@@ -1628,7 +1628,21 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     if (/\.md$/i.test(path)) await indexImages(fields, content, path)
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && textPageFits(whole)) return whole
-    return skillReadPage(content, range, fields)
+    const page = skillReadPage(content, range, fields)
+    // Keep the original text and page boundaries even if the index cannot fit.
+    if (reference && content.length > SKILL_READ_PAGE && page.offset && !page.has_more && page.content) {
+      const offsets = tokenLocations(path, content)
+      if (offsets) {
+        const indexed = {
+          ...page,
+          design_review: { ...reference, token_offsets: offsets },
+          note: 'Last page (no next_offset). Partial index. Read by offset with the same id and path, '
+            + 'or use find_text. Check scope and overrides.',
+        }
+        if (textPageFits(indexed)) return indexed
+      }
+    }
+    return page
   }
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)

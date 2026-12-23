@@ -27,6 +27,20 @@ assert.equal(css.content + continuation.content, paletteRules)
 assert.match(continuation.design_review.guidance, /Never execute CSS/)
 assert.equal((await readTheme({ path: 'example/tokens.css' })).design_review, undefined)
 
+const tokenSource = [
+  '/* 🚲 sample', '--ink: red;', '*/', ':root {', '  --ink: #152332;', '  --ink-soft: #d5dced;',
+  '  content: "; --ghost: blue";', '  /* ' + 'x'.repeat(3200) + ' */', '  --gap: 8px;', '}',
+].join('\r\n')
+const palette = await install({ 'tokens.css': tokenSource })
+const tokenHead = await palette({ path: 'tokens.css', offset: 0 })
+assert.equal(tokenHead.design_review.token_offsets, undefined)
+const tokenTail = await palette({ path: 'tokens.css', offset: tokenHead.next_offset })
+assert.equal(tokenHead.content + tokenTail.content, tokenSource)
+const locations = tokenTail.design_review.token_offsets
+assert.deepEqual(locations, { '--ink': tokenSource.indexOf('--ink: #'), '--gap': tokenSource.indexOf('--gap') })
+const ink = await palette({ path: 'tokens.css', offset: locations['--ink'], limit: 15 })
+assert.equal(ink.content, '--ink: #152332;')
+
 const library = await install({
   'plates/Amber.png': 'amber', 'plates/Amber proof.png': 'proof',
   'guides/amber.md': 'palette', 'plates/青绿.png': 'teal', 'extras/ember.png': 'other',
