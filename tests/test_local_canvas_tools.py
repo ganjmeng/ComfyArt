@@ -408,6 +408,32 @@ async def test_find_skill_image_requires_complete_matching_source_receipt(monkey
         await read({**args, "offset": 0})
 
 
+async def test_vertical_records_bind_labels_to_the_values_below_them(monkeypatch):
+    cells = [{"id": f"shape:{i}", "type": "ca-text", "name": name, "frame": "shape:poster",
+              "x": x, "y": y, "width": width, "height": 20}
+             for i, (name, x, y, width) in enumerate([
+                 ("Doors", 15, 10, 50), ("19:15", 0, 40, 80),
+                 ("Show", 138, 10, 44), ("20:00", 120, 40, 80)])]
+    ids = [c["id"] for c in reversed(cells)]
+
+    async def submit(action, args, *_, **kwargs):
+        assert action == "get_canvas" and args == {"ids": ids}
+        return {"page": "page:1", "shapes": cells}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    request = {"ids": ids, "expected_rows": [["Doors", "19:15"], ["Show", "20:00"]]}
+    assert not (await read(request))["rows_match"]
+    request["row_direction"] = "vertical"
+    assert (await read(request))["matching_rows"] == 2
+    cells[1]["x"], cells[3]["x"] = cells[3]["x"], cells[1]["x"]
+    swapped = await read(request)
+    assert swapped["rows_match"] is False and swapped["matching_rows"] == 0
+    assert [c["text"] for c in swapped["row_differences"][0]["target"]] == ["Doors", "20:00"]
+    with pytest.raises(ValueError, match="row_direction"):
+        await read({**request, "row_direction": "auto"})
+
+
 async def test_text_rows_keep_label_unit_and_price_together(monkeypatch):
     from ComfyArt.bot.local_llm import cap_tool_result
 

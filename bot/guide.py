@@ -215,6 +215,8 @@ AGENT_GUIDE = (
     "remain unverified. Follow row_cursor=next_row_cursor to the end. Inspect row_differences for "
     "swaps before reuse. Even if rows_match, inspect text_box_overlaps with view_canvas at delivery size. "
     "Confirm grouping visually before edits and recheck from page one. "
+    "For centered label-over-value stacks, set row_direction=vertical on review and export. "
+    "Keep each label and its time, price or unit in one source row, read down each stack, then left to right. "
     "When the brief specifies a sequence, set match_row_order=true for both review and export. "
     "For export_artboard pass the same ids and expected_csv or expected_rows inside required_rows, "
     "including row_key_columns and page if used. Omit the cursor. Check headers separately.\n"
