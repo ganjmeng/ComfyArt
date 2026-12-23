@@ -598,8 +598,9 @@ def _skill_read_data(content):
     return _parse_json(content) or {}
 
 
-def _is_skill_read(fn):
-    return fn.get("name") == "skill" and (_parse_json(fn.get("arguments")) or {}).get("action") == "read"
+def _skill_action(fn):
+    if fn.get("name") == "skill":
+        return (_parse_json(fn.get("arguments")) or {}).get("action")
 
 
 def _summary_parts(groups, previous):
@@ -609,6 +610,7 @@ def _summary_parts(groups, previous):
     for g in groups:
         asks = {}
         skill_reads = set()
+        skill_saves = set()
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
@@ -618,7 +620,14 @@ def _summary_parts(groups, previous):
                         asks[tc["id"]] = fn
                         lines.append("- ask_user")
                     else:
-                        if tc.get("id") and _is_skill_read(fn):
+                        action = _skill_action(fn)
+                        if action == "save":
+                            # This summary is a user message. A proposed brief can be stale or unsaved.
+                            if tc.get("id"):
+                                skill_saves.add(tc["id"])
+                            lines.append("- skill(save)")
+                            continue
+                        if tc.get("id") and action == "read":
                             skill_reads.add(tc["id"])
                         arguments = " ".join(str(fn.get("arguments") or "").split())
                         lines.append(f"- {name}({arguments[:120]})")
@@ -627,6 +636,16 @@ def _summary_parts(groups, previous):
                 ask = asks.get(m.get("tool_call_id"))
                 if ask:
                     answers.extend(_summarize_ask_answers(ask, c))
+                    continue
+                if m.get("tool_call_id") in skill_saves:
+                    receipt = _parse_json(m.get("content")) or {}
+                    sid = receipt.get("id")
+                    if receipt.get("saved") and "error" not in receipt:
+                        # Keep the resolved slug so same-name installations remain distinguishable.
+                        label = f" (id={sid})" if isinstance(sid, str) and re.fullmatch(r"[\w-]{1,128}", sid) else ""
+                        lines.append(f"  → Skill saved{label}.")
+                    else:
+                        lines.append("  → Skill save unconfirmed. Check the installed version.")
                     continue
                 if m.get("tool_call_id") in skill_reads:
                     data = _skill_read_data(m.get("content"))
@@ -770,6 +789,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
 
     seen_pages = set()
     seen_docs = set()
+    complete_docs = set()
     for index in reversed(range(len(groups))):
         group = groups[index]
         calls = group[0].get("tool_calls") or []
@@ -787,7 +807,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)
-            if not isinstance(path, str):
+            if not isinstance(path, str) or path in complete_docs:
                 continue
             structured = bool(path) and path not in _DESIGN_DOCUMENTS
             if structured and (not path.lower().endswith((".csv", ".json", ".yaml", ".yml"))
@@ -830,6 +850,10 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 page = data.get("offset") == offset and isinstance(data.get("content"), str)
                 if data.get("path") or not (whole or page):
                     continue
+            # A complete reread can replace a longer edition, including its old tail pages.
+            # Walk newest first so a newer partial read still keeps its other sections.
+            if not offset and ("offset" not in data or data.get("has_more") is False):
+                complete_docs.add(path)
             pages.append((uid, path, offset))
 
         # Charge the whole assistant/tool exchange once. A mixed or stale
@@ -896,7 +920,7 @@ def _shorten_result(message, history=()):
     # Match only this result's call, including in a batch with other tools.
     if message.get("role") == "tool" and (uid := message.get("tool_call_id")):
         batch = next((m for m in reversed(history) if m.get("role") == "assistant"), {})
-        if any(call.get("id") == uid and _is_skill_read(call.get("function") or {})
+        if any(call.get("id") == uid and _skill_action(call.get("function") or {}) == "read"
                for call in batch.get("tool_calls") or ()):
             data = _skill_read_data(message["content"])
             if "error" not in data and any(k in data for k in ("content", "instructions", "design_review")):

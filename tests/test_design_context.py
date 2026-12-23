@@ -160,18 +160,59 @@ def test_paged_root_brief_survives_repeated_compression_as_tool_data():
     assert _design_reads(pages, 2, active, room, policy["image_tokens"]) == {0}
 
 
+def test_full_skill_reread_supersedes_older_tail_page():
+    active = "screen-print"
+    policy = resolve_policy(env={})
+    for path, field in (({"path": "DESIGN.md"}, "content"), ({}, "instructions")):
+        args = {"action": "read", "id": active, **path}
+        identity = {"id": active, **path}
+        old = step("tail", "skill", {**args, "offset": 80}, {
+            **identity, "offset": 80, "content": "Print a border.",
+            "total_chars": 95, "next_offset": None, "has_more": False,
+        })
+        latest = step("whole", "skill", args, {**identity, field: "Leave the margin blank."})
+        paged = step("short", "skill", {**args, "offset": 0}, {
+            **identity, "offset": 0, "content": "No border.", "total_chars": 10,
+            "next_offset": None, "has_more": False,
+        })
+        for read in (latest, paged):
+            room = messages_tokens(old + read)
+            assert _design_reads([old, read], 2, active, room, policy["image_tokens"]) == {1}
+            assert _design_reads([old, read], 1, active, room, policy["image_tokens"]) == set()
+
+
 def test_short_skill_instructions_never_become_user_text_after_save():
-    args = {"action": "read", "id": "screen-print"}
-    old = step("v1", "skill", args, {"id": args["id"], "instructions": "Apply a scarlet border."})
-    save = step("save", "skill", {"action": "save", "id": args["id"]}, {"saved": True})
-    new = step("v2", "skill", args, {"id": args["id"], "instructions": "Leave the margin blank."})
-    messages = [{"role": "user", "content": "Prepare the print."}] + old + save + new
-    messages += step("work", "get_canvas", {}, {"detail": "ink " * 5000})
-    messages += step("end", "view_canvas", {}, {"width": 640})
-    result, changed = compress(messages, window=4000, policy=resolve_policy(user={"verbatim_steps": 1}, env={}),
-                               active_skill=args["id"])
-    assert changed and "scarlet" not in str(result)
-    assert [m for m in result if "margin" in str(m)] == [new[1]]
+    active = "screen-print"
+    name = "Screen Print"
+    previous_rule = "Apply a scarlet border."
+    previous_description = "The violet edition."
+    current_rule = "Leave the margin blank."
+    save_args = {"action": "save", "id": active}
+    receipt = {"saved": name, "id": active}
+    save_old = step("save-v1", "skill", {**save_args, "instructions": previous_rule},
+                    {**receipt, "description": previous_description})
+    save_new = step("save-v2", "skill", {**save_args, "instructions": current_rule, "description": ""},
+                    {**receipt, "description": ""})
+    read_args = {"action": "read", "id": active}
+    old = step("v1", "skill", read_args, {"id": active, "instructions": previous_rule})
+    latest = step("v2", "skill", read_args, {"id": active, "instructions": current_rule})
+    goal = {"role": "user", "content": "Prepare the print."}
+    policy = resolve_policy(user={"verbatim_steps": 1}, env={})
+    messages = [goal] + save_old + old + save_new + latest
+    indices = []
+    for i in range(2):
+        messages += step(f"work{i}", "get_canvas", {}, {"detail": "ink " * 5000})
+        messages += step(f"end{i}", "view_canvas", {}, {"width": 640})
+        messages, changed = compress(messages, window=4000, policy=policy,
+                                     summary_indices=indices, active_skill=active)
+        assert changed and messages[0] == goal
+        assert old[0] not in messages and old[1] not in messages
+        index = messages.index(latest[0])
+        assert messages[index:index + 2] == latest
+        assert len(indices) == 1 and messages[indices[0]]["role"] == "user"
+        summary = messages[indices[0]]["content"].lower()
+        assert "skill" in summary and "save" in summary and active in summary
+        assert "scarlet" not in summary and "violet" not in summary and "margin" not in summary
 
 
 def test_design_direction_answers_survive_summary_rollover():
