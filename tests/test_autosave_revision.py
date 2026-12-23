@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-@pytest.mark.parametrize("case", ["autosave_revision", "autosave_before_frame", "duplicate_project"])
+@pytest.mark.parametrize("case", ["autosave_revision", "autosave_before_frame", "duplicate_project", "project_receipt"])
 def test_autosave_revision(case):
     build = ROOT / "node_modules/.bin/rolldown"
     if not build.exists() or not shutil.which("node"):
@@ -21,7 +21,7 @@ def test_autosave_revision(case):
         shutil.copy(ROOT / f"tests/js/{case}.ts", path)
         (path / "i18n.ts").write_text("export const t = key => key")
         (path / "jobs.ts").write_text("export const errorText = String")
-        if case == "duplicate_project":
+        if case in ("duplicate_project", "project_receipt"):
             shutil.copy(ROOT / "src/projects.ts", path)
             (path / "comfy.ts").write_text("export const api = (...args) => globalThis.request(...args)")
             (path / "id.ts").write_text("export const uuid = () => 'copy1234'")

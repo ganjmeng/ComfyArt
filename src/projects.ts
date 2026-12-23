@@ -23,10 +23,18 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T | nul
 
 export const loadProject = (id: string) => call<TLEditorSnapshot>(url(id))
 
+// A 2xx alone can also be an empty response or an error envelope.
+function confirmsProject(entry: ProjectEntry | null, id: string): boolean {
+  return entry?.id === id && !('error' in entry)
+    && !('ok' in entry && entry.ok === false)
+    && !('success' in entry && entry.success === false)
+}
+
 export async function saveProject(id: string, snapshot: TLEditorSnapshot, name: string, covers: string[]): Promise<ProjectEntry> {
   const entry = await call<ProjectEntry>(url(id), send('PUT', { snapshot, name, covers }))
   // #305: call() treats HTTP 404 as null; that must not look like a successful save
   if (!entry) throw new Error(t('err.requestFailed', 404))
+  if (!confirmsProject(entry, id)) throw new Error(t('projectHeader.saveFailed'))
   return entry
 }
 
@@ -66,7 +74,7 @@ export async function duplicateProject(id: string, name?: string): Promise<strin
   }
   const copy = uuid().slice(0, 8)
   const created = await call<ProjectEntry>(url(id, '/duplicate'), send('POST', { id: copy, name: t('projects.copyName', name || UNTITLED) }))
-  return created?.id === copy ? copy : null
+  return confirmsProject(created, copy) ? copy : null
 }
 
 export function projectUrl(id: string, params: Record<string, string | string[]> = {}) {
