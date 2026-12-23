@@ -1101,6 +1101,30 @@ def _separate_png_count(text: str) -> int:
     return counts[0] if counts else 0
 
 
+def _export_slots(sizes, exports, ids):
+    """Match only by size, retaining receipt order among equally sized boards."""
+    by_size = {}
+    for frame in reversed(ids):
+        by_size.setdefault(exports[frame].size, []).append(frame)
+    return [by_size[size].pop() if by_size.get(size) else None for size in sizes]
+
+
+def _missing_export_sizes(text, check, *, receipts=False):
+    if not check.from_native_export or not check.goal or check.text_replacements:
+        return ""
+    sizes = _requested_export_sizes(text, check.goal)
+    if not sizes:
+        return ""
+    exports = check.artboard_exports
+    # Between steps we only know which frames have receipts. The final check
+    # separately verifies saved files and live revisions before crediting them.
+    ids = check.placed_ids
+    if receipts:
+        ids = [f for f, state in exports.items() if state.content_revision and f not in check.failed_placement_ids]
+    slots = _export_slots(sizes, exports, ids)
+    return ", ".join(f"{i}. {w}×{h}" for i, (w, h) in enumerate(sizes, 1) if slots[i - 1] is None)
+
+
 def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfCheck:
     from .local_llm import remaining_shape_ids
 
@@ -1130,21 +1154,20 @@ def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfChe
                                   evidence.get("unavailable_export_ids"), check.generated, evidence.get("live_layers"),
                                   sc_mod._failed_placements(blocks, exports))
 
+    remaining = sizes
+
     def claim(ids):
-        chosen = []
-        for frame in ids:
-            size = exports[frame].size
-            if slots[size]:
-                slots[size] -= 1
-                chosen.append(frame)
-        return chosen
+        nonlocal remaining
+        matched = _export_slots(remaining, exports, ids)
+        remaining = [size for size, frame in zip(remaining, matched) if frame is None]
+        return [frame for frame in matched if frame is not None]
 
     result.placed_ids = claim(result.placed_ids)
     result.placed = len(result.placed_ids)
     result.stale_export_ids = claim(result.stale_export_ids)
     result.unavailable_export_ids = claim(result.unavailable_export_ids)
     result.failed_placement_ids = claim(result.failed_placement_ids)
-    result.exported_artboards = sum((Counter(sizes) & Counter(v.size for v in exports.values())).values())
+    result.exported_artboards = sum((slots & Counter(v.size for v in exports.values())).values())
     return result
 
 
@@ -1359,11 +1382,8 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str, goal_text: str
         return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
                 else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
     note = sc_mod.missing_note(check, lang)
-    if goal_text and check.missing and check.goal and not check.text_replacements:
-        remaining = Counter(_requested_export_sizes(goal_text, check.goal))
-        remaining.subtract(check.artboard_exports[f].size for f in check.placed_ids)
-        if sizes := ", ".join(f"{w}×{h}" for w, h in remaining.elements()):
-            note += f"待核实的尺寸为 {sizes}。" if lang == "zh" else f" Unverified sizes are {sizes}."
+    if goal_text and check.missing and (sizes := _missing_export_sizes(goal_text, check)):
+        note += f"待核实的尺寸为 {sizes}。" if lang == "zh" else f" Unverified sizes are {sizes}."
     if check.unavailable_export_ids:
         return note + ("已保存的 PNG 缺失或内容已变，或多个画板共用同一文件。请单独导出尚未核实的画板。" if lang == "zh"
                        else " A PNG is missing, changed or shared by several artboards. Export each unverified board to a separate PNG.")
@@ -1821,6 +1841,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "review, Done and next-step template for native exports. Do not call get_canvas "
                         "or repeat an unchanged export. For separate files, continue exporting the remaining ready "
                         "artboards. The app checks the artboard revision. Otherwise continue or ask.")
+                missing = _missing_export_sizes(ctx.goal, _check_delivery(ctx.goal, ctx.blocks), receipts=True)
+                if missing and len(missing) <= 240:
+                    hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"
+                             if ctx.lang == "zh" else
+                             f"\nSizes without export receipts in brief order. Check same-size page content separately.\n{missing}")
                 system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
                 # Include the one-shot instruction in this request's token estimate only.
@@ -2048,9 +2073,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                               ctx.run_id, stall, ctx.budget.used.steps)
                 else:
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
-            if len(tool_calls) == len(obs) == 1 and obs[0].tool == "export_artboard" and not obs[0].failed:
+            if (obs and len(tool_calls) == len(obs)
+                    and all(o.tool == "export_artboard" and not o.failed for o in obs)):
                 exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
-                export_hint = bool(exports and any(state.content_revision for state in exports.values()))
+                export_hint = bool(exports and len(exports) == len(obs) and all(s.content_revision for s in exports.values()))
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:

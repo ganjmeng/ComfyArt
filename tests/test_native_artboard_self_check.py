@@ -539,7 +539,8 @@ def test_unnamed_exports_fill_each_size_once_per_request():
     square = {"id": "shape:square", "width": 1080, "height": 1080}
     blocks = export_blocks() + export_blocks({**CURRENT_RECEIPT, **square}, request=square, call="square")
     live = {**LIVE, square["id"]: ArtboardState((1080, 1080), CURRENT_REVISION)}
-    assert agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live).passed
+    result = agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live)
+    assert result.passed and result.placed_ids == [square["id"], FRAME]
     split = goal.replace("two PNGs", "two pages as separate PNGs")
     assert agent_loop._check_delivery(split, blocks, canvas_export_revisions=live).passed
     for separator in (" or ", " instead of "):
@@ -547,11 +548,13 @@ def test_unnamed_exports_fill_each_size_once_per_request():
 
     triple = "请导出三张 PNG，尺寸为 1080×1080、2048×1152 和 1080×1080。"
     pending = agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live)
+    assert pending.placed_ids == [square["id"], FRAME]
     assert pending.missing == 1 and "1080×1080" in agent_loop._native_export_pause_note(pending, "zh", triple)
     extra = {**square, "id": "shape:extra"}
     blocks += export_blocks({**CURRENT_RECEIPT, **extra}, request=extra, call="extra")
     live[extra["id"]] = live[square["id"]]
-    assert agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live).passed
+    result = agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live)
+    assert result.passed and result.placed_ids == [square["id"], FRAME, extra["id"]]
     live[square["id"]] = ArtboardState((1080, 1080), "c" * 64)
     assert agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live).passed
     assert not agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live).passed
@@ -757,3 +760,36 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     assert json.loads(rig.requests[2][-1]["content"]) == receipt
     assert hint not in json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
     assert not any(event.t == "delta" or hint in event.text for event in events)
+
+
+@pytest.mark.parametrize("batch", [False, True])
+async def test_export_hint_lists_only_missing_size_slots(monkeypatch, saved_export_png, batch):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    _, receipt = saved_export_png()
+    requests = [REQUEST]
+    goal = "Export three PNGs at 1080x1080, 2048x1152 and 1080x1080."
+    if batch:
+        requests.append({**REQUEST, "id": "shape:second"})
+        goal = "Export four PNGs at 1080x1080, 2048x1152, 1080x1080 and 2048x1152."
+
+    def mcp(name, args, _):
+        if name == TOOL:
+            assert args in requests
+            return json.dumps({**receipt, **args})
+        assert name == "get_canvas"
+        return json.dumps(live_artboard())
+
+    steps = [calls(*[(TOOL, req) for req in requests]), calls(("get_canvas", {})), reply("")]
+    rig = Rig(monkeypatch, steps, mcp=mcp, store=SqliteRunStore())
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    result, events = await rig.send(goal)
+    before, current, after = [request[0]["content"] for request in rig.requests]
+    assert current.startswith(before + "\n\n")
+    hint = current[len(before):]
+    assert "2048×1152" not in hint
+    state = json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
+    for slot in ("1. 1080×1080", "3. 1080×1080"):
+        assert slot in hint
+        assert slot not in after and slot not in state
+        assert not any(slot in event.text for event in events)
