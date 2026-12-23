@@ -909,7 +909,17 @@ def _currency_review(data: list[list[str]]) -> dict:
         value = _review_decimal(token)
         return "0." if value == "-0." else value
 
-    def amounts(text: str, marker: str) -> list[str]:
+    # Compare prices within unambiguous portions or model numbers. Never
+    # infer a match from translated names, proximity across items or row order.
+    measure = re.compile(r"(?<![A-Za-z0-9.,])([0-9]+(?:[.,][0-9]+)?)\s*(mL|ml|L|kg|g)(?![A-Za-z])")
+    model = re.compile(r"(?<![A-Za-z0-9])([A-Z]{1,8}-?[0-9]{1,8}[A-Z]?)(?![A-Za-z0-9])")
+
+    def label(text: str) -> str:
+        keys = [_review_decimal(n) + u.replace("ml", "mL") for n, u in measure.findall(text)]
+        keys.extend(model.findall(text))
+        return keys[0] if len(keys) == 1 else ""
+
+    def amounts(text: str, marker: str) -> tuple[list[str], dict[str, list[str]]]:
         unit = re.escape(marker)
         if marker.isalpha():
             unit = rf"(?<![A-Za-z]){unit}(?![A-Za-z])"
@@ -917,13 +927,33 @@ def _currency_review(data: list[list[str]]) -> dict:
         number = (r"([+−-]?(?:[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|"
                   r"[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]+)?|"
                   r"[0-9]{1,3}(?: [0-9]{3})+(?:[.,][0-9]+)?|[0-9]+(?:[.,][0-9]+)?))")
-        # A date or quantity before a tightly prefixed price (2027 €90)
-        # must not consume its currency sign as a suffix.
-        pairs = re.findall(
-            rf"{unit}\s*{number}(?![0-9]|[.,][0-9])|(?<![0-9.,]){number}\s*{unit}(?![+−-]?[0-9])",
-            unicodedata.normalize("NFKC", text),
+        # Do not consume the digits of a model like A12 or SKU-12 in SKU-12 USD 10 as a price.
+        price = re.compile(
+            rf"{unit}\s*{number}(?![0-9]|[.,][0-9])|(?<![A-Za-z0-9.,])(?<![A-Za-z]-){number}\s*{unit}(?![+−-]?[0-9])"
         )
-        return sorted(normalized(left or right) for left, right in pairs)
+        values, by_label = [], {}
+        for part in re.split(r"[/|;·•\n]", unicodedata.normalize("NFKC", text)):
+            matches = list(price.finditer(part))
+            found = [normalized(m[1] or m[2]) for m in matches]
+            values.extend(found)
+            if len(matches) == 1:
+                m = matches[0]
+                key = label(part[:m.start()] + " " + part[m.end():])
+                if key:
+                    by_label.setdefault(key, []).append(found[0])
+        return sorted(values), {k: sorted(v) for k, v in by_label.items()}
+
+    def compare(cells: list[str], units: set[str]) -> str:
+        reason = ""
+        for marker in units:
+            source, labels = amounts(cells[0], marker)
+            for cell in cells[1:]:
+                target, other = amounts(cell, marker)
+                if source != target:
+                    return "different_amounts"
+                if len(source) > 1 and labels.keys() == other.keys() and labels != other:
+                    reason = "different_price_pairs"
+        return reason
 
     rows = []
     for index, row in enumerate(data, 1):
@@ -932,12 +962,10 @@ def _currency_review(data: list[list[str]]) -> dict:
             reason = "shared_symbol"
         elif any(s != signs[0] for s in signs[1:]):
             reason = "different_markers"
-        elif len(signs) > 1 and len(signs[0]) == 1:
-            marker = next(iter(signs[0]))
-            source = amounts(row[1], marker)
-            if all(amounts(cell, marker) == source for cell in row[2:]):
+        elif len(signs) > 1 and signs[0]:
+            reason = compare(row[1:], signs[0])
+            if not reason:
                 continue
-            reason = "different_amounts"
         else:
             continue
         rows.append({"row": index, "reason": reason})
@@ -3030,7 +3058,8 @@ SPECS: dict[str, dict] = {
              "and up to 8 CSV data row numbers (1-based) inside closed details, dialogs or popovers. "
              "Check visibility separately. Optional currency_review gives row_count and "
              "up to 8 one-based CSV data rows to inspect for shared $/¥ signs, differing markers "
-             "(symbols and selected codes) or differing amounts next to a single common marker, including grouped prices. "
+             "(symbols and selected codes) or differing amounts by marker, including grouped prices. "
+             "different_price_pairs flags changed prices for matching sizes or model codes in separate entries. "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "including ordered 2D/3D dimensions in mm or cm, "

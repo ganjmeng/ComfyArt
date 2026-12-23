@@ -1160,6 +1160,28 @@ def test_localized_amount_review_keeps_prices_private():
     ]}
 
 
+def test_price_review_follows_portions_and_models_across_reordered_copy():
+    assert canvas._currency_review([
+        ["ok", "Water 250 mL €2 | 500 mL €3", "Eau 500 ml 3 € | 250 ml 2 €"],
+        ["swap", "Water 250 mL €2 | 500 mL €3", "Eau 250 ml 3 € | 500 ml 2 €"],
+        ["tea", "Tea 100 g £4 / 200 g £7", "Té 200 g £4 / 100 g £7"],
+        ["ok", "Model A12 USD 10 | B24 USD 20", "Modèle B24 USD 20 | A12 USD 10"],
+        ["model", "Model A12 USD 10 | B24 USD 20", "Modèle A12 USD 20 | B24 USD 10"],
+        ["quotes", "A12 USD 10 / EUR 12 | B24 USD 20 / EUR 24", "A12 USD 11 / EUR 13 | B24 USD 20 / EUR 24"],
+        ["fx", "USD 10 / EUR 12", "EUR 10 / USD 12"],
+        ["ok", "€2 / €3 / €2", "3 € / 2 € / 2 €"],
+        ["repeat", "250 mL €2 | 250 mL €3", "250 ml 3 € | 250 ml 2 €"],
+        ["code", "SKU-12 GBP 12 | SKU-13 GBP 17", "SKU-12 GBP 17 | SKU-13 GBP 12"],
+    ]) == {"row_count": 6, "rows": [
+        {"row": 2, "reason": "different_price_pairs"},
+        {"row": 3, "reason": "different_price_pairs"},
+        {"row": 5, "reason": "different_price_pairs"},
+        {"row": 6, "reason": "different_amounts"},
+        {"row": 7, "reason": "different_amounts"},
+        {"row": 10, "reason": "different_price_pairs"},
+    ]}
+
+
 def test_localized_price_groups_preserve_leading_digits():
     assert canvas._currency_review([
         ["pass", "€1,480.50", "1.840,50 €"],
