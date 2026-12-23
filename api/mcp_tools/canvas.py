@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+import zlib
 from collections import deque
 from itertools import islice, zip_longest
 from pathlib import Path
@@ -2520,6 +2521,48 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
+def _complete_png_rows(data: bytes, size: tuple[int, int]) -> bool:
+    """After Pillow checks the chunks, confirm the stream actually supplies every row."""
+    if data[12:16] != b"IHDR":
+        return False
+    depth, color, _, _, interlace = data[24:29]
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color)
+    if not channels or interlace not in (0, 1):
+        return False
+    # Adam7 pass origins and strides. Each nonempty row has one filter byte
+    # and is padded independently, including sub-byte grayscale and palette data.
+    passes = ((0, 0, 1, 1),) if not interlace else (
+        (0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
+        (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2),
+    )
+    width, height = size
+    remaining = 0
+    for x, y, dx, dy in passes:
+        columns = len(range(x, width, dx))
+        if columns:
+            remaining += len(range(y, height, dy)) * (1 + (columns * channels * depth + 7) // 8)
+
+    # IDAT chunks share one zlib stream. Bound both input slices and output
+    # so counting rows never allocates another full canvas.
+    stream = zlib.decompressobj()
+    view = memoryview(data)
+    pos = 8
+    while pos + 12 <= len(data):
+        end = pos + 8 + int.from_bytes(data[pos:pos + 4], "big")
+        if data[pos + 4:pos + 8] == b"IDAT":
+            for start in range(pos + 8, end, 65536):
+                part = view[start:min(start + 65536, end)]
+                while part:
+                    remaining -= len(stream.decompress(part, min(65536, remaining + 1)))
+                    if remaining < 0:
+                        return False
+                    if stream.eof:
+                        return remaining == 0
+                    part = stream.unconsumed_tail
+        pos = end + 4
+    return False
+
+
 # Preview, selection and delivery often reread the same PNG. Only reuse
 # successful decodes in this process, never a digest supplied by a receipt.
 _DECODED_ARTBOARDS: deque[str] = deque(maxlen=32)
@@ -2546,9 +2589,12 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
         # verify() checks chunk CRCs, not the compressed pixels. Reopen the
         # very same bytes because Pillow closes the decoder after verify().
         try:
+            # Pillow can silently fill missing rows when zlib ends early.
+            if not _complete_png_rows(data, size):
+                raise ValueError("unexpected PNG scanline length")
             with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
                 image.load()
-        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
+        except (OSError, SyntaxError, ValueError, zlib.error, Image.DecompressionBombError) as e:
             raise ValueError("exported artboard PNG pixels could not be decoded") from e
         _DECODED_ARTBOARDS.append(digest)
     return data, digest
