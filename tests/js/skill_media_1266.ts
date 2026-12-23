@@ -287,8 +287,16 @@ async function main() {
   assert.deepEqual(await check(), [0])
   panel.props.fill = '#ffffff80'
   assert.equal(await check(), undefined)
-  Object.assign(globalThis, { createImageBitmap: bitmap })
   shapes.delete(panel.id)
+  // Even a partial image overlap needs visual review. Touching the edge does not.
+  const photo = { ...duplicateImage, x: 89, y: 12, opacity: 1, props: { ...duplicateImage.props, w: 20, h: 20 } }
+  shapes.set(photo.id, photo)
+  const overlaps = async () => (await LAYOUT_HANDLERS.export_artboard(preview,
+    { id: frame.id, width: 200, height: 200, ...exactText }, () => {}, '') as any).required_text_image_overlaps
+  assert.deepEqual(await overlaps(), [0])
+  photo.x = 90
+  assert.equal(await overlaps(), undefined)
+  Object.assign(globalThis, { createImageBitmap: bitmap })
   shapes.set(canvasCopy.id, duplicateImage)
   assets.delete(shapes.get(otherImage.id).props.assetId)
   shapes.delete(otherImage.id)

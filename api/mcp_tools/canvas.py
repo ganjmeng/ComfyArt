@@ -2445,7 +2445,9 @@ SPECS: dict[str, dict] = {
              "matches (zero opacity, including ancestors). For measured direct children, required_text_overflows reports "
              "zero-based string index and box overhang in pixels. required_text_covered lists zero-based indices "
              "of measured direct text boxes fully behind one opaque, solid hex-filled rectangular sibling "
-             "with square corners and normal blend. Inspect visibility separately. No OCR."},
+             "with square corners and normal blend. required_text_image_overlaps flags other measured direct "
+             "matches by zero-based index when a higher sibling image box overlaps. Inspect actual pixels for "
+             "transparency, crop and legibility. No OCR."},
          "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),

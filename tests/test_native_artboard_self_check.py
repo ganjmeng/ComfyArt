@@ -839,6 +839,19 @@ def test_required_visibility_survives_other_board_warnings():
     assert "view_canvas" not in agent_loop._export_followup([clear], "en")
 
 
+def test_image_above_copy_requests_review_without_claiming_occlusion():
+    from types import SimpleNamespace
+
+    def hint(indices):
+        result = json.dumps({"required_text_image_overlaps": indices})
+        return agent_loop._export_followup([SimpleNamespace(result=result)], "en")
+
+    assert "view_canvas" not in hint([])
+    assert "view_canvas" not in hint("untrusted")
+    assert "transparent" in hint([0]) and "view_canvas" in hint([0])
+    assert "solid rectangle" not in hint([0]) and "untrusted" not in hint(["untrusted"])
+
+
 def test_covered_copy_prompts_visual_check_without_echoing_tool_data():
     from types import SimpleNamespace
 
