@@ -1,4 +1,5 @@
 from fractions import Fraction
+from struct import pack
 
 import av
 import pytest
@@ -8,13 +9,16 @@ from PIL import Image
 FLASH_BOX = (40, 24, 48, 30)
 
 
-def _clip(base, ticks, *, flash=None):
+def _clip(base, ticks, *, flash=None, audio_amplitude=None):
     folder = base / "output" / "comfyart"
     folder.mkdir(parents=True, exist_ok=True)
     with av.open(str(folder / "transient.mkv"), "w") as out:
         stream = out.add_stream("ffv1", rate=2)
         codec = stream.codec_context
         codec.width, codec.height, codec.pix_fmt = 64, 48, "yuv420p"
+        if audio_amplitude is not None:
+            audio = out.add_stream("pcm_s16le", rate=8000)
+            audio.codec_context.layout = "mono"
         for tick in ticks:
             image = Image.new("RGB", (64, 48), "black")
             if tick == flash:
@@ -25,7 +29,35 @@ def _clip(base, ticks, *, flash=None):
                 out.mux(packet)
         for packet in stream.encode():
             out.mux(packet)
+        if audio_amplitude is not None:
+            frame = av.AudioFrame(format="s16", layout="mono", samples=8000)
+            frame.sample_rate = 8000
+            frame.pts, frame.time_base = ticks[0] * 4000, Fraction(1, 8000)
+            frame.planes[0].update(pack("<hh", audio_amplitude, -audio_amplitude) * 4000)
+            for packet in audio.encode(frame) + audio.encode():
+                out.mux(packet)
     return "/api/view?filename=transient.mkv&subfolder=comfyart&type=output"
+
+
+@pytest.mark.parametrize(
+    ("route", "audio_amplitude", "expected"),
+    [
+        pytest.param({}, None, 0, id="default-no-audio"),
+        pytest.param({"at_s": [0.5]}, 0, 1, id="at_s-silent-pcm"),
+        pytest.param({"loop_boundary": True}, 2000, 1, id="loop_boundary-non-silent-pcm"),
+        pytest.param({"transient": True}, 2000, 1, id="transient-non-silent-pcm"),
+    ],
+)
+async def test_view_video_reports_audio_streams(fresh_user_dir, audio_amplitude, expected, route):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    url = _clip(fresh_user_dir, [0, 1, 2, 3], audio_amplitude=audio_amplitude)
+    result = await TOOLS["view_video"]["handler"]({"url": url, **route})
+    assert result["source_px"] == [64, 48]
+    assert result["frames_at_s"]
+    assert result["_images"][0]["data"]
+    assert type(result["audio_streams"]) is int
+    assert result["audio_streams"] == expected
 
 
 async def test_transient_review_finds_a_local_flash_in_the_penultimate_frame(fresh_user_dir):

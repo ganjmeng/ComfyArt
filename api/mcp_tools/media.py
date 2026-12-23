@@ -16,13 +16,15 @@ def _review_motion(path, *, transient=False, boundary=False, scan_box=None, **sa
     cycle = animated_image(path, transient=transient, boundary=boundary, scan_box=scan_box, **sampling)
     if cycle is not None:
         return cycle
+    metadata = {}
     if transient:
-        return (*transient_frames(path, scan_box=scan_box), {})
+        return (*transient_frames(path, scan_box=scan_box, metadata=metadata), metadata)
     if boundary:
-        frames, duration, timing = loop_review(path)
-        return frames, duration, None, timing
-    frames, duration = video_frames(path, **sampling)
-    return frames, duration, None, {}
+        frames, duration, timing = loop_review(path, metadata=metadata)
+        metadata.update(timing)
+    else:
+        frames, duration = video_frames(path, metadata=metadata, **sampling)
+    return frames, duration, None, metadata
 
 
 async def _view_video(args: dict) -> dict:
@@ -97,6 +99,7 @@ TOOLS: dict[str, dict] = {
         "description": (
             "Look inside a video or one animated WebP, GIF or APNG cycle (2-900 frames, up to 64 MiB, "
             "8,847,360 pixels/frame, transparency shown on light gray, separate poster excluded). "
+            "For video, audio_streams counts embedded audio tracks, including silent ones. Audio is not decoded. "
             "For animated images duration_s covers one cycle. play_count includes the first play "
             "(0 repeats forever, 1 stops at the end, players may override). "
             "Sample at evenly spaced midpoints between start and end "

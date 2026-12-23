@@ -116,15 +116,22 @@ def _sample_ticks(stop, base, count, start, end, at_s):
     return ticks
 
 
-def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None, *,
-                 at_s: list[float] | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
-    """Sample displayed frames at elapsed seconds or evenly spaced midpoints, labelled by relative PTS."""
-    if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
-        raise ValueError("video sample times must be finite")
+@contextmanager
+def _open_video(path, metadata):
     with av.open(path) as container:
         if not container.streams.video:
             raise ValueError("no video stream")
-        stream = container.streams.video[0]
+        if metadata is not None:
+            metadata["audio_streams"] = len(container.streams.audio)
+        yield container, container.streams.video[0]
+
+
+def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None, *,
+                 at_s: list[float] | None = None, metadata: dict | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
+    """Sample displayed frames at elapsed seconds or evenly spaced midpoints, labelled by relative PTS."""
+    if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
+        raise ValueError("video sample times must be finite")
+    with _open_video(path, metadata) as (container, stream):
         base = stream.time_base
         origin = stream.start_time
         if origin is None:
@@ -211,12 +218,9 @@ class _PreviewRuns:
             self.best = {"frames": self.length, "first_s": float(self.first), "last_s": float(start_s)}
 
 
-def transient_frames(path: str, *, scan_box=None):
+def transient_frames(path: str, *, scan_box=None, metadata: dict | None = None):
     """Rank interior frames only. Keep one window and the best triplet, never the full clip."""
-    with av.open(path) as container:
-        if not container.streams.video:
-            raise ValueError("no video stream")
-        stream = container.streams.video[0]
+    with _open_video(path, metadata) as (container, stream):
         window, previews = deque(maxlen=3), deque(maxlen=3)
         runs = _PreviewRuns()
         best = None
@@ -283,12 +287,9 @@ def _longest_hold(edges_ms, *, includes_last: bool) -> dict:
     }}
 
 
-def loop_review(path: str) -> tuple[list[tuple[float, Image.Image]], float, dict]:
+def loop_review(path: str, *, metadata: dict | None = None) -> tuple[list[tuple[float, Image.Image]], float, dict]:
     """Decode short loops through EOF, including delayed frames. Never guess the last PTS."""
-    with av.open(path) as container:
-        if not container.streams.video:
-            raise ValueError("no video stream")
-        stream = container.streams.video[0]
+    with _open_video(path, metadata) as (container, stream):
         head, tail = [], deque(maxlen=2)
         timestamps = []
         for index, frame in enumerate(_short_frames(container, stream, "loop_boundary")):

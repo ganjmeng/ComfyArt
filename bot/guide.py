@@ -240,6 +240,8 @@ AGENT_GUIDE = (
     "first_s and last_s. Identical previews may hide small changes. "
     "For animated images verify play_count (0 infinite, 1 plays once) against the requested repeat "
     "behavior. Compare seam_timing_ms with the median for unexpected pauses. "
+    "If sound is required in the video, flag audio_streams=0 as missing embedded audio. "
+    "A track can be silent. Leave audibility, content and sync unverified without listening. "
     "Check seam_reversal.box_px for a one-frame flash at a loop boundary. "
     "If a mark or gesture is too small to assess, check a view_video crop at the same times. "
     "Use each clip's displayed source_px. Check the full frame before treating a crop edge as missing content. "
