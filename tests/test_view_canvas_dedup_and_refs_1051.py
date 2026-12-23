@@ -699,31 +699,18 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
     )
     receipt = json.loads(reply["content"])
     assert receipt["results"][-1]["shapes"] == ids + ids
+    if flag == "ON" and count > 6:
+        assert receipt["review_remaining"] == [
+            {"name": "view_canvas", "arguments": {"ids": ids[6:], "contact_sheet": True}}]
+    else:
+        assert "review_remaining" not in receipt
     if flag == "ON":
         args = {"ids": ids[:6]}
         if count > 1:
             args["contact_sheet"] = True
         assert receipt["review_next"] == {"name": "view_canvas", "arguments": args}
-        if count == 8:
-            assert receipt["review_remaining"] == [
-                {"name": "view_canvas", "arguments": {"ids": ids[6:], "contact_sheet": True}}]
-        else:
-            assert "review_remaining" not in receipt
     else:
-        assert "review_next" not in receipt and "review_remaining" not in receipt
-
-
-def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
-    row = {"placed": True, "status": "done", "shapes": ["shape:art"],
-           "delivered_size": {"width": 400, "height": 300}}
-    row["prompt"] = "猫"
-    raw = json.dumps({"status": "done", "results": [row]})
-    normal = local_llm._append_wait_refs_hint(raw, "zh")
-    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(normal))
-    text = local_llm._append_wait_refs_hint(raw, "zh", review=True)
-    receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
-    assert receipt == json.loads(normal)
-    assert "未返回成品像素" in receipt["review_hint"]
+        assert "review_next" not in receipt
 
 
 async def test_review_follows_motion_in_a_mixed_delivery(fresh_user_dir):
@@ -768,3 +755,18 @@ async def test_review_follows_motion_in_a_mixed_delivery(fresh_user_dir):
         {"name": "view_video", "arguments": {"url": clip}},
         {"name": "view_canvas", "arguments": {"ids": mixed["shapes"], "contact_sheet": True}},
     ]
+    assert "requested size" in receipt["review_hint"]
+    assert "逐张" in json.loads(local_llm._append_wait_refs_hint(raw, "zh", review=True))["review_hint"]
+
+
+def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
+    row = {"placed": True, "status": "done", "shapes": ["shape:art"],
+           "delivered_size": {"width": 400, "height": 300}}
+    row["prompt"] = "猫"
+    raw = json.dumps({"status": "done", "results": [row]})
+    normal = local_llm._append_wait_refs_hint(raw, "zh")
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(normal))
+    text = local_llm._append_wait_refs_hint(raw, "zh", review=True)
+    receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
+    assert receipt == json.loads(normal)
+    assert "未返回成品像素" in receipt["review_hint"]

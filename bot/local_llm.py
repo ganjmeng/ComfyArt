@@ -548,24 +548,29 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     if not steps:
         return json.dumps(data, ensure_ascii=False)
 
+    receipt_hint = data["review_hint"]
     data["review_next"] = steps[0]
     if steps[0]["name"] == "view_video":
-        guidance = (
+        data["review_hint"] += (
             " 如允许，先用 review_next 审片。其余动图和视频逐个看，静图分批看。"
             "要求循环时检查 loop_boundary 与 play_count，1 表示只播一次。"
             if lang == "zh" else
             " If permitted, start with review_next. Check other clips separately and stills in batches. "
             "For loops check loop_boundary and play_count. A count of 1 means a single play."
         )
+        if images:
+            data["review_hint"] += (
+                "需检验小图时，先逐张按指定尺寸看静图，再看拼图。"
+                if lang == "zh" else
+                " For thumbnail checks, inspect each still at the requested size before the contact sheet."
+            )
     else:
-        guidance = (
+        data["review_hint"] += (
             " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
             if lang == "zh" else
             " If permitted and not yet seen, use review_next to check the brief before reporting. "
             "Review remaining images in batches of up to six."
         )
-    receipt_hint = data["review_hint"]
-    data["review_hint"] += guidance
     # Never publish a partial remainder as the whole list. Keep the first suggestion
     # alone if necessary, and prioritize the original delivery records over either.
     if len(steps) > 1:
