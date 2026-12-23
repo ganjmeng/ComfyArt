@@ -484,6 +484,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     if not isinstance(data.get("results"), list):
         return raw
     unbound = False
+    needs_match = False
     placed: list[str] = []
     images: list[str] = []
     motion_sources: dict[str, bool] = {}
@@ -498,12 +499,19 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         if not targets:
             unbound = True
             continue
-        placed.extend(s for s in targets if s not in placed)
+        # waitResults searches by source. Two canvas copies of one output can
+        # hide a missing sibling even when the shape and URL counts agree.
+        urls = item.get("urls")
+        sources = [url for url in urls if isinstance(url, str) and url] if isinstance(urls, list) else []
+        delivered = item.get("delivered")
+        if len(set(sources)) > 1 or (type(delivered) is int and delivered > max(1, len(sources))):
+            needs_match = True
+        else:
+            placed.extend(s for s in targets if s not in placed)
         if review:
             size = item.get("delivered_size")
             raster = isinstance(size, dict) and all(
                 type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
-            urls = item.get("urls")
             # A single source can have several shapes. For multiple sources only delivered_size
             # confirms every URL has a placed asset. Never pair shapes and URLs by index.
             if isinstance(urls, list) and (len(urls) == 1 or raster):
@@ -516,7 +524,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             if raster:
                 # For mixed rows keep the full contact sheet. A still is not evidence of playback.
                 images.extend(s for s in targets if s not in images)
-    if not placed and not unbound:
+    if not placed and not unbound and not needs_match:
         return raw
 
     # Optional hints must not evict a prompt or split an otherwise usable receipt.
@@ -543,6 +551,15 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             " 部分结果没有可用的画布编号。使用 get_canvas 核对，不要把任务号当成参考图或重新生成。"
             if lang == "zh" else
             " Some results lack canvas ids. Check get_canvas. Never use a job id as a reference or regenerate."
+        )
+    if needs_match:
+        data["review_hint"] += (
+            " 多份成品不能按顺序配对。用 get_canvas 按该行 shapes 查图层，逐一比对图层 url 和目标文件。"
+            "只引用已核实的图像。找不到时说明未匹配，勿替用其他版本或重做。"
+            if lang == "zh" else
+            " For multi-output jobs never pair by position. Use get_canvas with that row's shapes as ids. "
+            "Match each layer url to the intended file. Only reuse a verified image. If unmatched, report "
+            "the gap without substituting another version or regenerating."
         )
     if placed:
         data["refs_hint"] = (

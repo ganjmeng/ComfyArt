@@ -311,6 +311,24 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     assert _append_wait_refs_hint(out, lang) == out
 
 
+def test_wait_anchor_matches_sources_before_recommending_multi_output_refs():
+    row = {"status": "done", "placed": True, "delivered": 2,
+           "urls": ["east.png", "west.png"], "shapes": ["shape:east", "shape:eastCopy"]}
+    solo = {"status": "done", "placed": True, "shapes": ["shape:cover"]}
+    for batch in (row, {**row, "shapes": ["shape:east"]}, {**row, "urls": []}):
+        raw = json.dumps({"status": "done", "results": [batch, solo]})
+        result = json.loads(local_llm._append_wait_refs_hint(raw, review=False))
+        assert result["results"] == [batch, solo]
+        assert "get_canvas" in result["review_hint"] and "review_next" not in result
+        assert re.findall(r"shape:\w+", result["refs_hint"]) == ["shape:cover"]
+
+    complete = {**row, "shapes": ["shape:west", "shape:east"], "delivered_size": {"width": 80, "height": 80}}
+    raw = json.dumps({"status": "done", "results": [complete]})
+    receipt = json.loads(local_llm._append_wait_refs_hint(raw, "zh", review=True))
+    assert "refs_hint" not in receipt and "get_canvas" in receipt["review_hint"]
+    assert receipt["review_next"]["arguments"] == {"ids": complete["shapes"], "contact_sheet": True}
+
+
 def test_wait_refs_require_confirmed_canvas_ids():
     done = {"status": "done", "placed": True, "delivered_size": {"width": 315, "height": 420}}
     missing = dict(done, id="shape:job", shapes=[])
