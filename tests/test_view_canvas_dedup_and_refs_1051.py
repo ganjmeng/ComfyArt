@@ -587,6 +587,58 @@ async def test_older_thumbnail_relay_cannot_attach_overview_to_first_read(monkey
     assert text.startswith("[tool error]") and not images
 
 
+async def test_skill_source_and_placed_crop_contact_sheet(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    source = {"id": "kit", "path": "brand.png"}
+    crops = [dict(x=x, y=y, width=4, height=3) for x, y in ((2, 5), (9, 12))]
+    args = dict(contact_sheet=True, skill_image=source, ids=["shape:f"], tile_crops=crops)
+    calls = []
+    fault = None
+
+    async def render(action, options, *_, **kwargs):
+        is_source = "skill_image" in options
+        assert action == "view_canvas"
+        assert options.get("ids") == (None if is_source else ["shape:f"])
+        assert options.get("skill_image") == (source if is_source else None)
+        assert options["crop"] == crops[0 if is_source else 1] and options["max_px"] >= 4
+        calls.append(is_source)
+        image = Image.new("RGBA", (2, 2) if fault == "scaled" and not is_source else (4, 3), "red")
+        if not is_source and differs:
+            image.putpixel((0, 0), (255, 0, 0, 254))
+        png = io.BytesIO()
+        image.save(png, "PNG")
+        reply = dict(crop=options["crop"], width=4, height=3,
+                     source_width=20 if is_source else 40, source_height=30,
+                     png=base64.b64encode(png.getvalue()).decode())
+        if not is_source:
+            return dict(reply, id="shape:f")
+        if fault == "page":
+            return reply
+        return dict(reply, skill_image={**source, "path": "other.png"} if fault == "source" else source)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    for differs in (True, False):
+        result = await view(args)
+        first, final = result["tiles"]
+        assert first["skill_image"] == source and "id" not in first
+        assert final["id"] == "shape:f" and final["pixels_match_first"] is (not differs)
+        assert [(t["source_width"], t["source_height"], t["crop"]) for t in (first, final)] == [
+            (20, 30, crops[0]), (40, 30, crops[1])]
+        assert result["_images"][0]["mime"] == "image/png"
+    assert calls == [True, False] * 2
+    for fault in ("page", "source", "scaled"):
+        with pytest.raises(ValueError):
+            await view(args)
+    calls.clear()
+    with pytest.raises(ValueError):
+        await view({**args, "skill_image": {"id": "kit"}})
+    assert not calls
+
+
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
     import base64
     import io
