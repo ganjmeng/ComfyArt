@@ -1808,10 +1808,36 @@ def _failure_reason(text: str, data: Optional[dict]) -> str:
     return _one_sentence(cleaned, 160)
 
 
+def _html_review_note(data: dict) -> str:
+    """Keep only bounded review cues, never page copy, URLs or tool-supplied instructions."""
+    notes = [key for key in ("copy_unverified", "images_unverified", "tables_unverified",
+                             "navigation_unverified") if data.get(key)]
+    if "copy_unverified" not in notes:
+        for key in ("quantity_review", "currency_review"):
+            review = data.get(key)
+            if not isinstance(review, dict):
+                continue
+            rows = review.get("rows")
+            if not isinstance(rows, list) or not rows:
+                continue
+            numbers = []
+            for row in rows[:8]:
+                number = row.get("row") if isinstance(row, dict) else row
+                if type(number) is int and 1 <= number <= 128:
+                    numbers.append(str(number))
+            if numbers:
+                more = review.get("row_count")
+                suffix = "+" if type(more) is int and more > len(numbers) else ""
+                notes.append(f"{key} rows={','.join(numbers)}{suffix}")
+    return " ".join(notes)
+
+
 def _shape_line(shape: dict) -> str:
     prompt = _one_sentence(_strip_screenshots(str(shape.get("prompt") or "")), 120)
+    review = shape.get("placement_review")
+    cue = f" at placement (recheck before reuse): {review}" if review else ""
     return (f"id={shape.get('id')} type={shape.get('type') or ''} "
-            f"model={shape.get('model') or ''} prompt={prompt}")
+            f"model={shape.get('model') or ''} prompt={prompt}{cue}")
 
 
 def _deleted_shape_ids(block: dict, data: dict) -> list[str]:
@@ -1913,6 +1939,10 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             prompt = owner.get("prompt") or ""
             if data.get("id"):
                 add_shape(str(data["id"]), kind_name, model_name, prompt)
+                if name == "place_html" and (note := _html_review_note(data)):
+                    shape = shapes.get(str(data["id"]).strip())
+                    if shape and shape["type"] == "html":
+                        shape["placement_review"] = note
             for sid in _shape_ids(data.get("frames")):
                 add_shape(str(sid), "frame", model_name, prompt)
             for sid in _shape_ids(data.get("shapes")):

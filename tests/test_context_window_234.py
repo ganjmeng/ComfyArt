@@ -156,6 +156,25 @@ def test_each_turn_records_shape_id_and_model():
     assert "prompt=a watercolor cat." in msgs[1]["content"]
 
 
+def test_html_review_follows_its_page_through_compaction():
+    receipt = {"id": "shape:spec", "checked_copy_rows": 11,
+               "quantity_review": {"row_count": 2, "rows": [3, 7]},
+               "currency_review": {"row_count": 1, "rows": [{"row": 8, "reason": "private"}]},
+               "navigation_unverified": "private"}
+    blocks = [{"type": "tool_result", "name": "place_html", "text": json.dumps(receipt)}]
+    record = turn_result_from_blocks(blocks)
+    history = [{"role": "user", "text": "Inspect both locales"},
+               {"role": "assistant", "text": "Placed", "result": record}]
+    render = LocalLlmProvider._history_messages
+    recent = render(history, context_window=32000)[-1]["content"]
+    old = render(history + _turns(1, "old " * 5000) + _turns(6, "next"), context_window=4000)[0]
+    assert old["role"] == "system"
+    for text in (recent, old["content"]):
+        assert "shape:spec" in text and "navigation_unverified" in text
+        assert "quantity_review rows=3,7" in text and "currency_review rows=8" in text
+        assert "private" not in text
+
+
 def test_replay_attaches_the_turn_result():
     from ComfyArt.api import chat_store
     from ComfyArt.api.bot_turns import _replay_history
