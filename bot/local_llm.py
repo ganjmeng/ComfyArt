@@ -482,7 +482,8 @@ def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
         size = info.get("width"), info.get("height")
         if (not all(type(n) is int and 0 < n <= PLANNER_LONG_EDGE for n in size)
                 or (size[0] if request.field == "thumbnail_width" else max(size)) > request.limit
-                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision", "spread"}
+                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision", "spread", "sampling"}
+                or info.get("sampling") != request.sampling or ("sampling" in info and request.sampling is None)
                 or info.get("vision") != request.vision or ("vision" in info and request.vision is None)
                 or info.get("spread") != request.spread or ("spread" in info and request.spread is None)
                 or info.get("glare", False) is not request.glare
@@ -507,6 +508,7 @@ def _thumbnail_readback(args: dict, reply: dict, image: str):
     info = reply.get("thumbnail")
     if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0].startswith("shape:")
             or reply.get("thumbnail_only") is not True or not isinstance(info, dict)
+            or info.get("sampling") != args.get("thumbnail_sampling")
             or info.get("spread") != args.get("thumbnail_spread")
             or info.get("vision") != args.get("thumbnail_vision")
             or info.get("glare", False) is not args.get("thumbnail_glare", False)

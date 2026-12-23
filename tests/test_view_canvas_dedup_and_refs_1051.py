@@ -660,6 +660,35 @@ async def test_blind_canvas_missing_image_raises_without_leaking_metadata(monkey
     assert "Do not cue the reader" not in str(exc.value)
 
 
+async def test_thumbnail_sampling_exposes_aliasing_without_reusing_the_normal_read(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    # At 4:1 the two center samples are black. The area average is gray.
+    buf = io.BytesIO()
+    Image.frombytes("L", (320, 256), bytes([255, 0, 0, 255]) * (80 * 256)).save(buf, "PNG")
+
+    async def render(action, options, *_, **kwargs):
+        assert options == {"ids": ["shape:screen"]}
+        return dict(png=base64.b64encode(buf.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = dict(ids=["shape:screen"], thumbnail_only=True, thumbnail_width=80)
+    stress = dict(normal, thumbnail_sampling="bilinear")
+    assert local_llm._view_canvas_key("view_canvas", normal) != local_llm._view_canvas_key("view_canvas", stress)
+    for options, other, expected in [(normal, stress, 128), (stress, normal, 0)]:
+        receipt = await view(options.copy())
+        preview, = receipt.pop("_images")
+        url = "data:image/png;base64," + preview["data"]
+        assert local_llm._valid_first_read(options, receipt, url)
+        assert not local_llm._valid_first_read(other, receipt, url)
+        with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+            assert image.size == (80, 64)
+            assert abs(image.convert("L").getpixel((40, 32)) - expected) <= 1
+
+
 async def test_thumbnail_spread_checks_clearance_at_viewing_size(monkeypatch):
     import base64
     import io

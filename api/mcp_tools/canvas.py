@@ -465,6 +465,7 @@ class ThumbnailRequest(NamedTuple):
     glare: bool
     vision: str | None
     spread: str | None
+    sampling: str | None = None
 
 
 def thumbnail_request(args: dict) -> ThumbnailRequest | None:
@@ -487,6 +488,9 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
     if "thumbnail_spread" in args and (spread not in ("dark", "light") or not only or gray or glare or vision):
         raise ValueError("Use thumbnail_spread dark or light with thumbnail_only=true, "
                          "without grayscale, glare or vision simulation")
+    sampling = args.get("thumbnail_sampling")
+    if "thumbnail_sampling" in args and (sampling != "bilinear" or not only or gray or glare or vision or spread):
+        raise ValueError("Use thumbnail_sampling bilinear with thumbnail_only=true and no other simulation or grayscale")
     background = args.get("thumbnail_background")
     if "thumbnail_background" in args:
         ids = args.get("ids")
@@ -510,7 +514,7 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
         raise ValueError(f"{field} must be an integer from 64 to 512")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread)
+    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling)
 
 
 def _glare_channel(code: int) -> int:
@@ -537,15 +541,27 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
         if background:
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
-        if (glare or vision or request.spread) and small.getextrema()[3][0] != 255:
-            raise ValueError("Thumbnail glare, spread or vision simulation needs an opaque design. Include the intended background first.")
+        if (glare or vision or request.spread or request.sampling) and small.getextrema()[3][0] != 255:
+            raise ValueError("Thumbnail glare, spread, sampling or vision simulation needs an opaque design. Include the intended background first.")
         height = image.height if by_width else limit
         if only and by_width and not MCP_EXTERNAL.get():
             # Size once so the planner JPEG keeps the dimensions reported for a tall first read.
             from ..bot_media import PLANNER_LONG_EDGE
             height = min(height, PLANNER_LONG_EDGE)
-        small.thumbnail((limit, height), Image.Resampling.LANCZOS)
+        if request.sampling:
+            # Use the same rounding as thumbnail(), but sample the source only once.
+            # resize(BILINEAR) widens the filter when reducing, hiding aliasing.
+            target = Image.new("1", small.size)
+            target.thumbnail((limit, height), Image.Resampling.NEAREST)
+            if target.size == small.size:
+                raise ValueError("thumbnail_sampling needs a larger preview. Increase max_px or reduce thumbnail size.")
+            small = small.transform(target.size, Image.Transform.EXTENT, (0, 0, *small.size),
+                                    resample=Image.Resampling.BILINEAR)
+        else:
+            small.thumbnail((limit, height), Image.Resampling.LANCZOS)
         info = {"width": small.width, "height": small.height}
+        if request.sampling:
+            info["sampling"] = request.sampling
         if background:
             info["background"] = background
         if request.spread:
@@ -1169,6 +1185,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "skill_image" in args and "ids" in args and args.get("contact_sheet") is not True:
                 raise ValueError("Preview an installed skill_image alone, without ids")
             thumbnail = thumbnail_request(args)
+            args.pop("thumbnail_sampling", None)
             args.pop("thumbnail_spread", None)
             args.pop("thumbnail_vision", None)
             args.pop("thumbnail_glare", None)
@@ -2345,6 +2362,10 @@ SPECS: dict[str, dict] = {
          "thumbnail_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
              "With thumbnail_only=true on a skill_image or one loose:N, composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
+         "thumbnail_sampling": {"type": "string", "enum": ["bilinear"], "description":
+             "For fine patterns compare a normal thumbnail with single-pass bilinear sampling at the same size. "
+             "Use thumbnail_only=true, opaque artwork and a larger source preview. No other simulation or grayscale. "
+             "Returns thumbnail.sampling. Inspect for false bands or ripples, not a prediction of a specific display."},
          "thumbnail_spread": {"type": "string", "enum": ["dark", "light"], "description":
              "With thumbnail_only=true on opaque artwork, expand dark or light marks by one thumbnail pixel "
              "in grayscale to reveal fragile gaps. Returns thumbnail.spread. Use separately from other "
