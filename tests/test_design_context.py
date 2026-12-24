@@ -472,6 +472,26 @@ def test_design_index_and_search_invalidate_stale_pages_without_replacing_conten
             assert (1 in kept) == (newest is index)
 
 
+def test_bundle_search_rechecks_prices_without_replaying_locations():
+    import hashlib
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    args = {"action": "read", "id": "shop", "path": "menu.csv"}
+    text = "A3,32"
+    read = step("page", "skill", args, {**args, "content": text})
+    for edition in (text, "A3,38"):
+        lookup = step("find", "skill", {**args, "find_text": "A3"}, {
+            **args, "match_offsets": [0], "line_offsets": [0],
+            "file_revision": hashlib.sha256(edition.encode()).hexdigest(),
+        })
+        cache = {}
+        for _, reply in (read, lookup):
+            _cache_skill_read(cache, reply["tool_call_id"], reply["content"])
+        assert set(cache) == ({"page"} if edition == text else set())
+        keep = _design_reads([read, lookup], 2, "shop", 4000, 800)
+        assert keep == ({0} if edition == text else set())
+
+
 def test_parallel_brief_and_menu_survive_together_only_with_complete_prices():
     args = {"action": "read", "id": "market"}
     brief = step("layout", "skill", {**args, "path": "DESIGN.md"},

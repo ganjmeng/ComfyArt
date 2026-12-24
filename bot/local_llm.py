@@ -374,6 +374,19 @@ def _skill_read_key(name: str, args: dict) -> str:
     return _call_key(name, args)
 
 
+def _text_revision(text) -> str:
+    if not isinstance(text, str) or re.search(r"[\ud800-\udfff]", text):
+        return ""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _file_revision(data: dict) -> Optional[str]:
+    """Short, unpaged bundle reads contain the text in place of its revision."""
+    if "file_revision" in data or not data.get("path") or "offset" in data or data.get("has_more"):
+        return data.get("file_revision")
+    return _text_revision(data.get("content")) or None
+
+
 def _design_revision(data: dict) -> str:
     """Match inline briefs, indexes, lookups and file reads from the same installation."""
     if "error" in data or "omitted" in data:
@@ -395,15 +408,14 @@ def _design_revision(data: dict) -> str:
     else:
         return ""
     # Short briefs and unpaged reads carry the full text instead of its digest.
-    if not isinstance(text, str) or re.search(r"[\ud800-\udfff]", text):
-        return ""
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return _text_revision(text)
 
 
 def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
     """A fresh page can supersede earlier cached offsets, including name aliases."""
     data = _json_obj(content) or {}
     design = _design_revision(data)
+    revision = _file_revision(data)
     if data.get("id") and (design or "file_revision" in data or "content" in data or "instructions" in data):
         for prior_key, raw in list(cache.items()):
             prior = _json_obj(raw) or {}
@@ -414,8 +426,13 @@ def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
                 del cache[prior_key]
             elif (prior.get("path") == data.get("path")
                   and not (old_design and data.get("path") == "DESIGN.md")
-                  and prior.get("file_revision") != data.get("file_revision")):
+                  and _file_revision(prior) != revision):
                 del cache[prior_key]
+    # Searches must see new editions even when their query or hit positions
+    # have not changed. They invalidate old pages but never supply page text.
+    if isinstance(data.get("match_offsets"), list):
+        cache.pop(key, None)
+        return
     cache[key] = content
 
 

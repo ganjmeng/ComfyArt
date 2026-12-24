@@ -1131,7 +1131,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     """
     if not active_skill or available <= 0:
         return set()
-    from .local_llm import _design_revision
+    from .local_llm import _design_revision, _file_revision
 
     design_version = ""
     primary, extra, sources, guides = [], [], [], []
@@ -1159,7 +1159,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             if args.get("action") == "save":
                 return fit()
             lookup = "find_text" in args
-            if args.get("action") != "read" or (lookup and args.get("path") != "DESIGN.md"):
+            if args.get("action") != "read":
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)
@@ -1191,8 +1191,13 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             if lookup:
                 # A lookup can reveal a revision change but has no page content.
                 # Never count it as reading page zero or replay it as a brief.
-                if not design_version and data.get("path") == path:
-                    design_version = _design_revision(data)
+                if (path and data.get("path") == path and isinstance(data.get("match_offsets"), list)
+                        and "error" not in data and "omitted" not in data):
+                    if path == "DESIGN.md" and not design_version:
+                        design_version = _design_revision(data)
+                    revision = data.get("file_revision")
+                    if isinstance(revision, str) and revision:
+                        revisions.setdefault(path, revision)
                 continue
             seen_pages.add((path, offset))
             # The same installation and offsets can now point at different
@@ -1200,7 +1205,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             if ((data.get("path") or "") == path
                     and (isinstance(data.get("content"), str) or not path and isinstance(data.get("instructions"), str))
                     and "error" not in data and "omitted" not in data):
-                revision = data.get("file_revision")
+                revision = _file_revision(data)
                 if revisions.setdefault(path, revision) != revision:
                     complete_docs.add(path)
                     continue

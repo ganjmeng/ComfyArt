@@ -384,6 +384,12 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   const more = await sheet({ path, find_text: 'B-10', offset: repeated.next_search_offset })
   assert.equal(more.line_offsets[0], prefix.length / 400 * 12)
   await assert.rejects(sheet({ find_text: 'B-1' }))
+  const file = `comfyart/skills/${hit.id}/files/${path}`
+  disk[file] = disk[file].replace('B-1,€99', 'B-1,€98')
+  const changed = await sheet({ path, find_text: ',B-1,' })
+  assert.deepEqual(changed.match_offsets, hit.match_offsets)
+  assert.notEqual(changed.file_revision, hit.file_revision)
+  assert.equal((await sheet({ path, find_text: '€99' })).file_revision, changed.file_revision)
 }
 
 // The line that uses an image explains its role, even when it is on another page.

@@ -1700,7 +1700,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     if (typeof search === 'string') {
       if (raw == null) throw new Error('Skill text unavailable. Check the installed resource before searching.')
       const hits = skillTextMatches(raw, search, range.offset, {
-        ...identity, path, ...(path === 'DESIGN.md' ? { file_revision: fileRevision(raw) } : {}),
+        ...identity, path, file_revision: fileRevision(raw),
       })
       if (!hits.line_offsets.length || !/\.md$/i.test(path) || !mayReferenceImages(raw)) return hits
       const links = matchingDesignImages(raw, await images(), path, hits)
