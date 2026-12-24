@@ -1668,18 +1668,26 @@ def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str]) -> bool:
     # Extra candidates could be discarded drafts. Don't guess which should be delivered.
     if len(fingerprints) > check.goal.count:
         return False
-    counts = Counter(fingerprints.values())
-    return any(counts[key] > 1 for frame, key in fingerprints.items() if frame in recent)
+    if len(fingerprints) < 2 or not recent.intersection(fingerprints):
+        return False
+    from ..api.mcp_tools.canvas import artboard_pixel_keys
+
+    # Never trust a pixel key in a tool message. A cache miss (including
+    # after restart) still permits exact file comparisons.
+    pixels = artboard_pixel_keys()
+    keys = {frame: (size, pixels.get(digest) or digest) for frame, (size, digest) in fingerprints.items()}
+    counts = Counter(keys.values())
+    return any(counts[key] > 1 for frame, key in keys.items() if frame in recent)
 
 
 def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) -> str:
     """A valid receipt can still contain layout warnings. Keep tool data out of system text."""
     warning = ""
     if duplicate:
-        warning = ("不同画板的导出回执显示 PNG 字节相同。对照简报与回执核对每页内容，避免漏交。"
+        warning = ("不同画板导出的 PNG 内容相同。对照简报与回执核对每页内容，避免漏交。"
                    "保留有意的副本和已批准版本。不要重复导出未改版本或发起付费生成。"
                    "无法确认时如实说明，遵循用户指定的回复格式。\n" if lang == "zh" else
-                   "Receipts for different boards report identical PNG bytes. Check each page against the brief "
+                   "Different boards exported identical PNG content. Check each page against the brief "
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
     hidden = layout = covered = image_overlap = low_contrast = False

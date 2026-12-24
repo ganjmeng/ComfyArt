@@ -9,11 +9,11 @@ import math
 import re
 import unicodedata
 import zlib
-from collections import deque
 from functools import lru_cache
 from html.parser import HTMLParser
 from itertools import islice, zip_longest
 from pathlib import Path
+from threading import Lock
 from typing import NamedTuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -3522,7 +3522,36 @@ def _fully_transparent(image: Image.Image) -> bool:
 
 # Preview, selection and delivery often reread the same PNG. Only reuse
 # successful decodes in this process, never a digest supplied by a receipt.
-_DECODED_ARTBOARDS: deque[str] = deque(maxlen=32)
+_DECODED_ARTBOARDS: dict[str, bytes | None] = {}
+_DECODE_LOCK = Lock()
+
+
+def artboard_pixel_keys() -> dict[str, bytes | None]:
+    """Process-local hints only. The file digest still verifies each delivery."""
+    with _DECODE_LOCK:
+        return _DECODED_ARTBOARDS.copy()
+
+
+def _pixel_key(image: Image.Image, depth: int) -> bytes | None:
+    # Compare exact visible samples only. Avoid truncating high-depth data or
+    # equating images with different color spaces or display orientation.
+    if depth > 8 or image.width * image.height > 4096 * 4096:
+        return None
+    if "icc_profile" in image.info or "exif" in image.info:
+        return None
+    color = tuple(image.info.get(k) for k in ("srgb", "gamma", "chromaticity"))
+    key = hashlib.sha256(repr((image.size, color)).encode())
+    # Limit temporary RGBA buffers to a strip instead of copying a second board.
+    rows = max(1, 262144 // image.width)
+    for y in range(0, image.height, rows):
+        strip = image.crop((0, y, image.width, min(image.height, y + rows)))
+        if strip.mode != "RGBA":
+            strip = strip.convert("RGBA")
+        alpha = strip.getchannel("A")
+        if alpha.getextrema()[0] == 0:
+            strip.paste(0, mask=alpha.point([255] + [0] * 255))
+        key.update(strip.tobytes())
+    return key.digest()
 
 
 def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:
@@ -3542,7 +3571,9 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
         raise ValueError("saved PNG bytes do not match the rendered artboard")
     if animated:
         raise ValueError("expected a static artboard PNG, got multiple frames")
-    if digest not in _DECODED_ARTBOARDS:
+    with _DECODE_LOCK:
+        decoded = digest in _DECODED_ARTBOARDS
+    if not decoded:
         # verify() checks chunk CRCs, not the compressed pixels. Reopen the
         # very same bytes because Pillow closes the decoder after verify().
         try:
@@ -3552,11 +3583,15 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
             with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
                 image.load()
                 invisible = _fully_transparent(image)
+                pixels = None if invisible else _pixel_key(image, data[24])
         except (OSError, SyntaxError, ValueError, zlib.error, Image.DecompressionBombError) as e:
             raise ValueError("exported artboard PNG pixels could not be decoded") from e
         if invisible:
             raise ValueError("Exported artboard PNG is fully transparent. Check layer visibility and placement before exporting again.")
-        _DECODED_ARTBOARDS.append(digest)
+        with _DECODE_LOCK:
+            _DECODED_ARTBOARDS[digest] = pixels
+            if len(_DECODED_ARTBOARDS) > 32:
+                del _DECODED_ARTBOARDS[next(iter(_DECODED_ARTBOARDS))]
     return data, digest
 
 
