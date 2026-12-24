@@ -529,3 +529,22 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.deepEqual(found.image_context_lines, { 0: [intro.length] })
   assert.equal((await read({ path, find_text: 'reject.png' })).image_paths, undefined)
 }
+
+// A text-only gallery can use full and collapsed reference links.
+{
+  const path = 'press/lookbook.md'
+  const row = '[Cover][blue ink] [Fold][]'
+  const avoid = 'Avoid this crop [sample][BLUE   INK]'
+  const guide = ['[Note] [obsolete][missing] [remote][web]', row, avoid, '',
+    '[Fold]: sheet.png', '[blue ink]: <cobalt 2.png>', '[Note]: trap.png',
+    '[web]: https://example.org/trap.png'].join('\r\n')
+  const read = await install({
+    [path]: guide, 'press/cobalt 2.png': 'front', 'press/sheet.png': 'back', 'press/trap.png': 'unused',
+  })
+  const page = await read({ path, limit: 64 })
+  assert.deepEqual(page.image_paths, ['press/cobalt 2.png', 'press/sheet.png'])
+  assert.deepEqual(page.image_line_offsets, [guide.indexOf(row), guide.indexOf(row)])
+  const found = await read({ path, find_text: 'Avoid this crop' })
+  assert.deepEqual(found.image_paths, ['press/cobalt 2.png'])
+  assert.deepEqual(found.image_context_lines, { 0: [guide.indexOf(row)] })
+}

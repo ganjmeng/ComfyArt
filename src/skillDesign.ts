@@ -180,7 +180,7 @@ function* markdownProse(source: string) {
 const imageTag = /<img(?=[\s/>]|$)/i
 
 export function mayReferenceImages(source: string) {
-  return imageTag.test(source) || source.includes('](') || source.includes('![') || source.includes('`')
+  return imageTag.test(source) || source.includes('](') || source.includes('][') || source.includes('![') || source.includes('`')
 }
 
 // Skip examples in both passes.
@@ -220,14 +220,17 @@ const destination = String.raw`${imagePath}(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\
 const definitionHead = String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*`
 const definition = new RegExp(definitionHead + destination + String.raw`[ \t]*$`)
 const wrappedHead = new RegExp(definitionHead + '$')
-const inline = String.raw`\[(?![^\[\]]{0,256}<img(?=[\s/>]|$))[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
+const linkText = String.raw`(?![^\[\]]{0,256}<img(?=[\s/>]|$))[^\[\]]{0,256}`
+const inline = String.raw`\[${linkText}\]\([ \t]*${destination}[ \t]*\)`
+// Ordinary captions need explicit brackets. A lone [word] is not a gallery entry.
+const captionReference = String.raw`(?<!!)\[(${linkText})\]\[([^\[\]]{0,256})\]`
 // An explicit destination or label takes precedence over a shortcut with the same alt text.
 const imageReference = String.raw`!\[([^\[\]]{0,256})\](?:\[([^\[\]]{0,256})\]|(?![\[(]))`
 // A formatter may put the image destination on its own line. Only
 // continue after an explicit opener, with no intervening blank line.
 const wrappedImage = String.raw`(!\[[^\[\]]{0,256}\]\([ \t]*$)`
 const wrappedPath = new RegExp(String.raw`^(?:\r\n?|\n)[ \t]*${imagePath}[ \t]*(?:(?:\r\n?|\n)[ \t]*)?\)`)
-const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference}|(<img)(?=[\s/>]|$)|${wrappedImage})`, 'gi')
+const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference}|(<img)(?=[\s/>]|$)|${wrappedImage}|${captionReference})`, 'gi')
 
 function referenceLabel(label: string) {
   return label.trim().replace(/[ \t]+/g, ' ').toLowerCase()
@@ -280,7 +283,7 @@ function galleryImages(source: string) {
 function* localImageLinks(source: string) {
   const { images, ignored } = galleryImages(source)
   const references = new Map<string, string>()
-  if (source.includes('![') && source.includes(']:')) {
+  if ((source.includes('![') || source.includes('][')) && source.includes(']:')) {
     // A wrapped definition can start a block or follow another definition.
     // Join only adjacent prose lines, never across blank lines or examples.
     let pending = ''
@@ -314,14 +317,14 @@ function* localImageLinks(source: string) {
     }
     if (whole && definition.test(text)) continue
     for (const match of text.matchAll(link)) {
-      const [token, angle, bare, alt, label, tag, wrapped] = match
+      const [token, angle, bare, alt, label, tag, wrapped, caption, key] = match
       const at = offset + start + match.index
       if (!tag && ignored[at]) continue
       const image = tag ? images.get(at + token.length - tag.length) : undefined
       const end = at + token.length
       const continuation = wrapped ? wrappedPath.exec(source.slice(end, end + 1024)) : null
       const target = tag ? image?.src : wrapped ? continuation?.[1] ?? continuation?.[2]
-        : angle ?? bare ?? references.get(referenceLabel(label || alt))
+        : angle ?? bare ?? references.get(referenceLabel(key || caption || label || alt || ''))
       if (!target || target.length > 768) continue
       try {
         const tagEnd = continuation ? end + continuation[0].length : image?.end
