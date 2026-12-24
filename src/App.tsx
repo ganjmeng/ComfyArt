@@ -15,8 +15,8 @@ import { kitsAtom } from './agent'
 import { defaultKitId, libraryAtom, loadLibrary } from './library'
 import { loadMemory } from './memory'
 import { loadModels } from './models'
-import { loadProject, NEW_PARAM } from './projects'
-import { saveStateAtom, startAutosave } from './autosave'
+import { NEW_PARAM } from './projects'
+import { loadEditorProject, saveStateAtom, startAutosave } from './autosave'
 import { hasComposerHandoff, restoreHandoff, takeHandoff } from './home/handoff'
 import { startProjectReferenceDraft } from './projectReferenceDraft'
 import { markDark, themeAtom } from './theme'
@@ -183,7 +183,7 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
     let stopAutosave = () => { }
     let stopReferenceDraft = () => { }
     const stopBot = startBot(id, () => staleRef.current)
-    Promise.all([loadProject(id), loadLibrary()])
+    Promise.all([loadEditorProject(id, () => alive, setError), loadLibrary()])
       .then(([snap]) => {
         if (!alive) return
         if (snap) {

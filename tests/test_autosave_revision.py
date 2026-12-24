@@ -31,6 +31,7 @@ def test_autosave_revision(case):
                 export const duplicateProject = () => { throw new Error("unexpected copy") }
                 export const openProject = () => { throw new Error("unexpected navigation") }
                 export const coversOf = () => []
+                export const loadProject = id => globalThis.readSavedProject(id)
                 export const saveProject = (...args) => globalThis.write(...args)
                 export const call = (_, { body }) => { globalThis.version = JSON.parse(body) }
             """)

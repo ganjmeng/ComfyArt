@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createTLStore, defaultShapeUtils, FrameShapeUtil } from 'tldraw'
-import { saveStateAtom, startAutosave } from './autosave'
+import { loadEditorProject, saveStateAtom, startAutosave } from './autosave'
 
 const events = Object.assign(new EventTarget(), { setTimeout, devicePixelRatio: 1 })
 const first = Promise.withResolvers<void>()
@@ -59,4 +59,25 @@ slow.resolve()
 await Promise.all([oldWrite, latest])
 assert.deepEqual(writes, ['cover', 'Final cover'])
 reopened.stop()
+
+// A read racing an old mount's final PUT must see the committed snapshot.
+const pending = Promise.withResolvers<void>()
+let saved = snapshots[0]
+const reads: string[] = []
+globalThis.readSavedProject = async id => { reads.push(id); return saved }
+globalThis.write = async (_, snapshot) => { await pending.promise; saved = snapshot }
+const closing = startAutosave(editor, 'spring', () => true, () => {})
+const closingWrite = closing.save()
+closing.stop()
+const loading = loadEditorProject('spring', () => true, assert.fail)
+let active = true
+const abandoned = loadEditorProject('spring', () => active, assert.fail)
+active = false
+await loadEditorProject('autumn', () => true, assert.fail)
+assert.deepEqual(reads, ['autumn'])
+pending.resolve()
+await closingWrite
+assert.equal((await loading)?.document.store['shape:cover'].props.name, 'Final cover')
+assert.equal(await abandoned, null)
+assert.deepEqual(reads, ['autumn', 'spring'])
 process.exit(0)

@@ -3,7 +3,7 @@ import { atom, getSnapshot, react, type Editor } from 'tldraw'
 import { maybeSaveVersion } from './history'
 import { errorText } from './jobs'
 import { t } from './i18n'
-import { coversOf, duplicateProject, openProject, saveProject } from './projects'
+import { coversOf, duplicateProject, loadProject, openProject, saveProject } from './projects'
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'error'
 
@@ -13,7 +13,19 @@ export const saveStateAtom = atom<{ state: SaveState; error?: string; time?: num
 
 // An unmounted editor may still have a PUT in flight. Serialize writes for
 // the same project across mounts, without delaying unrelated projects.
-const writes = new Map<string, Promise<void>>()
+const writes = new Map<string, Promise<void | string>>()
+
+// Waiting only at save time is too late: a remounted editor could already
+// have read an older document and overwrite the last edit on its next save.
+export async function loadEditorProject(id: string, active: () => boolean, onError: (message: string) => void) {
+  let failure: string | void = undefined
+  while (writes.has(id)) {
+    failure = await writes.get(id)
+    if (!active()) return null
+  }
+  if (failure) onError(failure)
+  return loadProject(id)
+}
 
 let current: {
   id: string; editor: Editor; save: () => Promise<void>; canSave: () => boolean; copying?: boolean
@@ -72,7 +84,9 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
         maybeSaveVersion(id, () => snapshot, count)
       })
       .catch((e) => {
-        if (current?.save === save) saveStateAtom.set({ state: 'error', error: errorText(e) })
+        const error = errorText(e)
+        if (current?.save === save) saveStateAtom.set({ state: 'error', error })
+        return error
       })
       .finally(() => { writes.delete(id) })
     writes.set(id, running)
