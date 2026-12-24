@@ -641,6 +641,21 @@ def _matches_bundle_preview(args, data, active_skill):
             and (data["width"], data["height"]) == _preview_size(info["source_width"], info["source_height"], limit))
 
 
+def _preview_pixels(group, call):
+    from .local_llm import _tool_image_parts, _TOOL_IMAGES_PREFIX
+
+    if (len(group) != 3 or not call.get("id") or group[1].get("role") != "tool"
+            or group[1].get("tool_call_id") != call["id"]):
+        return False
+    parts = _tool_image_parts(group[2])
+    if (not parts or len(parts) != 2 or parts[0].get("text") != _TOOL_IMAGES_PREFIX + "view_canvas:"
+            or not isinstance(parts[1], dict) or parts[1].get("type") != "image_url"):
+        return False
+    image = parts[1].get("image_url")
+    url = image.get("url") if isinstance(image, dict) else None
+    return isinstance(url, str) and re.match(r"data:image/[^;,]+;base64,.+", url) is not None
+
+
 def _latest_bundle_preview(groups, folded, active_skill):
     """Keep the last standalone reference or board with its original returned pixels."""
     if not active_skill:
@@ -659,23 +674,56 @@ def _latest_bundle_preview(groups, folded, active_skill):
             # preview, even a failed one, rules out replaying an earlier choice.
             if "skill_images" not in args and ("crop" in args or "tile_crops" in args):
                 continue
-            if (index >= folded or len(calls) != 1 or len(group) != 3 or not call.get("id")
-                    or group[1].get("role") != "tool" or group[1].get("tool_call_id") != call["id"]):
+            if index >= folded or len(calls) != 1 or not _preview_pixels(group, call):
                 return
-            from .local_llm import _tool_image_parts, _TOOL_IMAGES_PREFIX
-
-            if not _matches_bundle_preview(args, _parse_json(group[1].get("content")) or {}, active_skill):
-                return
-            parts = _tool_image_parts(group[2])
-            if (not parts or len(parts) != 2 or parts[0].get("text") != _TOOL_IMAGES_PREFIX + "view_canvas:"
-                    or not isinstance(parts[1], dict) or parts[1].get("type") != "image_url"):
-                return
-            image = parts[1].get("image_url")
-            url = image.get("url") if isinstance(image, dict) else None
-            if isinstance(url, str) and re.match(r"data:image/[^;,]+;base64,.+", url):
+            data = _parse_json(group[1].get("content")) or {}
+            if _matches_bundle_preview(args, data, active_skill):
                 return index
             return
 
+def _fit_bundle_preview(messages, groups, folded, active_skill, keep):
+    """Recover a whole reference only from slots freed by folding its detail checks."""
+    if not keep or not active_skill or not folded:
+        return
+    _, original = _groups(messages)
+    index = _latest_bundle_preview(original, folded, active_skill)
+    if index is None:
+        return
+    whole = original[index]
+    if whole[-1] != groups[index][-1]:
+        # Initial screenshot pruning ran before we knew which crops would
+        # be summarized. Count every other later image against the same cap.
+        source = _parse_json(whole[1]["content"])
+        tiles = source.get("tiles", [source])
+        remaining = [whole[-1]]
+        for i in range(index + 1, len(original)):
+            group = original[i]
+            if i < folded and _folded_detail(group, tiles, active_skill):
+                continue
+            remaining.extend(group)
+        if prune_images(remaining, keep)[0] != whole[-1]:
+            return
+    return index, whole
+
+
+def _folded_detail(group, tiles, active_skill):
+    from ..api.mcp_tools.canvas import _crop_geometry
+
+    calls = group[0].get("tool_calls") or []
+    if len(calls) != 1 or not _preview_pixels(group, calls[0]):
+        return False
+    call = calls[0]
+    args = _bundle_preview(call.get("function") or {}) or {}
+    ref = args.get("skill_image")
+    if not isinstance(ref, dict) or ref.get("id") != active_skill or "crop" not in args:
+        return False
+    source = next((tile for tile in tiles if tile.get("skill_image") == ref), None)
+    if not source:
+        return False
+    data = _parse_json(group[1].get("content")) or {}
+    return ("error" not in data and "omitted" not in data and data.get("skill_image") == ref
+            and all(data.get(k) == source[k] for k in ("source_width", "source_height") if k in source)
+            and _crop_geometry(args, data) is not None)
 
 def _text_lookup(fn):
     if fn.get("name") == "get_canvas":
@@ -1732,10 +1780,12 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                 old[index] = pair
                 retained.add(index)
         # Spend only spare room after the full summary, brief and data checks.
-        preview = _latest_bundle_preview(groups, len(groups) - keep, active_skill)
-        if preview is not None:
+        candidate = _fit_bundle_preview(messages, groups, len(groups) - keep, active_skill, policy["keep_screenshots"])
+        if candidate:
+            preview, whole = candidate
             available = room - header - _SUMMARY_CAP - sum(messages_tokens(old[i], img) for i in retained)
-            if messages_tokens(old[preview], img) <= min(available, limit // 4):
+            if messages_tokens(whole, img) <= min(available, limit // 4):
+                old[preview] = whole
                 retained.add(preview)
         # Lower priority than decisions, source reads and the latest visual evidence.
         baseline = _download_baseline(old)

@@ -1034,8 +1034,8 @@ def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
     policy = {"verbatim_steps": 1, "compress_percent": 60}
     tail = step("work", "get_canvas", {}, {"note": "layers " * 18000}) + step("next", "focus", {}, {})
 
-    def fit(extra=(), **options):
-        result, changed = compress([*sheet, *extra, *tail], window=16000, active_skill="moon",
+    def fit(extra=(), last=(), **options):
+        result, changed = compress([*sheet, *extra, *tail, *last], window=16000, active_skill="moon",
                                    policy=resolve_policy(user={**policy, **options}, env={}))
         assert changed
         assert all("marks/sign.png" not in str(m) for m in result if m["role"] == "user")
@@ -1054,6 +1054,28 @@ def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
     assert result[result.index(final[0]):][:3] == final and sheet[2] not in result
     for output in (fit(final[:2]), fit([final[0], sheet[1], final[2]]), fit(final, keep_screenshots=0)):
         assert final[2] not in output and sheet[2] not in output and "marks/final.png" not in str(output)
+
+    # A folded detail should not consume a screenshot slot after compaction.
+    area = {"x": 0, "y": 0, "width": 48, "height": 32}
+
+    def detail(source, width=640):
+        pair = step("crop", "view_canvas", {"skill_image": source, "crop": area}, {
+            "skill_image": source, "crop": area, "width": 48, "height": 32,
+            "source_width": width, "source_height": 360,
+        })
+        return [*pair, {**sheet[2], "content": [sheet[2]["content"][0],
+                       {"type": "image_url", "image_url": {"url": "data:image/png;base64,Y3JvcA=="}}]}]
+
+    crop = detail(ref)
+    for candidate, extra in ((sheet, detail(refs[0])), (final, final + crop)):
+        result = fit(extra, keep_screenshots=1)
+        assert result[result.index(candidate[0]):][:3] == candidate and crop[2] not in result
+    recent = fit(final, last=crop, keep_screenshots=1)
+    assert crop[2] in recent and final[2] not in recent
+    for extra in (final + detail(ref, width=720), final + detail(refs[0]), final + crop + final[:2],
+                  final + crop + step("saved", "skill", {"action": "save"}, {})):
+        result = fit(extra, keep_screenshots=1)
+        assert final[2] not in result and sheet[2] not in result
 
     wrong = step("wrong", "view_canvas", args, {"tiles": [{"skill_image": r} for r in reversed(refs)]})
     orphan = [wrong[0], {**wrong[1], "tool_call_id": "orphan"}, sheet[2]]
