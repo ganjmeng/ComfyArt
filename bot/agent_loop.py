@@ -2054,16 +2054,15 @@ def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str], *, text: str = "")
 
 
 def _export_review_batch(obs, blocks):
-    """Select receipts for the next review only. Delivery still checks the full history."""
+    """Verify successes separately, but keep the original result order for review."""
     ready = [o for o in obs if not o.failed]
     if not ready:
         return None
+    uses = [b for b in blocks if b.get("type") == "tool_use"]
+    replies = [b for b in blocks if b.get("type") == "tool_result"]
     partial = len(ready) != len(obs)
     if partial:
         # Never isolate an earlier success from a failed retry on the same board.
-        # Results can arrive out of order. Each observation follows its result block.
-        uses = [b for b in blocks if b.get("type") == "tool_use"]
-        replies = [b for b in blocks if b.get("type") == "tool_result"]
         if any(b.get("name") != "export_artboard" or not isinstance(b.get("input"), dict) for b in uses):
             return None
         boards = [b["input"].get("id") for b in uses]
@@ -2077,12 +2076,25 @@ def _export_review_batch(obs, blocks):
         blocks = [b for b in blocks if b.get("type") in ("tool_use", "tool_result") and b.get("id") in keep]
     exports = sc_mod._artboard_exports(blocks)
     if exports and len(exports) == len(ready) and all(s.content_revision for s in exports.values()):
-        return ready, set(exports), partial
+        # Match the original results to their calls, including failed slots. Never
+        # forward board IDs, layer IDs or copy into the one-shot instruction.
+        inputs = {b["id"]: b["input"] for b in uses
+                  if isinstance(b.get("id"), str) and isinstance(b.get("input"), dict)}
+        limits = []
+        for result in replies:
+            uid = result.get("id")
+            args = inputs.get(uid, {}) if isinstance(uid, str) else {}
+            rows = args.get("required_rows")
+            ids = rows.get("ids") if isinstance(rows, dict) else None
+            text = args.get("required_text")
+            limits.append((len(text) if isinstance(text, list) else 0, len(ids) if isinstance(ids, list) else 0))
+        return obs, set(exports), partial, limits
     return None
 
 
-def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, partial=False, series=False) -> str:
-    """A valid receipt can still contain layout warnings. Keep tool data out of system text."""
+def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, partial=False, series=False,
+                     limits=None) -> str:
+    """Surface layout warnings without copying untrusted text into system instructions."""
     warning = ""
     if partial:
         warning = ("本批有导出失败，不能据此确认整批交付。复核已有回执，单独核对失败项，"
@@ -2096,17 +2108,17 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                    "Different boards exported identical PNG content. Check each page against the brief "
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
-    hidden = layout = covered = image_overlap = panel_overlap = low_contrast = False
-    wrap_risk = label_overlap = False
+    hidden = layout = False
+    issues = set()
+    examples = []
     outside_image = covered_image = covered_detail = detail_overlap = False
     uniform = False
     grid = None
     extents = []
 
-    def flagged(indices):
-        return isinstance(indices, list) and any(type(i) is int and i >= 0 for i in indices)
-
     for position, observation in enumerate(obs, 1):
+        if getattr(observation, "failed", False):
+            continue
         receipt = _parse_json(observation.result) or {}
         digest = receipt.get("sha256")
         if isinstance(digest, str):
@@ -2114,21 +2126,28 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
 
             uniform = uniform or uniform_artboard_png(digest)
             # Observations follow tool results, which can differ from call order.
-            if not getattr(observation, "failed", False) and (extent := artboard_small_extent(digest)):
+            if extent := artboard_small_extent(digest):
                 extents.append(f"#{position} ({extent[0]}×{extent[1]} px)")
             if series and not grid:
                 grid = artboard_grid_hint(digest)
-        for prefix in ("required_text", "row_text"):
-            covers = receipt.get(f"{prefix}_covered")
-            covered |= isinstance(covers, list) and bool(covers)
-            wrap_risk |= flagged(receipt.get(f"{prefix}_wrap_risk"))
-            label_overlap |= flagged(receipt.get(f"{prefix}_label_overlaps"))
-            panel_overlap |= flagged(receipt.get(f"{prefix}_panel_overlaps"))
-            low_contrast |= flagged(receipt.get(f"{prefix}_low_contrast"))
-            images = receipt.get(f"{prefix}_image_overlaps")
-            image_overlap |= isinstance(images, list) and bool(images)
-            indices = receipt.get(f"{prefix}_hidden")
-            hidden |= isinstance(indices, list) and bool(indices)
+        # Bound examples and interpolate only fixed names and checked integers.
+        copies, cells = limits[position - 1] if limits and position <= len(limits) else (0, 0)
+        for prefix, field, limit, count in (("required_text", "required_text", 12, copies),
+                                            ("row_text", "required_rows.ids", 36, cells)):
+            for issue in ("hidden", "covered", "wrap_risk", "low_contrast",
+                          "label_overlaps", "panel_overlaps", "image_overlaps"):
+                indices = receipt.get(f"{prefix}_{issue}")
+                if not isinstance(indices, list):
+                    continue
+                for i in indices:
+                    if type(i) is not int or not 0 <= i < limit or (limits is not None and i >= count):
+                        continue
+                    issues.add(issue)
+                    if len(examples) >= 4 or not count:
+                        break
+                    sample = f"#{position} {field}[{i}] {issue}"
+                    if sample not in examples:
+                        examples.append(sample)
         hidden |= receipt.get("required_skill_image_hidden") is True or receipt.get("required_upload_hidden") is True
         outside_image |= receipt.get("required_image_outside") is True
         covered_image |= receipt.get("required_image_covered") is True
@@ -2160,34 +2179,39 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     "A verified PNG is a single color. Keep intentional swatches. If text or a subject is expected, "
                     "check visibility with view_canvas if allowed. Disclose uncertainty. Preserve approved "
                     "versions and do not start paid work.\n")
-    if hidden:
+    if examples:
+        warning += ("按本批工具结果顺序编号，含失败项。方括号为原请求中从零开始的下标。"
+                    if lang == "zh" else
+                    "Tool results in batch order, including failures. Brackets index the matching input from zero. ")
+        warning += ", ".join(examples) + "\n"
+    if hidden or "hidden" in issues:
         warning += ("导出回执提示必需的文字或图片图层隐藏或完全透明。检查对应图层和父组。"
                     if lang == "zh" else
                     "A required text or image layer is hidden or fully transparent. Check the layer and its parents. ")
     if layout:
         warning += ("导出回执提示文字框越界或重叠。" if lang == "zh" else
                     "Export receipts flag text boxes outside the frame or overlapping. ")
-    if covered:
+    if "covered" in issues:
         warning += ("必需文字框被上方不透明图形覆盖。核对图层顺序、位置和成品可读性。" if lang == "zh" else
                     "An opaque shape covers a required text box. Check layer order, placement and legibility. ")
-    if image_overlap:
+    if "image_overlaps" in issues:
         warning += ("上方图片框与必需文字框相交，图片可能有透明区域。核对成品文字是否可读。" if lang == "zh" else
                     "An image above required text intersects its box. It may have transparent areas. Check legibility. ")
-    if wrap_risk:
+    if "wrap_risk" in issues:
         warning += ("固定文字框可能换行后放不下。按回执下标核对末尾的字词、数字和单位，保留有意换行。"
                     if lang == "zh" else
                     "A fixed text box may wrap without room for another line. Check the last word, digit and unit "
                     "at the flagged indices. Preserve intentional line breaks. ")
-    if label_overlap:
+    if "label_overlaps" in issues:
         warning += ("文字框相交，可能只碰到留白。核对相邻文字是否真的互相遮挡。"
                     if lang == "zh" else
                     "Text boxes intersect, possibly only in whitespace. Check whether adjacent labels obscure each other. ")
-    if panel_overlap:
+    if "panel_overlaps" in issues:
         warning += ("上方不透明图形与必需文字框部分相交，可能只碰到留白。按交付尺寸核对交界处的字符、数字和符号。"
                     if lang == "zh" else
                     "An opaque shape overlaps part of a required text box, possibly just whitespace. "
                     "Check letters, digits and symbols at the boundary at delivery size. ")
-    if low_contrast:
+    if "low_contrast" in issues:
         warning += ("必需文字与底色的估算对比度低于 3:1。按交付尺寸核对文字能否看清。" if lang == "zh" else
                     "Estimated contrast below 3:1 for required text. Check readability at delivery size. ")
     if outside_image:
@@ -2204,7 +2228,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     if lang == "zh" else
                     "An upper layer intersects the protected region, possibly only transparency or whitespace. "
                     "If permitted, inspect the artboard using detail_crop from this export. ")
-    if (extents or hidden or layout or wrap_risk or label_overlap or covered or image_overlap or panel_overlap or low_contrast
+    if (extents or hidden or layout or issues
             or outside_image or covered_image or covered_detail or detail_overlap):
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"
@@ -2966,11 +2990,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             has_system = request_messages and request_messages[0].get("role") == "system"
             hint = ""
             if export_batch and has_system:
-                observations, recent, partial = export_batch
+                observations, recent, partial, review_limits = export_batch
                 delivery = _check_delivery(ctx.goal, ctx.blocks)
                 duplicate = _duplicate_png(delivery, recent, text=ctx.goal)
                 series = bool(delivery.from_native_export and delivery.goal and delivery.goal.count > 1)
-                hint = _export_followup(observations, ctx.lang, duplicate=duplicate, partial=partial, series=series)
+                hint = _export_followup(observations, ctx.lang, duplicate=duplicate, partial=partial, series=series,
+                                        limits=review_limits)
                 missing = _missing_export_sizes(ctx.goal, delivery, receipts=True)
                 if missing and len(missing) <= 240:
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"

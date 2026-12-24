@@ -796,16 +796,38 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     assert not any(event.t == "delta" or hint in event.text for event in events)
 
 
+def test_export_review_points_to_original_results_and_input_positions():
+    from types import SimpleNamespace
+
+    def receipt(failed=False, **fields):
+        return SimpleNamespace(failed=failed, result=json.dumps(fields))
+
+    batch = [receipt(True, required_text_hidden=[1]), receipt(),
+             receipt(required_text_low_contrast=[False, -1, "unsafe", 4, 3, 3],
+                     row_text_wrap_risk=[36, 35], row_text_unsafe=[2])]
+    limits = [(0, 0), (0, 0), (4, 36), (12, 6)]
+    for lang in ("zh", "en"):
+        hint = agent_loop._export_followup(batch, lang, partial=True, limits=limits)
+        assert hint.count("#3 required_text[3] low_contrast") == 1
+        assert "#3 required_rows.ids[35] wrap_risk" in hint
+        assert hint.count("#") == 2 and "unsafe" not in hint
+    batch.append(receipt(required_text_covered=list(range(12)), row_text_hidden=[5]))
+    hint = agent_loop._export_followup(batch, "en", partial=True, limits=limits)
+    assert hint.count("#") == 4 and "hidden" in hint and "view_canvas" in hint
+
+
 def test_partial_export_reviews_only_distinct_successful_boards():
-    good = export_blocks({**CURRENT_RECEIPT, "required_text_low_contrast": [0]})
+    good = export_blocks({**CURRENT_RECEIPT, "required_text_low_contrast": [0], "layers_checked": True},
+                         request={**REQUEST, "required_text": ["unsafe"]})
     other = {**REQUEST, "id": "shape:other"}
     failed = export_blocks({**CURRENT_RECEIPT, **other, "required_image_covered": True},
                            request=other, call="failed", result_status="error")
     blocks = [good[0], failed[0], failed[1], good[1]]
     obs = [agent_loop.StepObservation(TOOL, "", b["text"], agent_loop._result_failed(b)) for b in blocks[2:]]
-    ready, frames, partial = agent_loop._export_review_batch(obs, blocks)
-    assert partial and frames == {FRAME} and ready == [obs[1]]
-    hint = agent_loop._export_followup(ready, "en", partial=partial)
+    batch, frames, partial, limits = agent_loop._export_review_batch(obs, blocks)
+    assert partial and frames == {FRAME} and batch == obs
+    hint = agent_loop._export_followup(batch, "en", partial=partial, limits=limits)
+    assert "#2 required_text[0] low_contrast" in hint and "unsafe" not in hint
     assert "failed" in hint and "3:1" in hint and "view_canvas" in hint
     assert "covers a required image" not in hint and "If all are satisfied" not in hint
     failed[0]["input"] = REQUEST
