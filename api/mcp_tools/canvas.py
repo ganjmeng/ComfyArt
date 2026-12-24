@@ -9,6 +9,7 @@ import math
 import re
 import unicodedata
 import zlib
+from datetime import date
 from functools import lru_cache
 from html.parser import HTMLParser
 from itertools import islice, zip_longest
@@ -1108,8 +1109,56 @@ def _currency_review(data: list[list[str]]) -> dict:
     return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
 
 
+_MONTHS = {
+    name: number for number, names in enumerate((
+        "jan january janvier janv", "feb february février févr", "mar march mars", "apr april avril avr",
+        "may mai", "jun june juin", "jul july juillet juil", "aug august août", "sep sept september septembre",
+        "oct october octobre", "nov november novembre", "dec december décembre déc",
+    ), 1) for name in names.split()
+}
+_MONTH_NAME = r"(?:" + "|".join(_MONTHS) + r")\.?"
+_DAY_SPAN = r"[0-9]{1,2}(?:\s*[-–—]\s*[0-9]{1,2})?"
+_CALENDAR_DATE = re.compile(
+    r"(?<![0-9])(?P<iso>[0-9]{4}-[0-9]{2}-[0-9]{2})(?![0-9])"
+    r"|(?<![0-9])(?P<zh>(?:[0-9]{4}\s*年\s*)?[0-9]{1,2}\s*月\s*[0-9]{1,2}\s*日)"
+    rf"|(?<![\w:])(?:{_DAY_SPAN}\s+{_MONTH_NAME}|{_MONTH_NAME}\s+{_DAY_SPAN})"
+    r"(?:,?\s+[0-9]{4})?(?!\w|:[0-9])"
+)
+
+
+def _calendar_days(text: str) -> list[tuple[int, int, int | None]]:
+    """Explicit dates only. Never infer day/month order from a numeric pair."""
+    days = []
+    for match in _CALENDAR_DATE.finditer(text.casefold()):
+        parts = re.findall(r"[0-9]+", match[0])
+        if match["iso"] or match["zh"]:
+            year = int(parts.pop(0)) if len(parts) == 3 else None
+            month = int(parts.pop(0))
+        else:
+            year = int(parts.pop()) if len(parts[-1]) == 4 else None
+            month = _MONTHS[re.search(r"[^\W\d_]+", match[0])[0]]
+        # A range such as Nov 19–20 and 19–20 nov. must yield both endpoints.
+        for day in map(int, parts):
+            try:
+                date(year if year is not None else 2000, month, day)
+            except ValueError:
+                return []
+            days.append((month, day, year))
+    return days
+
+
+def _different_days(cells: list[str]) -> bool:
+    # Compare like-sized sequences only. A missing or unsupported format
+    # cannot establish which of several dates should be paired.
+    groups = [days for cell in cells if (days := _calendar_days(cell))]
+    if len(groups) < 2 or len({len(days) for days in groups}) != 1:
+        return False
+    return any(len({d[:2] for d in column}) > 1 or len({d[2] for d in column if d[2]}) > 1
+               for column in zip(*groups))
+
+
 def _time_review(data: list[list[str]]) -> dict:
-    """Compare explicit clock readings in display order. A cue, not a timezone conversion."""
+    """Compare dates and explicit clock readings in display order. A cue, not a timezone conversion."""
     clock = re.compile(
         r"(?<![0-9])(?<![0-9]:)(?:(上午|下午)\s*)?([01]?[0-9]|2[0-3])"
         r"\s*[:h]\s*([0-5][0-9])(?![0-9]|:[0-9])(?:\s*([ap])\.?m\.?(?![a-z]))?", re.I
@@ -1127,7 +1176,6 @@ def _time_review(data: list[list[str]]) -> dict:
     roles = {label: role for role, names in labels.items() for label in names}
 
     def readings(text: str) -> list[tuple[int, str | None]]:
-        text = re.sub(r"https?://\S+", "", unicodedata.normalize("NFKC", text), flags=re.I)
         values = []
 
         def record(match):
@@ -1157,8 +1205,9 @@ def _time_review(data: list[list[str]]) -> dict:
 
     rows = []
     for index, row in enumerate(data, 1):
-        cells = [readings(cell) for cell in row[1:]]
-        if len({len(cell) for cell in cells}) > 1 or any(
+        texts = [re.sub(r"https?://\S+", "", unicodedata.normalize("NFKC", cell), flags=re.I) for cell in row[1:]]
+        cells = [readings(cell) for cell in texts]
+        if _different_days(texts) or len({len(cell) for cell in cells}) > 1 or any(
             len({value for value, _ in group}) > 1 or len({role for _, role in group if role}) > 1
             for group in zip(*cells)
         ):
@@ -3314,7 +3363,8 @@ SPECS: dict[str, dict] = {
              "or Chinese and ordered 2D/3D dimensions in mm or cm, "
              "no conversion). Optional time_review gives row_count and up to 8 one-based CSV data row "
              "numbers where clocks differ in value, count, order or explicit entry/start/end labels "
-             "(H:MM or H h MM, selected English, French and Chinese labels, no zone conversion). "
+             "(H:MM or H h MM, selected English, French and Chinese labels, no zone conversion), "
+             "or aligned dates disagree (ISO, Chinese, English/French month names; years if present on both sides). "
              "Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "

@@ -1256,6 +1256,21 @@ async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
     assert (await place(args))["quantity_review"] == {"row_count": 3, "rows": [2, 3, 4]}
 
 
+def test_time_review_compares_explicit_dates_without_guessing_numeric_order():
+    assert canvas._time_review([
+        ["same", "2028-02-29", "February 29, 2028", "29 févr. 2028", "２月２９日"],
+        ["day", "7月4日 19:30", "4 July 7:30 PM", "5 juillet 19 h 30"],
+        ["month", "2026-07-04", "August 4"],
+        ["year", "4 juillet", "July 4, 2026", "2027年7月4日"],
+        ["ambiguous", "2026-07-04", "04/07/2026", "07/04/2026"],
+        ["link", "https://example.org/2026-07-04", "2026-07-05"],
+        ["invalid", "31 février 2026", "2026-03-03"],
+        ["order", "19 NOV / 20 NOV", "11月20日 / 11月19日"],
+        ["clock", "May 19:30", "20 mai 19:30"],
+        ["range", "19–20 NOV", "Nov. 19 – 20", "11月19日到11月20日"],
+    ]) == {"row_count": 4, "rows": [2, 3, 4, 8]}
+
+
 def test_time_review_checks_the_event_even_when_clocks_match():
     assert canvas._time_review([
         ["mix", "入场截止 19:20，开场 19:30", "Start 7:20 PM, last entry 7:30 PM"],
