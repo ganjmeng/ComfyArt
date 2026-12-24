@@ -1187,6 +1187,20 @@ def test_price_review_follows_portions_and_models_across_reordered_copy():
     ]}
 
 
+def test_localized_rates_follow_amounts_across_reordered_copy():
+    assert canvas._currency_review([
+        ["same", "€12/mo | €80/yr", "80 € par an | 12 € par mois", "每月 €12 | €80/年"],
+        ["lost", "€20 per week", "20 €", "€20 每周"],
+        ["swap", "€12/mo | €80/yr", "12 €/an | 80 €/mois", "每月€12 | 每年€80"],
+        ["date", "€20. Monthly report", "20 €. Rapport mensuel", "€20。每月发送报告"],
+        ["amount", "€10/day", "20 €/semaine", "€10/天"],
+    ]) == {"row_count": 3, "rows": [
+        {"row": 2, "reason": "different_billing_periods"},
+        {"row": 3, "reason": "different_billing_periods"},
+        {"row": 5, "reason": "different_amounts"},
+    ]}
+
+
 def test_localized_price_groups_preserve_leading_digits():
     assert canvas._currency_review([
         ["pass", "€1,480.50", "1.840,50 €"],

@@ -90,6 +90,8 @@ AGENT_GUIDE = (
     "keep the placed id and check manually. Inspect currency_review rows against the source in every language. "
     "Match each price to its item and serving basis in the approved copy. For different_price_pairs, "
     "compare the same model or size across languages even when entries move. Do not reorder or convert prices. "
+    "For different_billing_periods, verify each price and its billing period together against the brief. "
+    "Keep the period legible beside the price on small screens. Never infer a missing period. "
     "Check grouping and decimal marks against the brief, and per-person versus total terms. Never infer currency from a symbol or locale. "
     "Check time_review rows against the approved schedule. Pair each time with its event and day, "
     "including midnight and time zones. Distinguish doors opening, last entry, start and end even if the "

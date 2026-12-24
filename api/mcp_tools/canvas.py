@@ -919,7 +919,24 @@ def _currency_review(data: list[list[str]]) -> dict:
         keys.extend(model.findall(text))
         return keys[0] if len(keys) == 1 else ""
 
-    def amounts(text: str, marker: str) -> tuple[list[str], dict[str, list[str]]]:
+    # A slash can separate two prices or introduce a billing period. Match
+    # the period on the original line, without changing the item boundaries.
+    rate = re.compile(
+        r"[ \t]*(?:(?:/|(?:per|par)\b)[ \t]*(?:(?P<day>day|jour|天|日)|(?P<week>week|wk|semaine|周)"
+        r"|(?P<month>month|mois|mo|月)|(?P<year>year|yr|an|année|年))\b|每(?P<zh>[天日周月年])\b)",
+        re.IGNORECASE,
+    )
+    prefix = re.compile(r"每([天日周月年])[ \t]*$")
+    periods = {"天": "day", "日": "day", "周": "week", "月": "month", "年": "year"}
+
+    def billing_period(text: str, start: int, end: int) -> str:
+        suffix = rate.match(text, end)
+        if suffix:
+            return periods[suffix["zh"]] if suffix["zh"] else suffix.lastgroup or ""
+        before = prefix.search(text, max(0, start - 16), start)
+        return periods[before[1]] if before else ""
+
+    def amounts(text: str, marker: str) -> tuple[list[str], dict[str, list[str]], list[tuple[str, str]]]:
         unit = re.escape(marker)
         if marker.isalpha():
             unit = rf"(?<![A-Za-z]){unit}(?![A-Za-z])"
@@ -931,28 +948,36 @@ def _currency_review(data: list[list[str]]) -> dict:
         price = re.compile(
             rf"{unit}\s*{number}(?![0-9]|[.,][0-9])|(?<![A-Za-z0-9.,])(?<![A-Za-z]-){number}\s*{unit}(?![+−-]?[0-9])"
         )
-        values, by_label = [], {}
-        for part in re.split(r"[/|;·•\n]", unicodedata.normalize("NFKC", text)):
+        values, by_label, rates = [], {}, []
+        text = unicodedata.normalize("NFKC", text)
+        for segment in re.finditer(r"[^/|;·•\n]+", text):
+            part = segment[0]
             matches = list(price.finditer(part))
             found = [normalized(m[1] or m[2]) for m in matches]
             values.extend(found)
+            for m, value in zip(matches, found):
+                period = billing_period(text, segment.start() + m.start(), segment.start() + m.end())
+                if period:
+                    rates.append((value, period))
             if len(matches) == 1:
                 m = matches[0]
                 key = label(part[:m.start()] + " " + part[m.end():])
                 if key:
                     by_label.setdefault(key, []).append(found[0])
-        return sorted(values), {k: sorted(v) for k, v in by_label.items()}
+        return sorted(values), {k: sorted(v) for k, v in by_label.items()}, sorted(rates)
 
     def compare(cells: list[str], units: set[str]) -> str:
         reason = ""
         for marker in units:
-            source, labels = amounts(cells[0], marker)
+            source, labels, rates = amounts(cells[0], marker)
             for cell in cells[1:]:
-                target, other = amounts(cell, marker)
+                target, other, translated_rates = amounts(cell, marker)
                 if source != target:
                     return "different_amounts"
                 if len(source) > 1 and labels.keys() == other.keys() and labels != other:
                     reason = "different_price_pairs"
+                elif rates != translated_rates and not reason:
+                    reason = "different_billing_periods"
         return reason
 
     rows = []
@@ -3118,6 +3143,7 @@ SPECS: dict[str, dict] = {
              "up to 8 one-based CSV data rows to inspect for shared $/¥ signs, differing markers "
              "(symbols and selected codes) or differing amounts by marker, including grouped prices. "
              "different_price_pairs flags changed prices for matching sizes or model codes in separate entries. "
+             "different_billing_periods flags an unmatched day/week/month/year rate next to a price. "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "including leading limits such as ≤ or ≥ and ordered 2D/3D dimensions in mm or cm, "
