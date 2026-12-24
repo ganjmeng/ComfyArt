@@ -3901,7 +3901,12 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
                 invisible = _fully_transparent(image)
                 if not invisible:
                     pixels, uniform = _pixel_summary(image, data[24])
-                    grid = _panel_grid(image) if pixels is not None and not uniform else None
+                    # An ICC profile rules out exact pixel comparisons, not structural hints.
+                    # Skip orientation metadata because it can swap the grid axes.
+                    grid = None
+                    if (not uniform and data[24] <= 8 and "exif" not in image.info
+                            and image.width * image.height <= 4096 ** 2):
+                        grid = _panel_grid(image)
         except (OSError, SyntaxError, ValueError, zlib.error, Image.DecompressionBombError) as e:
             raise ValueError("exported artboard PNG pixels could not be decoded") from e
         if invisible:

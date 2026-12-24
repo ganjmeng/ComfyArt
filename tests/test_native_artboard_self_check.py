@@ -900,8 +900,9 @@ def test_series_grid_hint_requires_verified_crossing_rules(saved_export_png):
     image.paste("black", (0, 570, size[0], 582))
     # Artwork touches one side of the rule for part of its length.
     image.paste("black", (0, 300, 500, 570))
-    image.save(path)
+    image.save(path, icc_profile=b'test profile')
     _, grid = canvas.verified_artboard_png(receipt["url"], size)
+    assert canvas.artboard_pixel_keys()[grid] is None
     assert "3×2 grid" in hint(grid) and "If all are satisfied" not in hint(grid)
     assert "grid" not in hint(grid, series=False)
     assert "grid" not in hint("f" * 64)
