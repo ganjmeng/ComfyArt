@@ -1315,11 +1315,17 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
 
     design_version = ""
     primary, extra, sources, guides = [], [], [], []
+    briefs, openings, linked = [], {}, set()
     files = {}
     roots = {}
 
     def fit():
-        return _fit_design_reads(primary + extra + sources + guides, files, roots, groups,
+        # A later example or theme override can displace the brief and the
+        # defaults it points to. Promote only whole, eligible exchanges.
+        reads = primary + extra
+        if linked:
+            reads.sort(key=lambda i: linked.isdisjoint(openings[i]))
+        return _fit_design_reads(briefs + reads + sources + guides, files, roots, groups,
                                  folded, available, image_tokens)
 
     seen_pages = set()
@@ -1332,6 +1338,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         pages = []
         records = []
         targets = []
+        entry = None
         for slot in reversed(range(len(calls))):
             call = calls[slot]
             fn = call.get("function") or {}
@@ -1419,6 +1426,9 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 records.append((path, offset, data))
             elif not offset:
                 targets.extend(_guide_targets(data))
+            review = data.get("design_review")
+            if not path and not offset and isinstance(review, dict) and review.get("path") in _DESIGN_DOCUMENTS:
+                entry = review
             pages.append((uid, path, offset))
 
         # Charge the whole assistant/tool exchange once. A mixed or stale
@@ -1430,8 +1440,15 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         for path, offset, data in records:
             files.setdefault(path, []).append((index, offset, data))
         docs = {path for _, path, offset in pages if path or offset == 0}
+        if entry:
+            for key in ("path", "tokens", "checklist", "handoff"):
+                if entry.get(key) in _DESIGN_DOCUMENTS:
+                    linked.add(entry[key])
         if index < folded:
-            if len(records) < len(pages):
+            if entry:
+                bucket = briefs
+            elif len(records) < len(pages):
+                openings[index] = {path for _, path, offset in pages if not offset}
                 bucket = primary if docs - seen_docs else extra
             else:
                 bucket = guides if any(p.lower().endswith(".md") for p in docs) else sources

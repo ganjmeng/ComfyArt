@@ -92,6 +92,32 @@ def test_design_and_linked_style_read_in_parallel_are_indivisible():
     assert not _design_reads([batch], 1, "set", cost * 2, 1024)
 
 
+def test_design_entry_and_default_palette_survive_later_style_pages():
+    args = {"action": "read", "id": "field-sheet"}
+    entry = step("brief", "skill", args, {
+        "id": args["id"], "instructions": "Keep navigation legible.",
+        "design_review": {"path": "DESIGN.md", "tokens": "tokens.css", "text": "One accent."},
+    })
+
+    def css(uid, offset, content):
+        return step(uid, "skill", {**args, "path": "tokens.css", "offset": offset}, {
+            "id": args["id"], "path": "tokens.css", "offset": offset,
+            "content": content, "file_revision": "edition-2", "has_more": not offset,
+        })
+
+    defaults = css("default", 0, ":root { --ink: #202440; }")
+    tail = css("alternate", len(json.loads(defaults[1]["content"])["content"]), ".alt { --ink: red; }")
+    groups = [entry, defaults, tail]
+    for count in (1, 2, 3):
+        room = sum(messages_tokens(g) for g in groups[:count])
+        assert _design_reads(groups, 3, args["id"], room, 1024) == set(range(count))
+    # A lookup of a changed stylesheet still retires both old pages.
+    lookup = step("find", "skill", {**args, "path": "tokens.css", "find_text": "--ink"}, {
+        "id": args["id"], "path": "tokens.css", "file_revision": "edition-3", "match_offsets": [8],
+    })
+    assert _design_reads(groups + [lookup], 4, args["id"], room, 1024) == {0}
+
+
 def test_design_survives_compression_as_tool_data_only():
     rule = "Leave the binding edge unprinted."
     read = step("read", "skill", {"id": "atlas", "action": "read"}, {
