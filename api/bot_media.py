@@ -215,13 +215,17 @@ def _short_frames(container, stream, mode):
         yield frame
 
 
-def _reversal(left, center, right):
+def _reversal_grid(left, center, right):
     """Per channel, discount change that persists between the outer frames."""
     enter = ImageChops.difference(left, center)
     leave = ImageChops.difference(center, right)
     drift = ImageChops.difference(left, right)
     pulse = ImageChops.subtract(ImageChops.darker(enter, leave), drift)
-    grid = pulse.resize((8, 8), Image.Resampling.BOX)
+    return pulse.resize((8, 8), Image.Resampling.BOX)
+
+
+def _reversal(left, center, right):
+    grid = _reversal_grid(left, center, right)
     return max((max(grid.getpixel((x, y))), x, y) for y in range(8) for x in range(8))
 
 
@@ -235,6 +239,9 @@ def _transient_preview(image, scan_box):
     return image.resize((128, 128), Image.Resampling.BOX)
 
 
+_NONZERO = bytes([0] + [255] * 255)
+
+
 class _PreviewRuns:
     """Track holds and reversals with at most one extra 128x128 scan preview."""
 
@@ -243,6 +250,8 @@ class _PreviewRuns:
         self.first = self.last = self.duration = 0
         self.best = self.timed = None
         self.before = self.held = None
+        self.cells = {}
+        self.index = 0
 
     def _close_run(self, end_s):
         # The next distinct frame ends a run. At video EOF only the final
@@ -263,23 +272,44 @@ class _PreviewRuns:
             fields["repeated_preview_by_time"] = self.timed
         return fields
 
+    def _changed(self, previous, current, start_s):
+        # Compare RGB, not frame metadata. At 16x16 even one changed pixel
+        # gives a nonzero rounded mean after thresholding (255 / 256).
+        delta = ImageChops.difference(previous, current)
+        if not delta.getbbox():
+            return False
+        mask = delta.convert("L", (1, 1, 1, 0)).point(_NONZERO).reduce(16).point(_NONZERO)
+        # Each cell remembers its own last distinct neighbor. An animated
+        # background must not reset a held price or label elsewhere.
+        scores = None
+        for i, changed in enumerate(mask.tobytes()):
+            if not changed:
+                continue
+            last = self.cells.get(i)
+            self.cells[i] = self.index, self.last, start_s
+            if last is None or self.index - last[0] < 2:
+                continue
+            first_index, before_s, first_s = last
+            if scores is None:
+                scores = _reversal_grid(self.before, previous, current)
+            x, y = i % 8, i // 8
+            score = max(scores.getpixel((x, y)))
+            if before_s >= 0 and score and (self.held is None or score > self.held[0]):
+                self.held = score, x, y, {
+                    "frames": self.index - first_index,
+                    "duration_ms": round(float((start_s - first_s) * 1000), 3),
+                    "at_s": [float((before_s + first_s) / 2), float((first_s + start_s) / 2),
+                             math.nextafter(float(start_s), math.inf)],
+                }
+        if self.before is None:
+            self.before = previous.copy()
+        else:
+            self.before.paste(previous, mask=mask.resize(previous.size, Image.Resampling.NEAREST))
+        return True
+
     def observe(self, previews, start_s):
-        # PIL equality includes changing APNG delay and disposal metadata. Compare RGB alone.
-        if len(previews) < 2 or previews[-1].tobytes() != previews[-2].tobytes():
-            # A -> B -> B -> A has no three-frame flash. Compare a complete
-            # hold with its distinct neighbors, separately from single frames.
-            if self.length >= 2 and self.before is not None:
-                image, before_s = self.before
-                score, x, y = _reversal(image, previews[-2], previews[-1])
-                if before_s >= 0 and score and (self.held is None or score > self.held[0]):
-                    self.held = score, x, y, {
-                        "frames": self.length,
-                        "duration_ms": round(float((start_s - self.first) * 1000), 3),
-                        "at_s": [float((before_s + self.first) / 2), float((self.first + start_s) / 2),
-                                 math.nextafter(float(start_s), math.inf)],
-                    }
-            if len(previews) >= 2:
-                self.before = previews[-2], self.last
+        self.index += 1
+        if len(previews) < 2 or self._changed(previews[-2], previews[-1], start_s):
             self._close_run(start_s)
             self.length, self.first = 1, start_s
         else:

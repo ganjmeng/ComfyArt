@@ -72,8 +72,9 @@ async def test_video_review_sees_alpha_only_flash(fresh_user_dir):
         codec = stream.codec_context
         codec.width, codec.height, codec.pix_fmt = 65, 48, "bgra"
         for tick, alpha in enumerate((0, 0, 128, 0, 0, 255, 255, 0)):
-            # Constant RGB. Only the opacity of the mark changes.
-            row = bytes((24, 48, 96, alpha)) * 65
+            # The left side keeps fading in while the mark on the right
+            # flashes once, then changes for two frames and returns.
+            row = bytes((24, 48, 96, tick * 20)) * 32 + bytes((24, 48, 96, alpha)) * 33
             frame = av.VideoFrame(65, 48, "bgra")
             frame.pts, frame.time_base = tick, Fraction(1, 4)
             plane = frame.planes[0]
@@ -93,6 +94,7 @@ async def test_video_review_sees_alpha_only_flash(fresh_user_dir):
     # the first flash, with separate seek times to inspect the held one.
     hold = visible["transient"]["held_reversal"]
     assert (hold["frames"], hold["duration_ms"], hold["score"]) == (2, 500, 231)
+    assert hold["box_px"][0] >= 32 and "repeated_preview" not in visible["transient"]
     check = await view({"url": args["url"], "matte": "#ffffff", "at_s": hold["at_s"]})
     assert check["frames_at_s"] == [1, 1.5, 1.75]
     hidden = await view({**args, "matte": "#603018"})
