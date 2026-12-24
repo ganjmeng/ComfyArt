@@ -824,19 +824,20 @@ def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise
     label_width = max(math.ceil(font.getlength(label)) for label in labels) + 8
     crop_size = None
     if crop_box is not None:
-        # For a subtitle strip or a tall detail, a square grid can discard
-        # most of the pixels. Keep the existing layout if already at 1:1.
         crop_size = (crop_box[2] - crop_box[0], crop_box[3] - crop_box[1])
-        width, height = crop_size
+    # Full posters can be just as tall or wide as a detail crop. Use the
+    # same native-pixel score, keeping the grid for mixed display sizes.
+    if crop_size or all(im.size == frames[0][1].size for _, im in frames):
+        width, height = crop_size or frames[0][1].size
 
-        def detail_scale(columns: int) -> float:
+        def frame_scale(columns: int) -> float:
             cell_w = size // columns
             cell_h = size // math.ceil(len(frames) / columns) - caption
             if cell_w < label_width or cell_h < 1:
                 return 0
             return min(1.0, cell_w / width, cell_h / height)
 
-        cols = max(range(1, len(frames) + 1), key=lambda n: (detail_scale(n), -abs(n - grid)))
+        cols = max(range(1, len(frames) + 1), key=lambda n: (frame_scale(n), -abs(n - grid)))
     rows = math.ceil(len(frames) / cols)
     max_w, max_h = size // cols, size // rows - caption
     sizes = []

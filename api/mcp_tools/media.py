@@ -203,7 +203,7 @@ TOOLS: dict[str, dict] = {
             "For any mode, inspect the whole frame first. source_px gives its displayed width and height "
             "when constant. Optional crop selects the same detail before resizing, in those pixels from "
             "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
-            "Cropped sheets can adjust the column count for detail. Read left to right, then top to bottom. "
+            "Sheet columns adapt to frame or crop proportions. Read left to right, then top to bottom. "
             "Loop changes and reversals use full frames unless loop_boundary=true with a crop of at least 8x8 "
             "and scan_crop=true. Then loop_scan_px confirms the scan, box_px stays in display coordinates "
             "and seam_hold_min_ms still compares whole frames. "
