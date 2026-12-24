@@ -992,7 +992,7 @@ async def test_place_html_validates_required_navigation_and_browser_confirmation
     assert calls == [args, args]
     review = await place({**args, "required_actions": [{"id": "join", "href": "https://example.org/join"}]})
     assert review["id"] == "shape:page" and "Inline styles" in review["navigation_unverified"]
-    assert review["actions_unverified"] == {"check": "pointer-events"}
+    assert review["actions_unverified"] == {"check": "pointer-events, opacity, content-visibility"}
     assert "checked_links" not in review and "checked_actions" not in review
 
 

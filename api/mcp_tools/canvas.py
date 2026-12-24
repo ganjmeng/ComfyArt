@@ -1772,7 +1772,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             checked = result.pop("checked_actions", None)
             if "required_actions" in args:
                 if action_style:
-                    result["actions_unverified"] = {"check": "pointer-events"}
+                    result["actions_unverified"] = {"check": "pointer-events, opacity, content-visibility"}
                 elif type(checked) is int and checked == len(args["required_actions"]):
                     result["checked_actions"] = checked
                 else:

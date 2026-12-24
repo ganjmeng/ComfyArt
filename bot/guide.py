@@ -86,7 +86,7 @@ AGENT_GUIDE = (
     "state separately. Matching text alone cannot establish visibility. For responsive navigation bind "
     "the actual link ids to the brief's destinations with required_navigation.link_ids, one row per "
     "menu in target order. At both widths, open each menu and tap through to its visible destination. "
-    "For style warnings check display, visibility and pointer-events on the link and its ancestors. If navigation_unverified or copy_unverified, "
+    "For style warnings check display, visibility, opacity, content-visibility and pointer-events on the link and its ancestors. If navigation_unverified or copy_unverified, "
     "keep the placed id and check manually. Inspect currency_review rows against the source in every language. "
     "Match each price to its item and serving basis in the approved copy. For different_price_pairs, "
     "compare the same model or size across languages even when entries move. Do not reorder or convert prices. "

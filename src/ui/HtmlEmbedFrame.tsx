@@ -322,39 +322,54 @@ function publicDestination(value: unknown) {
   }
 }
 
+const alphaValue = /^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?%?$/i
+const cssWide = /^(?:initial|inherit|unset|revert|revert-layer)$/
+
 // Source evidence only. A media query or a scripted menu can change the
 // computed style. Withhold confirmation on a suspect route, keeping the page.
 function inlineBarrier(element: PageElement, link = true) {
   let visibility: string | undefined
   let pointer: string | undefined
+  let unpainted = false
   let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
     if (link && node.attrs.some(a => a.name === 'aria-disabled' && a.value.trim().toLowerCase() === 'true')) {
       return 'disabled'
     }
     const style = node.attrs.find(a => a.name === 'style' && !a.namespace)?.value
+    // On SVG artwork opacity can be a presentation attribute as well.
+    let opacity = node.namespaceURI === html.NS.SVG
+      ? node.attrs.find(a => !a.namespace && a.name === 'opacity')?.value.trim() : undefined
     if (style) {
       const values = new Map<string, string>()
       const important = new Set<string>()
       for (const part of style.toLowerCase().split(';')) {
-        const match = /^\s*(display|visibility|pointer-events)\s*:\s*([\w-]+)\s*(!\s*important)?\s*$/.exec(part)
+        const match = /^\s*(display|visibility|pointer-events|opacity|content-visibility)\s*:\s*([+\w.%-]+)\s*(!\s*important)?\s*$/.exec(part)
         if (!match) continue
         const [, key, value, priority] = match
+        if (key === 'opacity' && !alphaValue.test(value) && !cssWide.test(value)) continue
+        if (key === 'content-visibility' && !/^(?:visible|hidden|auto)$/.test(value) && !cssWide.test(value)) continue
         if (priority) important.add(key)
         else if (important.has(key)) continue
         values.set(key, value)
       }
       // A descendant can restore visibility or pointer events, but not display.
       if (values.get('display') === 'none') return 'hidden'
+      if (values.get('content-visibility') === 'hidden') unpainted = true
+      opacity = values.get('opacity') ?? opacity
       const visible = values.get('visibility')
       if (visible === 'visible' || visible === 'hidden' || visible === 'collapse') visibility ??= visible
       const events = values.get('pointer-events')
       if (events === 'none' || events === 'auto') pointer ??= events
     }
+    // Opacity applies to the composited subtree. A child cannot cancel an
+    // invisible ancestor. Keep the placement in case an animation reveals it.
+    if (opacity && alphaValue.test(opacity) && Number.parseFloat(opacity) <= 0) unpainted = true
     node = node.parentNode
   }
   if (visibility === 'hidden' || visibility === 'collapse') return 'hidden'
   if (link && pointer === 'none') return 'pointer'
+  if (unpainted) return 'paint'
 }
 
 export function checkPageActions(source: PageSource, actions: { id: string; href: string }[]) {
@@ -379,7 +394,7 @@ export function checkPageActions(source: PageSource, actions: { id: string; href
       || !hasLinkName(link, ids) || behindDisclosure(link) || barrier === 'hidden' || barrier === 'disabled') {
       throw new Error('Required action ' + (index + 1) + ' needs one exposed, named link to the confirmed destination')
     }
-    if (barrier === 'pointer') review = true
+    if (barrier === 'pointer' || barrier === 'paint') review = true
   }
   return review ? undefined : actions.length
 }
