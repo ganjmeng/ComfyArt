@@ -1114,7 +1114,8 @@ def _time_review(data: list[list[str]]) -> dict:
 def _quantity_review(data: list[list[str]]) -> dict:
     """Flag inconsistent measurements in localized copy, without converting or exposing values."""
     number = r"[+−-]?[0-9]+(?:[.,][0-9]+)?"
-    unit = r"(?:°\s*[CF]|kW|W|V|mL|ml|L|kg|g|mm|cm|Hz)(?![A-Za-z])"
+    # Allow 25%OFF, but not the start of an encoded space in e.g. item25%20blue.
+    unit = r"(?:(?:°\s*[CF]|kW|W|V|mL|ml|L|kg|g|mm|cm|Hz)(?![A-Za-z])|%(?![0-9])|‰)"
     quantity = re.compile(
         rf"(?<![0-9.,])(?:(?<![A-Za-zÀ-ÖØ-öø-ÿ−-])({number})\s*({unit})?\s*"
         rf"([–—‐−~至到±-]|(?i:to|bis|à))\s*)?({number})\s*({unit})"
@@ -1129,7 +1130,7 @@ def _quantity_review(data: list[list[str]]) -> dict:
     # Only read a directly adjacent prefix, not the rest of the label or sentence.
     prefix = re.compile(
         r"(?:(?P<le>≤|≦|<\s*=|不超过|不高于|不大于|小于等于|至多|最高"
-        r"|(?<!\w)(?:(?:no|not) more than|not above|at most|up to|au plus|pas plus de|(?:au )?maximum|max\.?))"
+        r"|(?<!\w)(?:(?:no|not) more than|not above|at most|up to|bis zu|jusqu['’]à|au plus|pas plus de|(?:au )?maximum|max\.?))"
         r"|(?P<ge>≥|≧|>\s*=|不低于|不少于|不小于|大于等于|至少|最低"
         r"|(?<!\w)(?:(?:no|not) less than|not below|at least|au moins|pas moins de|(?:au )?minimum|min\.))"
         r"|(?P<lt><|小于|低于|少于|(?<!\w)(?:below|less than|moins de))"
@@ -3203,7 +3204,7 @@ SPECS: dict[str, dict] = {
              "different_billing_periods flags an unmatched day/week/month/year rate next to a price. "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
-             "including leading limits such as ≤ or ≥ and ordered 2D/3D dimensions in mm or cm, "
+             "including % and ‰, leading limits such as ≤ or ≥ and ordered 2D/3D dimensions in mm or cm, "
              "no conversion). Optional time_review gives row_count and up to 8 one-based CSV data row "
              "numbers where clocks differ in value, count, order or explicit entry/start/end labels "
              "(H:MM or H h MM, selected English, French and Chinese labels, no zone conversion). "

@@ -1290,6 +1290,18 @@ def test_quantity_review_keeps_each_limit_with_its_value():
     ]) == {"row_count": 5, "rows": [1, 2, 3, 4, 5]}
 
 
+def test_quantity_review_checks_localized_proportions():
+    assert canvas._quantity_review([
+        ["blend", "65% flax", "85 % lin"],
+        ["unit", "0.5%", "0,5‰"],
+        ["offer", "Up to 25%OFF", "25 % de remise"],
+        ["band", "20%–35%", "20 à 30 %"],
+        ["limit", "Up to 25%OFF", "Jusqu’à 25 %", "最高２５％", "Bis zu 25%"],
+        ["mix", "12.5% ± 2% / 5‰", "5 ‰ / 12,50 ± 2 %"],
+        ["link", "/item25%20blue", "/bleu"],
+    ]) == {"row_count": 4, "rows": [1, 2, 3, 4]}
+
+
 def test_quantity_review_preserves_dimension_groups():
     assert canvas._quantity_review([
         ["case", "36 × 27 × 8 cm", "38 x 27 x 8 cm"],
