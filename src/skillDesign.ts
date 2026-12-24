@@ -155,7 +155,7 @@ export function mayReferenceImages(source: string) {
   return imageTag.test(source) || source.includes('](') || source.includes('![') || source.includes('`')
 }
 
-// Skip examples in both passes. A definition must occupy its own line.
+// Skip examples in both passes.
 // A single backtick pair may instead name a literal bundle path.
 function* imageSpans(source: string, allLines = false) {
   let delimiter = ''
@@ -188,7 +188,9 @@ function* imageSpans(source: string, allLines = false) {
 const pathChar = String.raw`(?:[^\s<>()\\]|\\[()])`
 const barePath = String.raw`(?:${pathChar}|\(${pathChar}*\))+`
 const destination = String.raw`(?:<([^<>\r\n]{1,768})>|(${barePath}))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
-const definition = new RegExp(String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*${destination}[ \t]*$`)
+const definitionHead = String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*`
+const definition = new RegExp(definitionHead + destination + String.raw`[ \t]*$`)
+const wrappedHead = new RegExp(definitionHead + '$')
 const inline = String.raw`\[(?![^\[\]]{0,256}<img(?=[\s/>]|$))[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
 // An explicit destination or label takes precedence over a shortcut with the same alt text.
 const imageReference = String.raw`!\[([^\[\]]{0,256})\](?:\[([^\[\]]{0,256})\]|(?![\[(]))`
@@ -246,9 +248,28 @@ function* localImageLinks(source: string) {
   const { images, ignored } = galleryImages(source)
   const references = new Map<string, string>()
   if (source.includes('![') && source.includes(']:')) {
-    for (const { text, whole, offset } of imageSpans(source)) {
-      const match = whole && definition.exec(text)
-      if (!match || ignored[offset + text.indexOf('[')]) continue
+    // A wrapped definition can start a block or follow another definition.
+    // Join only adjacent prose lines, never across blank lines or examples.
+    let pending = ''
+    let previousEnd = -1
+    let inParagraph = false
+    for (const { text, whole, offset, start } of imageSpans(source, true)) {
+      const adjacent = previousEnd >= 0 && /^(?:\r\n?|\n)$/.test(source.slice(previousEnd, offset))
+      const head = adjacent ? pending : ''
+      const canWrap = !adjacent || !inParagraph
+      previousEnd = offset + start + text.length
+      pending = ''
+      inParagraph = !!text.trim() && !/^ {0,3}#{1,6}[ \t]/.test(text)
+      if (!whole || (!head && !text.includes(']:'))) continue
+      const labelAt = text.indexOf('[')
+      if (labelAt >= 0 && ignored[offset + labelAt]) continue
+      if (canWrap && wrappedHead.test(text)) {
+        pending = text
+        continue
+      }
+      const match = definition.exec(text) ?? (head && definition.exec(head + text))
+      if (!match) continue
+      inParagraph = false
       const label = referenceLabel(match[1])
       if (label && !references.has(label)) references.set(label, match[2] ?? match[3])
     }
