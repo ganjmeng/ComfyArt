@@ -573,6 +573,23 @@ async function main() {
   assert.equal(scaled.preview_width, 100)
   assert.deepEqual(scaled.text_coverage[0].font_px, [5, null, null, null])
   assert.deepEqual(scaled.text_coverage[1].font_px, [null, null, 7.5, null])
+  const proofEditor = {
+    ...lookupEditor,
+    isShapeHidden: (s: { id: string }) => s.id === copies[0].id,
+    getShapeAncestors: (id: string) => id === copies[2].id ? [{ opacity: 0 }] : [],
+  } as unknown as Editor
+  shapes.set(copies[1].id, { ...copies[1], opacity: 0 })
+  const proof = (query: object) => LAYOUT_HANDLERS.get_canvas(proofEditor, {
+    ids: audit.ids, preview_width: 100, exclude_hidden: true, ...query,
+  }, () => {}, '') as any
+  const printed = await proof(audit)
+  assert.equal(printed.exclude_hidden, true)
+  assert.deepEqual(printed.text_coverage[0], { frame: other.id, exact: [1, 0, 0, 0],
+    partial: [0, 0, 0, 0], font_px: [10, null, null, null] })
+  const foundCopy = await proof({ find_text: '5 m' })
+  assert.equal(foundCopy.exclude_hidden, true)
+  assert.deepEqual(foundCopy.text_hits[0].ids, [copies[3].id])
+  shapes.set(copies[1].id, copies[1])
   shapes.set(copies[2].id, copies[2])
 
   const firstImage = { id: first, path }

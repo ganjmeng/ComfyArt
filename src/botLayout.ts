@@ -1034,11 +1034,16 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
   const { ids, find_text: query, find_skill_image: image, required_text: required } = args
   const key = required !== undefined ? 'required_text' : image !== undefined ? 'find_skill_image' : 'find_text'
   const width = args.preview_width
+  const excludeHidden = args.exclude_hidden
+  if (excludeHidden !== undefined && (typeof excludeHidden !== 'boolean' || key === 'find_skill_image')) {
+    throw new CanvasInputError('Use exclude_hidden with find_text or required_text')
+  }
+  const filterInfo = excludeHidden ? { exclude_hidden: true } : {}
   if (width !== undefined && (key === 'find_skill_image' || !Number.isInteger(width) || width < 64 || width > 512)) {
     throw new CanvasInputError('Use preview_width (64–512 px) with find_text or required_text')
   }
   if (!Array.isArray(ids) || !ids.length || ids.length > 12 || new Set(ids).size !== ids.length ||
-      Object.keys(args).some(field => !['ids', 'page', key, 'preview_width'].includes(field))) {
+      Object.keys(args).some(field => !['ids', 'page', key, 'preview_width', 'exclude_hidden'].includes(field))) {
     throw new CanvasInputError(`Use ${key} with 1–12 distinct frame ids and optional page`)
   }
   const page = owningPage ?? pageOf(editor, args.page)
@@ -1074,7 +1079,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
       const sizes = width === undefined ? undefined : required.map((): number | null => null)
       for (const child of editor.getShapeAndDescendantIds([frame.id])) {
         const shape = editor.getShape(child)
-        if (shape?.type !== TEXT) continue
+        if (shape?.type !== TEXT || (excludeHidden && isLayerHidden(editor, shape))) continue
         const { rich, text } = shape.props
         const copy = rich ? richText.plainOf(rich) : text
         required.forEach((value, i) => {
@@ -1087,7 +1092,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
       }
       return { frame: frame.id, exact, partial, ...(sizes && { font_px: sizes }) }
     })
-    const result = { page: page.id, required_text: required, text_coverage: coverage,
+    const result = { page: page.id, required_text: required, text_coverage: coverage, ...filterInfo,
       ...(width !== undefined && { preview_width: width }) }
     if (!textPageFits(result)) throw new CanvasInputError('Check fewer frames or required strings at once')
     return result
@@ -1099,13 +1104,13 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
       let nearest: { id: TLShapeId; side: string; gap_px: number } | undefined
       const layers = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
         const shape = editor.getShape(child)
-        if (!shape || !matches(shape)) return false
+        if (!shape || !matches(shape) || (excludeHidden && isLayerHidden(editor, shape))) return false
         if (width !== undefined && shape.type === TEXT) {
           fontPx[child] = previewFont(shape, query, frame)
           const edges = textBoxOverhang(editor, shape, frame)
           // Keep hidden matches for copy audits, but don't let an unused
           // variant steer a thumbnail review away from the printed label.
-          if (edges && !isLayerHidden(editor, shape)) {
+          if (edges && (excludeHidden || !isLayerHidden(editor, shape))) {
             for (const [side, over] of Object.entries(edges)) {
               const gap = -over * width / frame.props.w
               if (Number.isFinite(gap) && (!nearest || gap < nearest.gap_px)) {
@@ -1121,7 +1126,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
         ...(nearest && { nearest_edge: nearest }) }
     })
     const result = image === undefined
-      ? { page: page.id, text_hits: hits, ...(width !== undefined ? { preview_width: width } : {}) }
+      ? { page: page.id, text_hits: hits, ...filterInfo, ...(width !== undefined ? { preview_width: width } : {}) }
       : { page: page.id, skill_image: image, image_hits: hits }
     // Don't make a previously complete font search fail because of optional geometry.
     if (width !== undefined && !textPageFits(result)) {

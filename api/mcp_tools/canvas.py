@@ -1744,9 +1744,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or not all(isinstance(v, str) and v.strip() for v in ref.values())
                     or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12):
                 raise ValueError("Use find_skill_image {id, path} with 1–12 distinct frame ids and optional page only")
+        if action == "get_canvas" and "exclude_hidden" in args:
+            if type(args["exclude_hidden"]) is not bool or not ("required_text" in args or "find_text" in args):
+                raise ValueError("Use boolean exclude_hidden with find_text or required_text")
+            if not args["exclude_hidden"]:
+                del args["exclude_hidden"]  # Preserve the default request for older editors.
         if action == "get_canvas" and "required_text" in args:
             terms, frames = args["required_text"], args.get("ids")
-            if (args.keys() - {"page", "ids", "required_text", "preview_width"}
+            if (args.keys() - {"page", "ids", "required_text", "preview_width", "exclude_hidden"}
                     or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12
                     or not isinstance(terms, list) or not 1 <= len(terms) <= 12
                     or not all(isinstance(t, str) and t.strip() and len(t.encode("utf-16-le")) <= 256 for t in terms)
@@ -1758,7 +1763,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use preview_width (64–512 px) with find_text or required_text")
         if action == "get_canvas" and "find_text" in args:
             query, frames = args["find_text"], args.get("ids")
-            if (args.keys() - {"page", "ids", "find_text", "preview_width"}
+            if (args.keys() - {"page", "ids", "find_text", "preview_width", "exclude_hidden"}
                     or not isinstance(query, str) or not query.strip() or len(query.encode("utf-16-le")) > 1024
                     or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12):
                 raise ValueError("Use find_text (1–512 UTF-16 units) with 1–12 distinct frame ids, optional page and preview_width")
@@ -2090,6 +2095,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or not isinstance(info.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", info["sha256"])):
                 raise ValueError("HTML download check unavailable. Refresh the editor and check the layer id.")
             return {"page": page, "html_download": {key: info[key] for key in ("id", "bytes", "sha256")}}
+        if action == "get_canvas" and ("required_text" in args or "find_text" in args):
+            if result.get("exclude_hidden", False) is not args.get("exclude_hidden", False):
+                raise ValueError("Text visibility filter unconfirmed. Refresh the editor before checking copy.")
         if action == "get_canvas" and "required_text" in args:
             if not _confirmed_text_coverage(args, result):
                 raise ValueError("Text coverage unavailable. Refresh the editor and check frame ids.")
@@ -3029,12 +3037,16 @@ SPECS: dict[str, dict] = {
              "within 1–12 frame ids on one page. Optional page and preview_width. Returns text_hits in frame order, "
              "each with frame and matching layer ids (empty if absent). Includes obscured layers. "
              "No OCR or matches across layers. Check the actual rendering separately."},
+         "exclude_hidden": {"type": "boolean", "description":
+             "With required_text or find_text, set true to omit editor-hidden and zero-opacity layers, "
+             "including inherited hiding. Returns exclude_hidden=true. Default searches all layers. "
+             "Does not detect clipping, occlusion or transparent paint. Check pixels separately."},
          "preview_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "Scale each frame to this width. With required_text, text_coverage.font_px lists the minimum "
              "nominal size across exact layers per term, null if none. With find_text, text_hits.font_px "
              "gives the minimum matched size per layer id. Optional nearest_edge gives the smallest signed gap_px, "
              "side and id among measured matches in the frame, including groups but not nested frames. Negative means overhang. "
-             "Only nearest_edge skips hidden and zero-opacity layers (including inherited opacity). "
+             "nearest_edge always skips hidden and zero-opacity layers (including inherited opacity). "
              "It does not detect occlusion. Omitted for missing geometry or limited space. Check view_canvas at this thumbnail_width."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "

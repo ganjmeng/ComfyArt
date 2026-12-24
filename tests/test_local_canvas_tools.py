@@ -407,6 +407,27 @@ async def test_required_text_preview_needs_exact_sizes(monkeypatch):
             await read(args)
 
 
+async def test_text_filter_needs_matching_editor_confirmation(monkeypatch):
+    async def submit(action, fields, *_, **kwargs):
+        assert fields.get("exclude_hidden") is True
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    ids = ["shape:a"]
+    for query, rows in [({"find_text": "A"}, {"text_hits": [{"frame": ids[0], "ids": []}]}),
+                        ({"required_text": ["A"]}, {"required_text": ["A"], "text_coverage": [
+                            {"frame": ids[0], "exact": [0], "partial": [0]}]})]:
+        args = {"ids": ids, **query, "exclude_hidden": True}
+        reply = {"page": "page:1", **rows}
+        with pytest.raises(ValueError, match="filter unconfirmed"):
+            await read(args)
+        reply["exclude_hidden"] = True
+        assert await read(args) == reply
+        with pytest.raises(ValueError, match="boolean exclude_hidden"):
+            await read({**args, "exclude_hidden": 1})
+
+
 async def test_series_copy_cues_rank_whole_labels_and_count_mentions_per_frame(monkeypatch):
     args = {"ids": ["shape:a", "shape:b", "shape:c"], "preview_width": 240,
             "required_text": ["系列", "春日", "春", "特刊", "盛夏"]}
