@@ -618,12 +618,24 @@ function checkExportDetail(editor: Editor, frame: TLFrameShape, id: TLShapeId, d
   }
   const [x, width] = axis(detail?.left, detail?.right, flipX, start.x, end.x, w)
   const [y, height] = axis(detail?.top, detail?.bottom, flipY, start.y, end.y, h)
-  const corners = editor.getShapeLocalTransform(layer).applyToPoints(new Box(x, y, width, height).corners)
+  const region = new Box(x, y, width, height)
+  const corners = editor.getShapeLocalTransform(layer).applyToPoints(region.corners)
   if (!corners.every(p => p.x >= -1e-6 && p.y >= -1e-6 &&
       p.x <= frame.props.w + 1e-6 && p.y <= frame.props.h + 1e-6)) {
     throw new CanvasInputError('Artboard clips keep_visible. Check image position and rotation before export.')
   }
-  return corners
+  // The placement crop may be stale after edits. Round the live bounds out
+  // for view_canvas, keeping rotation noise within the artboard edges.
+  const bounds = Box.FromPoints(corners)
+  function pixels(lo: number, hi: number, limit: number) {
+    const snap = (n: number) => Math.round(n * 1e9) / 1e9
+    const start = Math.max(0, Math.min(limit - 1, Math.floor(snap(lo))))
+    const end = Math.min(limit, Math.max(start + 1, Math.ceil(snap(hi))))
+    return [start, end - start]
+  }
+  const [left, wPx] = pixels(bounds.x, bounds.maxX, frame.props.w)
+  const [top, hPx] = pixels(bounds.y, bounds.maxY, frame.props.h)
+  return { corners, region, crop: { x: left, y: top, width: wPx, height: hPx } }
 }
 
 function overlapsBox(box: Box, width: number, height: number) {
@@ -650,17 +662,24 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
   const intersects = (matrix: typeof transform, width: number, height: number, local: typeof corners) => {
     if (!(width > 0 && height > 0) || !overlapsBox(Box.FromPoints(local), width, height)) return false
     const points = matrix.applyToPoints(new Box(0, 0, width, height).corners)
-    return overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)
+    const box = Box.FromPoints(transform.clone().invert().applyToPoints(points))
+    if (!detail) return overlapsBox(box, w, h)
+    const { x, y, w: dw, h: dh } = detail.region
+    return overlapsBox(new Box(box.x - x, box.y - y, box.w, box.h), dw, dh)
   }
-  let image = false
+  const target = detail?.corners ?? corners
+  let foreground = false
   let panel = false
   let detailCovered = false
   for (let i = at + 1; i < siblings.length; i++) {
     const layer = editor.getShape(siblings[i])
-    if (shape.type === TEXT && !image && layer?.type === 'image' && layer.opacity > 0 && !editor.isShapeHidden(layer)) {
-      const { w: iw, h: ih } = layer.props
+    // A label or a second photo can overlap a protected product feature.
+    // Ignore text boxes awaiting measurement and do not infer pixel coverage.
+    if (!foreground && (shape.type === TEXT || detail) &&
+        (layer?.type === 'image' || (detail && layer?.type === TEXT && layer.props.h > 1)) &&
+        layer.opacity > 0 && !editor.isShapeHidden(layer)) {
       const matrix = editor.getShapeLocalTransform(layer)
-      image = intersects(matrix, iw, ih, matrix.clone().invert().applyToPoints(corners))
+      foreground = intersects(matrix, layer.props.w, layer.props.h, matrix.clone().invert().applyToPoints(target))
     }
     if (layer?.type !== VECTOR || layer.opacity !== 1) continue
     const p = layer.props
@@ -677,10 +696,14 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
     if (shape.type === TEXT && !panel) panel = intersects(matrix, p.w, p.h, local)
     // A small panel can hide the protected part alone. Keep checking for a
     // later panel covering the entire image, which takes precedence.
-    if (detail && !detailCovered) detailCovered = covers(inverse.applyToPoints(detail))
+    if (detail && !detailCovered) {
+      const projected = inverse.applyToPoints(detail.corners)
+      detailCovered = covers(projected)
+      if (!detailCovered && !panel) panel = intersects(matrix, p.w, p.h, projected)
+    }
   }
   if (detailCovered) return 'detail'
-  if (image || panel) return { image, panel }
+  if (foreground || panel) return detail ? 'detail_overlap' : { image: foreground, panel }
 }
 
 function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShape, siblings: readonly TLShapeId[]) {
@@ -767,6 +790,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     const visibility: Record<string, number[]> = {}
     const inspected = new Set<TLShapeId>()
     let hiddenImage = false
+    let detail: ReturnType<typeof checkExportDetail> | undefined
     let imageObstruction: ReturnType<typeof boxObstruction>
     const hidden = (shape: TLShape) => editor.isShapeHidden(shape) || shape.opacity === 0 ||
       editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
@@ -832,7 +856,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         }
         const layer = shapeOf(editor, matches[0])
         hiddenImage = hidden(layer)
-        const detail = args.keep_visible === undefined ? undefined
+        detail = args.keep_visible === undefined ? undefined
           : checkExportDetail(editor, frame, layer.id, args.keep_visible)
         if (!hiddenImage && layer.type === 'image' && layer.parentId === frame.id) {
           imageObstruction = boxObstruction(editor, layer, siblings, frame, detail)
@@ -872,7 +896,8 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       ...(imageObstruction === 'covered' && { required_image_covered: true }),
       ...(imageObstruction === 'detail' && { required_detail_covered: true }),
       ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
-      ...(args.keep_visible !== undefined && { detail_checked: true }),
+      ...(imageObstruction === 'detail_overlap' && { required_detail_overlap: true }),
+      ...(detail && { detail_checked: true, detail_crop: detail.crop }),
     }
     const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest,
       ...(checkLayers && { layers_checked: true }) }

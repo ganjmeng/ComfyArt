@@ -1757,7 +1757,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
     hidden = layout = covered = image_overlap = panel_overlap = low_contrast = False
-    outside_image = covered_image = covered_detail = False
+    outside_image = covered_image = covered_detail = detail_overlap = False
     uniform = False
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
@@ -1781,6 +1781,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
         outside_image |= receipt.get("required_image_outside") is True
         covered_image |= receipt.get("required_image_covered") is True
         covered_detail |= receipt.get("required_detail_covered") is True
+        detail_overlap |= receipt.get("required_detail_overlap") is True
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
         overflows = receipt.get("required_text_overflows")
         layout |= (isinstance(overflows, list) and bool(overflows)) or any(type(n) is int and n > 0 for n in counts)
@@ -1821,8 +1822,13 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
     if covered_detail:
         warning += ("上方实色矩形完全遮住了图片中指定保留的区域。核对图层顺序和导出图。" if lang == "zh" else
                     "A solid rectangle covers the entire keep_visible region. Check layer order and the exported image. ")
+    if detail_overlap:
+        warning += ("上方图层与指定保留区相交，可能含透明区域或留白。若允许查看，用本次导出的 detail_crop 在原画板上核对细节。"
+                    if lang == "zh" else
+                    "An upper layer intersects the protected region, possibly only transparency or whitespace. "
+                    "If permitted, inspect the artboard using detail_crop from this export. ")
     if (hidden or layout or covered or image_overlap or panel_overlap or low_contrast
-            or outside_image or covered_image or covered_detail):
+            or outside_image or covered_image or covered_detail or detail_overlap):
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"
                 "区分有意排版和实际缺失、截字或遮挡。无法核实时说明。不要擅改已批准的版本。"

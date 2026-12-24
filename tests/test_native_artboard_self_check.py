@@ -980,7 +980,8 @@ def test_required_reference_warnings_reach_the_next_turn():
 
     for key, en, zh in (("required_upload_hidden", "hidden", "隐藏"),
                         ("required_image_outside", "outside", "画板外"),
-                        ("required_image_covered", "covers a required image", "图片被")):
+                        ("required_image_covered", "covers a required image", "图片被"),
+                        ("required_detail_overlap", "detail_crop", "指定保留区")):
         assert en in hint(key, True, "en") and zh in hint(key, True, "zh")
         assert "view_canvas" in hint(key, True, "en")
         for value in (False, 1, "untrusted"):

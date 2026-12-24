@@ -3507,7 +3507,10 @@ SPECS: dict[str, dict] = {
              "With required_upload or required_skill_image, repeat place_image keep_visible normalized original bounds to check "
              "the current crop and frame before export. Requires a direct rectangular image. "
              "detail_checked confirms geometry only. required_detail_covered flags full coverage of this region by "
-             "one higher opaque solid hex rectangle. Check required_image_covered too. Inspect the rendered PNG."},
+             "one higher opaque solid hex rectangle. Check required_image_covered too. required_detail_overlap "
+             "flags possible interference from higher sibling image or measured text boxes or part of such a rectangle. "
+             "Use the returned detail_crop (current frame pixels, including rotation) as view_canvas crop on this "
+             "artboard before further edits. Inspect actual pixels for transparency, whitespace and legibility."},
          "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
                                      ["ask_id", "question_id"])},
         ["id", "width", "height"], timeout=SLOW_S),
