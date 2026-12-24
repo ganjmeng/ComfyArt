@@ -205,15 +205,20 @@ function nameOf(editor: Editor, shape: TLShape): string {
 
 // Compare the measured box in its parent’s coordinates. Both the label and
 // the frame can rotate. Page-aligned bounds would lose the relative angle.
-function textBoxOverflow(editor: Editor, shape: TextShape, frame: TLFrameShape) {
+function textBoxOverhang(editor: Editor, shape: TextShape, frame: TLFrameShape) {
   const { w, h } = shape.props
-  if (h <= 1) return undefined // initial layout placeholder
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 1) return undefined // not measured yet
   const corners = editor.getShapeLocalTransform(shape).applyToPoints(new Box(0, 0, w, h).corners)
   const box = Box.FromPoints(corners)
-  const distances = {
+  return {
     left: -box.minX, top: -box.minY,
     right: box.maxX - frame.props.w, bottom: box.maxY - frame.props.h,
   }
+}
+
+function textBoxOverflow(editor: Editor, shape: TextShape, frame: TLFrameShape) {
+  const distances = textBoxOverhang(editor, shape, frame)
+  if (!distances) return undefined
   const edges = Object.entries(distances).filter(([, px]) => px >= 0.5)
   return edges.length ? Object.fromEntries(edges.map(([edge, px]) => [edge, Math.round(px)])) : undefined
 }
@@ -1080,19 +1085,37 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
     const hits = ids.map((id: unknown) => {
       const frame = frameOnPage(id)
       const fontPx: Record<string, number> = {}
+      let nearest: { id: TLShapeId; side: string; gap_px: number } | undefined
       const layers = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
         const shape = editor.getShape(child)
         if (!shape || !matches(shape)) return false
         if (width !== undefined && shape.type === TEXT) {
           fontPx[child] = previewFont(shape, query, frame)
+          // Direct children share the frame's coordinate system. Keep the
+          // tightest measured box, including negative space beyond the edge.
+          const edges = shape.parentId === frame.id && textBoxOverhang(editor, shape, frame)
+          if (edges) {
+            for (const [side, over] of Object.entries(edges)) {
+              const gap = -over * width / frame.props.w
+              if (Number.isFinite(gap) && (!nearest || gap < nearest.gap_px)) {
+                nearest = { id: child, side, gap_px: gap }
+              }
+            }
+          }
         }
         return true
       })
-      return { frame: frame.id, ids: layers, ...(width !== undefined ? { font_px: fontPx } : {}) }
+      if (nearest) nearest.gap_px = Number(nearest.gap_px.toPrecision(4))
+      return { frame: frame.id, ids: layers, ...(width !== undefined ? { font_px: fontPx } : {}),
+        ...(nearest && { nearest_edge: nearest }) }
     })
     const result = image === undefined
       ? { page: page.id, text_hits: hits, ...(width !== undefined ? { preview_width: width } : {}) }
       : { page: page.id, skill_image: image, image_hits: hits }
+    // Don't make a previously complete font search fail because of optional geometry.
+    if (width !== undefined && !textPageFits(result)) {
+      for (const hit of hits) delete hit.nearest_edge
+    }
     if (!textPageFits(result)) throw new CanvasInputError('Search fewer frames or use a more specific reference')
     return result
   }

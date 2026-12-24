@@ -734,6 +734,12 @@ def _confirmed_font_sizes(width, result):
             return False
         if any(type(v) not in (int, float) or not 0 < v < math.inf for v in sizes.values()):
             return False
+        if "nearest_edge" in hit:
+            edge = hit["nearest_edge"]
+            if (not isinstance(edge, dict) or edge.keys() != {"id", "side", "gap_px"}
+                    or edge["id"] not in hit["ids"] or edge["side"] not in ("left", "top", "right", "bottom")
+                    or type(edge["gap_px"]) not in (int, float) or not -math.inf < edge["gap_px"] < math.inf):
+                return False
     return True
 
 
@@ -3009,7 +3015,9 @@ SPECS: dict[str, dict] = {
          "preview_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "Scale each frame to this width. With required_text, text_coverage.font_px lists the minimum "
              "nominal size across exact layers per term, null if none. With find_text, text_hits.font_px "
-             "gives the minimum matched size per layer id. Inspect actual readability with view_canvas at this thumbnail_width."},
+             "gives the minimum matched size per layer id. Optional nearest_edge gives the smallest signed gap_px, "
+             "side and id among matching measured text boxes directly in that frame. Negative means overhang. "
+             "Omitted for missing geometry or limited space. Inspect actual readability with view_canvas at this thumbnail_width."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
              "Compare their entire plain text including whitespace and line breaks, ignoring styling. "

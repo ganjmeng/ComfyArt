@@ -253,6 +253,8 @@ AGENT_GUIDE = (
     "layers or find_text=condition within a layer. For preview_width use "
     "the returned thumbnail.width if within 64–512. If narrower than requested, leave target-size readability unverified. "
     "Check missing or duplicate matches. Compare font_px for the claim and condition at that width. Size alone cannot prove legibility. "
+    "With find_text, inspect nearest_edge at the same width. Check the indicated layer and side for crowding. "
+    "A box can include padding or empty space. Verify visible letters before moving it. Missing data is inconclusive. "
     "After editing, repeat that thumbnail_only view of one frame. thumbnail_pixels compares the planner image "
     "to the last matching read this turn. If unchanged, check the target layer before editing again. "
     "On change, thumbnail_changed_regions lists quadrants of the planner JPEG. Compression can affect "

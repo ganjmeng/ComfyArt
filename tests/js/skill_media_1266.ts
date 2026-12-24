@@ -454,6 +454,17 @@ async function main() {
     page: 'page:1', preview_width: 100, text_hits: [{ ...hit, font_px: { [note.id]: 7.5 } }],
   })
 
+  // A nominally legible label may still crowd the right edge at publication width.
+  const margin = { ...note, x: 34, y: 40, props: { ...note.props, w: 160, h: 20 } }
+  shapes.set(note.id, margin)
+  const closest = async () => (await read({ preview_width: 100 }) as any).text_hits[0].nearest_edge
+  assert.deepEqual(await closest(), { id: note.id, side: 'right', gap_px: 3 })
+  const late = { ...margin, id: 'shape:late', x: 44 }
+  shapes.set(late.id, late)
+  assert.deepEqual(await closest(), { id: late.id, side: 'right', gap_px: -2 })
+  shapes.delete(late.id)
+  shapes.set(note.id, note)
+
   const span = (text: string, fontSize: string) =>
     ({ type: 'text', text, marks: [{ type: 'textStyle', attrs: { fontSize } }] })
   const rich = { type: 'doc', content: [

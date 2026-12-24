@@ -440,6 +440,16 @@ async def test_find_text_preview_width_requires_complete_font_receipt(monkeypatc
             await read(args)
 
 
+def test_preview_edge_belongs_to_a_hit_and_has_a_finite_signed_gap():
+    edge = {"id": "shape:label", "side": "top", "gap_px": -1.25}
+    hit = {"frame": "shape:f", "ids": ["shape:label"], "font_px": {"shape:label": 12}, "nearest_edge": edge}
+    data = {"preview_width": 240, "text_hits": [hit]}
+    assert canvas._confirmed_font_sizes(240, data)
+    for patch in ({"id": "shape:other"}, {"side": "x"}, {"gap_px": True}, {"gap_px": float("nan")}, {"text": "x"}):
+        hit["nearest_edge"] = {**edge, **patch}
+        assert not canvas._confirmed_font_sizes(240, data)
+
+
 async def test_find_skill_image_requires_complete_matching_source_receipt(monkeypatch):
     ref = {"id": "duo", "path": "a/cover.png"}
     args = {"ids": ["shape:a", "shape:b"], "find_skill_image": ref}
