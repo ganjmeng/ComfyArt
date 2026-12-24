@@ -180,7 +180,7 @@ def test_pptx_editable_text_keeps_text_runs(exported):
         round(px * 13.333 / 800 * EMU) for px in (100, 300, 200, 100)
     ]
     # The solid frame background stays behind the editable artwork.
-    rect, button = square.findall(".//{*}spTree/{*}sp/{*}spPr")
+    rect, button, _ = square.findall(".//{*}spTree/{*}sp/{*}spPr")
     assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
     pos, size = rect.find(f"{a}xfrm/{a}off"), rect.find(f"{a}xfrm/{a}ext")
     assert abs(int(pos.get("x")) / EMU - 13.333 / 8) < 0.001 and int(pos.get("y")) == 0
@@ -256,6 +256,7 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
                         assert kids[0] == f"{a}pPr", (fmt, n, kids)
             if fmt == "pptx-text":
                 slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
+                square = ET.fromstring(z.read("ppt/slides/slide2.xml"))
     paras = [p for p in slide.iter(f"{a}p") if p.find(f"{a}r") is not None]
     # Soft breaks stay in the styled paragraph. A blank paragraph remains a separate line.
     first, blank, last = slide.find(".//{*}txBody").findall(f"{a}p")
@@ -275,6 +276,14 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
     rich, plain = slide.findall(f".//{a}bodyPr")[:2]
     assert rich.get("tIns") == "0"
     assert int(plain.get("tIns")) == round(-5.9 * 13.333 / 800 * EMU)
+    # Colour and underline alone must not reset the line pitch or first baseline.
+    caption_body = square.findall(".//{*}spTree/{*}sp")[-1].find("{*}txBody")
+    styles = caption_body.findall(f"{a}p/{a}r/{a}rPr")
+    assert styles[1].find(f"{a}solidFill/{a}srgbClr").get("val") == "AA3300"
+    assert styles[-1].get("u") == "sng"
+    assert caption_body.find(f"{a}bodyPr").get("tIns") == plain.get("tIns")
+    assert [n.get("val") for n in caption_body.findall(f"{a}p/{a}pPr/{a}lnSpc/{a}spcPts")] == [
+        n.get("val") for n in pitches[2:]]
     assert all(plain.get(edge) == "0" for edge in ("lIns", "rIns", "bIns"))
     # mixed-style runs keep their own styles
     r0, r1, r2 = paras[0].findall(f"{a}r")

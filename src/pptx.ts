@@ -279,8 +279,26 @@ function clipsBounds(mask: { x: number; y: number }[], bounds: Box) {
 // CSS centres the font metrics in each line. With exact point spacing, Impress places
 // the first baseline one fifth of an em above the end of the line. Keep the original
 // editable box and align its first line using the canvas font, independent of the glyphs.
+// Colour and decoration leave the canvas line box unchanged. Use the
+// measured layer font only when it also describes every styled run.
+function hasMixedMetrics(p: TextShape['props']) {
+  const doc = p.rich as RichDoc | null
+  for (const paragraph of doc?.content ?? []) {
+    for (const node of paragraph.content ?? []) {
+      for (const mark of node.marks ?? []) {
+        if (mark.type === 'italic' || (mark.type === 'bold' && p.weight !== 700)) return true
+        if (mark.type !== 'textStyle') continue
+        const { fontFamily, fontSize } = mark.attrs ?? {}
+        if (fontFamily && cssFamily(fontFamily) !== cssFamily(p.font)) return true
+        if (fontSize && fontSize !== `${p.size}px`) return true
+      }
+    }
+  }
+  return false
+}
+
 function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContext2D | null): PptxGenJS.TextPropsOptions {
-  if (!ctx || p.rich || !(p.line > 0)) return { margin: 0 }
+  if (!ctx || !(p.line > 0) || hasMixedMetrics(p)) return { margin: 0 }
   const pitch = p.size * p.line
   const points = k * PT_PER_IN
   ctx.save()
