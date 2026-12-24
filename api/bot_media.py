@@ -57,12 +57,16 @@ def _display_op(frame: av.VideoFrame):
     return _VIDEO_TRANSPOSE.get((a, b, c, d))
 
 
-def _display_frame(frame: av.VideoFrame, stream: av.VideoStream) -> Image.Image:
+def _video_alpha(frame: av.VideoFrame) -> bool:
+    return frame.format.has_palette or any(c.is_alpha for c in frame.format.components)
+
+
+def _display_frame(frame: av.VideoFrame, stream: av.VideoStream, *, matte=None, metadata=None) -> Image.Image:
     # Match the browser's natural video size before applying the display matrix.
     # Non-square samples expand one axis, rounded to the nearest whole display pixel.
+    width, height = frame.width, frame.height
     sar = stream.sample_aspect_ratio
     if sar and sar > 0 and sar != 1:
-        width, height = frame.width, frame.height
         if sar > 1:
             width = int(width * sar + Fraction(1, 2))
         else:
@@ -70,6 +74,23 @@ def _display_frame(frame: av.VideoFrame, stream: av.VideoStream) -> Image.Image:
         # Metadata alone must not cause an unbounded allocation.
         if width * height > 4096 * 2160 or max(width, height) > 16384:
             raise ValueError("video pixel aspect ratio exceeds the preview size limit")
+
+    if _video_alpha(frame):
+        # to_image() discards alpha. Composite before scaling so invisible RGB
+        # cannot tint the edge of a moving mark or trigger a false flash.
+        color = matte or "#e5e5e5"
+        rgba = frame.reformat(format="rgba")
+        plane = rgba.planes[0]
+        source = Image.frombuffer("RGBA", (frame.width, frame.height), plane, "raw", "RGBA", plane.line_size, 1)
+        image = Image.new("RGB", source.size, color)
+        image.paste(source, mask=source.getchannel("A"))
+        if image.size != (width, height):
+            image = image.resize((width, height), Image.Resampling.BICUBIC)
+        if metadata is not None:
+            metadata["preview_matte"] = color
+    elif matte is not None:
+        raise ValueError("matte requires video frames decoded with alpha or an animated image")
+    elif (width, height) != (frame.width, frame.height):
         image = frame.to_image(width=width, height=height, interpolation="BICUBIC")
     else:
         image = frame.to_image()
@@ -140,7 +161,8 @@ def _open_video(path, metadata):
 
 
 def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None, *,
-                 at_s: list[float] | None = None, metadata: dict | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
+                 at_s: list[float] | None = None, matte: str | None = None,
+                 metadata: dict | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
     """Sample displayed frames at elapsed seconds or evenly spaced midpoints, labelled by relative PTS."""
     if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
         raise ValueError("video sample times must be finite")
@@ -173,7 +195,8 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
                 following = next(decoded, None)
             if current is None or current.is_corrupt:
                 raise ValueError("cannot verify video sample")
-            frames.append((float((current.pts - origin) * base), _display_frame(current, stream)))
+            image = _display_frame(current, stream, matte=matte, metadata=metadata)
+            frames.append((float((current.pts - origin) * base), image))
     return frames, duration
 
 
@@ -254,7 +277,7 @@ class _PreviewRuns:
             self.best = {"frames": self.length, "first_s": float(self.first), "last_s": float(start_s)}
 
 
-def transient_frames(path: str, *, scan_box=None, metadata: dict | None = None):
+def transient_frames(path: str, *, scan_box=None, matte: str | None = None, metadata: dict | None = None):
     """Rank interior frames only. Keep one window and the best triplet, never the full clip."""
     with _open_video(path, metadata) as (container, stream):
         window, previews = deque(maxlen=3), deque(maxlen=3)
@@ -269,9 +292,10 @@ def transient_frames(path: str, *, scan_box=None, metadata: dict | None = None):
                 raise ValueError("transient requires increasing timestamps and fixed frame geometry")
             window.append(frame)
             # Normalize cells before comparing. Keep the three originals for full-size review.
-            if scan_box is not None:
+            if scan_box is not None or _video_alpha(frame):
                 # Match the visible crop after pixel aspect and orientation corrections.
-                previews.append(_transient_preview(_display_frame(frame, stream), scan_box))
+                image = _display_frame(frame, stream, matte=matte, metadata=metadata)
+                previews.append(_transient_preview(image, scan_box))
             else:
                 sample = frame.to_image(width=128, height=128, interpolation="AREA")
                 op = geometry[2]
@@ -284,7 +308,8 @@ def transient_frames(path: str, *, scan_box=None, metadata: dict | None = None):
         if best is None:
             raise ValueError("transient requires at least three frames")
         score, x, y, chosen = best
-        frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream)) for f in chosen]
+        frames = [(float((f.pts - origin) * stream.time_base),
+                   _display_frame(f, stream, matte=matte, metadata=metadata)) for f in chosen]
         report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs.report())
         return frames, video_duration(container, origin, last=frame, metadata=metadata), report
 
@@ -322,7 +347,8 @@ def _longest_hold(edges_ms, *, includes_last: bool) -> dict:
     }}
 
 
-def loop_review(path: str, *, metadata: dict | None = None) -> tuple[list[tuple[float, Image.Image]], float, dict]:
+def loop_review(path: str, *, matte: str | None = None,
+                metadata: dict | None = None) -> tuple[list[tuple[float, Image.Image]], float, dict]:
     """Decode short loops through EOF, including delayed frames. Never guess the last PTS."""
     with _open_video(path, metadata) as (container, stream):
         head, tail = [], deque(maxlen=2)
@@ -341,8 +367,8 @@ def loop_review(path: str, *, metadata: dict | None = None) -> tuple[list[tuple[
             tail.append(head.pop())
         # An audio tail or a container estimate is not a reliable end for the last frame.
         edges = [(pts - origin) * stream.time_base * 1000 for pts in timestamps]
-        frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream))
-                  for f in [*tail, *head]]
+        frames = [(float((f.pts - origin) * stream.time_base),
+                   _display_frame(f, stream, matte=matte, metadata=metadata)) for f in [*tail, *head]]
         return frames, duration, _longest_hold(edges, includes_last=False)
 
 

@@ -62,6 +62,37 @@ async def test_view_video_reports_audio_streams(fresh_user_dir, audio_amplitude,
     assert result["audio_streams"] == expected
 
 
+async def test_video_review_sees_alpha_only_flash(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    path = fresh_user_dir / "output" / "mark.mkv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with av.open(str(path), "w") as out:
+        stream = out.add_stream("ffv1", rate=4)
+        codec = stream.codec_context
+        codec.width, codec.height, codec.pix_fmt = 65, 48, "bgra"
+        for tick, alpha in enumerate((0, 0, 128, 0)):
+            # Constant RGB. Only the opacity of the mark changes.
+            row = bytes((24, 48, 96, alpha)) * 65
+            frame = av.VideoFrame(65, 48, "bgra")
+            frame.pts, frame.time_base = tick, Fraction(1, 4)
+            plane = frame.planes[0]
+            plane.update(row.ljust(plane.line_size, b"\0") * 48)
+            for packet in stream.encode(frame):
+                out.mux(packet)
+        for packet in stream.encode():
+            out.mux(packet)
+
+    view = TOOLS["view_video"]["handler"]
+    args = {"url": "/api/view?filename=mark.mkv&type=output", "transient": True}
+    visible = await view({**args, "matte": "#FFFFFF"})
+    assert visible["preview_matte"] == "#ffffff"
+    assert visible["frames_at_s"] == [0.25, 0.5, 0.75]
+    assert visible["transient"]["score"] == 116
+    hidden = await view({**args, "matte": "#603018"})
+    assert hidden["transient"]["score"] == 0
+
+
 async def test_view_video_uses_video_duration_with_an_audio_tail(fresh_user_dir):
     from ComfyArt.api.mcp_tools.media import TOOLS
 

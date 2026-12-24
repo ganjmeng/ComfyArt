@@ -16,16 +16,16 @@ def _review_motion(path, *, transient=False, boundary=False, scan_box=None, **sa
     cycle = animated_image(path, transient=transient, boundary=boundary, scan_box=scan_box, **sampling)
     if cycle is not None:
         return cycle
-    if "matte" in sampling:
-        raise ValueError("matte is only available for animated WebP, GIF or APNG")
+    # animated_image validates the color before dispatching by file signature.
+    matte = sampling.pop("matte").lower() if "matte" in sampling else None
     metadata = {}
     if transient:
-        return (*transient_frames(path, scan_box=scan_box, metadata=metadata), metadata)
+        return (*transient_frames(path, scan_box=scan_box, matte=matte, metadata=metadata), metadata)
     if boundary:
-        frames, duration, timing = loop_review(path, metadata=metadata)
+        frames, duration, timing = loop_review(path, matte=matte, metadata=metadata)
         metadata.update(timing)
     else:
-        frames, duration = video_frames(path, metadata=metadata, **sampling)
+        frames, duration = video_frames(path, matte=matte, metadata=metadata, **sampling)
     return frames, duration, None, metadata
 
 
@@ -45,7 +45,7 @@ async def _view_video(args: dict) -> dict:
     boundary = args.get("loop_boundary") is True
     if args.get("transient") is True:
         if boundary or any(key in args for key in ("start", "end", "frames", "at_s")):
-            raise ValueError("use transient only with url and optional crop and scan_crop")
+            raise ValueError("use transient only with url and optional crop, scan_crop and matte")
         sampling = {"transient": True, "scan_box": box if scan else None}
     elif "at_s" in args:
         times = args["at_s"]
@@ -113,7 +113,7 @@ TOOLS: dict[str, dict] = {
         "description": (
             "Look inside a video or one animated WebP, GIF or APNG cycle (2-900 frames, up to 64 MiB, "
             "8,847,360 pixels/frame, separate poster excluded). "
-            "For animated images only, matte sets a #RRGGBB background for transparency in the preview "
+            "For animated images and video decoded with alpha, matte sets a #RRGGBB background for preview "
             "and visual checks (default #e5e5e5). preview_matte reports the color. The file is unchanged. "
             "For tagged animations preview_icc reports converted_to_srgb before compositing or unapplied. "
             "If unapplied, verify colors separately. "
@@ -149,7 +149,7 @@ TOOLS: dict[str, dict] = {
             "(same fields, channel names the measured chroma band). Inspect this box even if luma is steady. "
             "Optional seam_reversal flags the strongest one-frame RGB reversal across a hypothetical loop "
             "(frame first or last, score 1-255 at 128x128, full-frame box_px). Check the original detail. "
-            "For suspected single-frame flicker use transient=true with url and optional crop and scan_crop "
+            "For suspected single-frame flicker use transient=true with url and optional crop, scan_crop and matte "
             "(3-900 frames). Scan all interior frames for a local change that immediately reverses. "
             "Returns before/candidate/after, frames_scanned, strongest 8x8 grid box_px on the full frame "
             "and RGB reversal score (0-255). Zero means no signal at 128x128, box_px null. Motion can score high. "
