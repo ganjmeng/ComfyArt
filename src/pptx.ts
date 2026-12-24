@@ -3,6 +3,7 @@ import PptxGenJS from 'pptxgenjs'
 import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { cssFamily, pptxFontFace, withFontFallback } from './fontName'
+import { t } from './i18n'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
@@ -44,11 +45,30 @@ function boundsOf(editor: Editor, ids: TLShapeId[]) {
   return { x, y, w: Math.max(...b.map((r) => r.maxX)) - x, h: Math.max(...b.map((r) => r.maxY)) - y }
 }
 
-const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
+const dataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
   const r = new FileReader()
+  r.onerror = r.onabort = () => reject(new Error(t('exportDialog.imageReadFailed')))
   r.onload = () => resolve(String(r.result))
   r.readAsDataURL(blob)
 })
+
+// A login page or an expired asset can return 200. Verify the exact data
+// that will be embedded, without fetching the URL a second time.
+async function originalImage(src: string) {
+  try {
+    const response = await fetch(src)
+    if (!response.ok) throw new Error()
+    const blob = await response.blob()
+    if (!blob.size) throw new Error()
+    const data = await dataUrl(blob)
+    const image = new Image()
+    image.src = data
+    await image.decode()
+    return data
+  } catch {
+    throw new Error(t('exportDialog.imageReadFailed'))
+  }
+}
 
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
 const expandHex = (color: string) => /^#[\da-f]{3,4}$/i.test(color) ? '#' + color.slice(1).replace(/./g, '$&$&') : color
@@ -362,7 +382,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       const flip = (s as TLImageShape).props.flipX || (s as TLImageShape).props.flipY
       // Rendered fallbacks already include layer opacity. Only the original asset needs it.
       if (flip) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
-      const data = await dataUrl(await (await fetch(asset.props.src)).blob())
+      const data = await originalImage(asset.props.src)
       return slide.addImage({ ...nativeBox(editor, s as TLImageShape, at, k), data, transparency: (1 - opacity) * 100 })
     }
   }

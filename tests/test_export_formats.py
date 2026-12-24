@@ -384,3 +384,17 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
     assert [call["ids"] for call in exported_gradient["calls"]] == [
         ["shape:radial"], ["shape:rotated-parent"], ["shape:inset"], ["shape:translucent"],
     ]
+
+
+@needs_node
+def test_editable_pptx_rejects_unreadable_originals_and_allows_retry(exported):
+    data, out = exported
+    for case in ("http", "invalid"):
+        failed = data["result"][case]
+        assert failed["errors"] and not failed["closed"] and not failed["files"]
+    valid = data["result"]["valid"]
+    assert valid["closed"] and not valid["errors"]
+    with zipfile.ZipFile(out / ("valid-" + valid["files"][0])) as deck:
+        media, = (p for p in deck.namelist() if p.startswith("ppt/media/") and not p.endswith("/"))
+        with Image.open(io.BytesIO(deck.read(media))) as photo:
+            assert photo.size == (400, 300) and photo.getpixel((0, 0)) == COLORS[photo.size]

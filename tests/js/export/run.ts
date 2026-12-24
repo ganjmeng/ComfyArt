@@ -202,4 +202,21 @@ for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-t
 result['pptx-gradient'] = await recordExport('pptx-gradient', 'pptx-text', ['shape:g1', 'shape:g2'], 1)
 // #169: clicking Export with untouched defaults uses 2x
 result.default = await recordExport('default', null, ['shape:f1'], 0)
+// A failed original must leave the dialog open without a broken download.
+shapes['shape:photo'] = { type: 'image', x: 0, y: 0, w: 400, h: 300 }
+props['shape:photo'] = { assetId: 'asset:photo' }
+Object.assign(editor, { getAsset: () => ({ props: { src: 'offline:photo' } }) })
+const png = readFileSync(path.join(fix, '400x300.png'))
+g.Image = class {
+  src = ''
+  async decode() {
+    if (this.src !== `data:image/png;base64,${png.toString('base64')}`) throw new Error('invalid image')
+  }
+}
+for (const [name, status, bytes] of [
+  ['http', 404, png], ['invalid', 200, png.subarray(0, 12)], ['valid', 200, png],
+] as const) {
+  g.fetch = async () => new Response(bytes, { status, headers: { 'Content-Type': 'image/png' } })
+  result[name] = await recordExport(name, 'pptx-text', ['shape:photo'], 1)
+}
 console.log(JSON.stringify({ result, defaults, toImageCalls, net }))
