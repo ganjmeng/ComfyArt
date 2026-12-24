@@ -32,6 +32,7 @@ def exported(tmp_path_factory):
         Image.new("RGB", (w, h), c).save(fix / f"{w}x{h}.png")
         Image.new("RGB", (w, h), c).save(fix / f"{w}x{h}.jpg", quality=90)
     Image.new("RGB", (2400, 400), (35, 69, 103)).save(fix / "2400x400.png")
+    Image.new("RGBA", (9, 6), (12, 60, 150, 100)).save(fix / "alpha.png")
     bundle = base / "run.mjs"
     # Offline PATH, but keep `node` resolvable. rolldown's shebang is `#!/usr/bin/env node`, and
     # node_ready() is true when node lives outside /usr/bin (nvm, exec-daemon) (#804).
@@ -408,6 +409,19 @@ def test_editable_pptx_rejects_unreadable_originals_and_allows_retry(exported):
         media, = (p for p in deck.namelist() if p.startswith("ppt/media/") and not p.endswith("/"))
         with Image.open(io.BytesIO(deck.read(media))) as photo:
             assert photo.size == (400, 300) and photo.getpixel((0, 0)) == COLORS[photo.size]
+
+
+@needs_node
+def test_editable_slide_embeds_decoded_avif_and_original_png(exported):
+    data, out = exported
+    for key, original in (("avif", "alpha.png"), ("relabel", "400x300.png")):
+        result = data["result"][key]
+        assert result["closed"] and not result["errors"] and not result["calls"]
+        with zipfile.ZipFile(out / (key + "-" + result["files"][0])) as deck:
+            media, = (p for p in deck.namelist() if p.startswith("ppt/media/") and not p.endswith("/"))
+            assert media.endswith(".png") and deck.read(media) == (out.parent / "fix" / original).read_bytes()
+            slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+            assert len(slide.findall(".//{*}pic")) == 1
 
 
 @needs_node

@@ -3,6 +3,7 @@ import PptxGenJS from 'pptxgenjs'
 import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
+import { canvasBlob } from './canvasBlob'
 import { cssFamily, pptxFontFace, withFontFallback } from './fontName'
 import { t } from './i18n'
 import { inlinePixels } from './inlineFontSize'
@@ -64,6 +65,24 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
   r.readAsDataURL(blob)
 })
 
+// The response MIME may be missing or belong to a different format. It
+// also determines the package media extension, so correct it before decode.
+async function slideImageType(blob: Blob) {
+  const bytes = await blob.slice(0, 64).arrayBuffer()
+  const header = String.fromCharCode(...new Uint8Array(bytes))
+  if (header.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png'
+  if (header.startsWith('\xff\xd8\xff')) return 'image/jpeg'
+  if (/^GIF8[79]a/.test(header)) return 'image/gif'
+  if (header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP') return 'image/webp'
+  if (header.slice(4, 8) === 'ftyp') {
+    const end = new DataView(bytes).getUint32(0)
+    for (let i = 8; i + 4 <= Math.min(header.length, end); i += 4) {
+      if (i !== 12 && ['avif', 'avis'].includes(header.slice(i, i + 4))) return 'image/avif'
+    }
+  }
+  return blob.type
+}
+
 // A login page or an expired asset can return 200. Verify the exact data
 // that will be embedded, without fetching the URL a second time.
 async function originalImage(src: string) {
@@ -72,10 +91,22 @@ async function originalImage(src: string) {
     if (!response.ok) throw new Error()
     const blob = await response.blob()
     if (!blob.size) throw new Error()
-    const data = await dataUrl(blob)
+    const type = await slideImageType(blob)
+    const data = await dataUrl(type === blob.type ? blob : blob.slice(0, blob.size, type))
     const image = new Image()
     image.src = data
     await image.decode()
+    // Impress can silently drop a valid AVIF. Keep the picture editable,
+    // including its alpha, without flattening the page or fetching it twice.
+    if (type === 'image/avif') {
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const ctx = canvas.getContext('2d')
+      if (!ctx || !canvas.width || !canvas.height) throw new Error()
+      ctx.drawImage(image, 0, 0)
+      return await dataUrl(await canvasBlob(canvas))
+    }
     return data
   } catch {
     throw unreadableImage()

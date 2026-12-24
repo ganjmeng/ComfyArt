@@ -227,6 +227,38 @@ for (const [name, status, bytes] of [
   g.fetch = async () => new Response(bytes, { status, headers: { 'Content-Type': 'image/png' } })
   result[name] = await recordExport(name, 'pptx-text', ['shape:photo'], 1)
 }
+// Reuse the offline decoder boundary. A transparent canvas stands in for
+// decoded AVIF pixels. Neither conversion nor MIME repair needs another fetch.
+const prevDoc = g.document, prevImage = g.Image
+const avif = Buffer.from('00000018667479706d69663100000000617669666d696631', 'hex')
+const alphaPng = readFileSync(path.join(fix, 'alpha.png'))
+let drawn = false
+g.Image = class {
+  src = ''
+  naturalWidth = 9
+  naturalHeight = 6
+  async decode() {
+    if (this.src !== `data:image/avif;base64,${avif.toString('base64')}`) throw new Error('incorrect image type')
+  }
+}
+g.document = { createElement: () => ({
+  width: 0, height: 0,
+  getContext: () => ({ drawImage: () => { drawn = true } }),
+  toBlob(cb: (b: Blob | null) => void, type: string) {
+    cb(drawn && type === 'image/png' && this.width === 9 && this.height === 6 ? new Blob([alphaPng], { type }) : null)
+  },
+}) }
+let reads = 0
+g.fetch = async () => {
+  reads++
+  return new Response(avif, { headers: { 'Content-Type': 'image/png' } })
+}
+result.avif = await recordExport('avif', 'pptx-text', ['shape:photo'], 1)
+if (reads !== 1) throw new Error('expected one AVIF fetch')
+g.document = prevDoc
+g.Image = prevImage
+g.fetch = async () => new Response(png, { headers: { 'Content-Type': 'image/avif' } })
+result.relabel = await recordExport('relabel', 'pptx-text', ['shape:photo'], 1)
 // A page can change while another page is waiting on a photo or rasterization.
 const pair = ['shape:f1', 'shape:f2']
 children[pair[0]] = ['shape:photo']
