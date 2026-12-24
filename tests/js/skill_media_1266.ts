@@ -694,6 +694,20 @@ async function main() {
   shapes.set(note.id, time)
   assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
   assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_low_contrast, [0])
+  // A curved backing must cover the actual text box, not just its centre.
+  panel.props.radius = 12
+  assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
+  panel.props.radius = 22
+  assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
+  panel.props.kind = 'ellipse'
+  time.x = 28
+  time.props.w = 54
+  assert.deepEqual((await contrast({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+  time.x = 10
+  time.props.w = 80
+  assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
+  panel.props.kind = 'rect'
+  panel.props.radius = 0
   // Each opacity alone is legible. Together they wash the label out.
   time.props.color = '#224a'
   time.opacity = .6
@@ -764,6 +778,17 @@ async function main() {
     assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
     time.opacity = 1
     time.props.color = '#aaa'
+    // The label misses the filled ellipse, then clips its edge.
+    panel.props.kind = 'ellipse'
+    panel.x = 85
+    panel.y = 30
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    panel.y = 5
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    panel.props.kind = 'rect'
+    panel.x = 110
+    style.radius = 32
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
     style.radius = 40
     assert.equal((await read(exactText)).required_text_low_contrast, undefined)
   } finally {

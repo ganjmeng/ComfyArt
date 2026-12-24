@@ -725,7 +725,7 @@ function opaquePanel(p: VectorShape['props']) {
 
 // In panel coordinates a rounded rectangle is a smaller box expanded by a
 // disk. Scale an ellipse to a unit disk so the same tests cover both.
-function panelContact(p: VectorShape['props'], corners: Box['corners']) {
+function panelContact(p: Pick<VectorShape['props'], 'kind' | 'w' | 'h' | 'radius'>, corners: Box['corners']) {
   const { w, h } = p
   if (!overlapsBox(Box.FromPoints(corners), w, h)) return
   const ellipse = p.kind === 'ellipse'
@@ -822,7 +822,7 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
   if (ink === undefined || at < 0) return false
   const overlays: NonNullable<typeof ink>[] = []
 
-  // Trace fully covering flat rectangles to an opaque base. Test containment
+  // Trace fully backing solid panels to an opaque base. Test containment
   // in each sibling's own coordinates, including relative rotations.
   const transform = editor.getShapeLocalTransform(shape)
   const corners = transform.applyToPoints(new Box(0, 0, w, h).corners)
@@ -834,14 +834,19 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
     const { w: width, h: height } = layer.props
     if (!(width > 0 && height > 0) || (layer.type === TEXT && height <= 1)) return false
     const matrix = editor.getShapeLocalTransform(layer)
-    const box = Box.FromPoints(matrix.clone().invert().applyToPoints(corners))
+    const local = matrix.clone().invert().applyToPoints(corners)
+    const box = Box.FromPoints(local)
     if (!overlapsBox(box, width, height)) continue
     const points = matrix.applyToPoints(new Box(0, 0, width, height).corners)
     if (!overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)) continue
-    if (layer.type !== VECTOR || !(layer.opacity > 0 && layer.opacity <= 1) || box.x < -1e-6 || box.y < -1e-6 ||
-        box.maxX > width + 1e-6 || box.maxY > height + 1e-6) return false
+    if (layer.type !== VECTOR || !(layer.opacity > 0 && layer.opacity <= 1)) return false
     const p = layer.props
-    if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' || p.stroke) return false
+    if ((p.kind !== 'rect' && p.kind !== 'ellipse') || p.stroke || p.blend !== 'normal') return false
+    // A label in the unused corner sees the layer below. A label crossing
+    // the curve has no single background to compare against.
+    const contact = panelContact(p, local)
+    if (!contact) continue
+    if (contact !== 'covered' || p.fillType !== 'solid') return false
     const paint = hexPaint(p.fill)
     if (!paint) return false
     paint.a *= layer.opacity
@@ -851,9 +856,9 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
   // Only an explicit fill is stable across transparent and themed exports.
   // The corners are already in the direct parent's coordinate space.
   const { fill, radius, stroke: border } = artboardStyle(frame)
-  return typeof fill === 'string' && !radius && !border &&
+  return typeof fill === 'string' && !border &&
     lowTextContrast(ink, hexPaint(fill), shape.opacity, overlays) &&
-    corners.every(({ x, y }) => x >= 0 && y >= 0 && x <= frame.props.w && y <= frame.props.h)
+    panelContact({ kind: 'rect', w: frame.props.w, h: frame.props.h, radius: radius ?? 0 }, corners) === 'covered'
 }
 
 function matchesImageSource(editor: Editor, shape: TLShape, source: string) {

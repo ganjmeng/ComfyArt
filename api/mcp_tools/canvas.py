@@ -3726,9 +3726,9 @@ SPECS: dict[str, dict] = {
              "required_text_image_overlaps flags other measured direct "
              "matches by zero-based index when a higher sibling image box overlaps. Inspect actual pixels for "
              "transparency, crop and legibility. required_text_low_contrast flags zero-based indices below "
-             "3:1 for plain hex text on an opaque hex rectangle or explicit opaque hex artboard fill. "
-             "This layer estimate includes fully backing solid hex rectangles with normal blend, "
-             "compositing color alpha and layer opacity for both text and backgrounds. "
+             "3:1 for plain hex text on an opaque hex panel or explicit opaque hex artboard fill. "
+             "Only solid hex rectangles (including rounded) and ellipses fully backing the text box count, "
+             "with normal blend and composited color alpha and layer opacity for text and backgrounds. "
              "Inspect small type and complex backgrounds separately even without warnings. No OCR."},
          "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
