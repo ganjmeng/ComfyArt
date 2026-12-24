@@ -18,7 +18,7 @@ from threading import Lock
 from typing import NamedTuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
@@ -559,6 +559,27 @@ class ThumbnailRequest(NamedTuple):
     spread: str | None
     sampling: str | None = None
 
+    @property
+    def requires_opaque(self) -> bool:
+        return bool(self.background or self.glare or self.vision or self.spread or self.sampling)
+
+    def matches_pixels(self, image: Image.Image) -> bool:
+        """Check visible evidence, including neutral RGB and indexed legacy previews."""
+        if not self.gray and not self.requires_opaque:
+            return True
+        rgba = _preview_rgba(image)
+        alpha = rgba.getchannel("A")
+        if self.requires_opaque and alpha.getextrema()[0] != 255:
+            return False
+        if self.gray or self.spread:
+            red, green, blue, _ = _preview_srgb(rgba, image.mode).split()
+            # Ignore hidden colors only at zero alpha. Taking the minimum keeps
+            # even a one-code channel difference at a translucent edge.
+            for channel in (red, blue):
+                if ImageChops.darker(ImageChops.difference(channel, green), alpha).getbbox():
+                    return False
+        return True
+
 
 def thumbnail_request(args: dict) -> ThumbnailRequest | None:
     """Use the same size and color mode for rendering and preview reuse."""
@@ -633,7 +654,7 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
         if background:
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
-        if (glare or vision or request.spread or request.sampling) and small.getextrema()[3][0] != 255:
+        if request.requires_opaque and small.getextrema()[3][0] != 255:
             raise ValueError("Thumbnail glare, spread, sampling or vision simulation needs an opaque design. Include the intended background first.")
         # Measure luminance before resampling. Mixing encoded RGB first can
         # outline equal-luminance lettering that should disappear in grayscale.

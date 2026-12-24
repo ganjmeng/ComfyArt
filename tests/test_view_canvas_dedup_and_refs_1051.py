@@ -1035,6 +1035,33 @@ async def test_first_read_rejects_overview_or_cues_before_caching(monkeypatch):
     assert (await provider._mcp_call_tool(None, "unused", "view_canvas", width))[1]
 
 
+def test_first_read_checks_visible_color_and_opacity():
+    import base64
+    import io
+    from PIL import Image
+
+    def accepts(image, **modes):
+        buf = io.BytesIO()
+        image.save(buf, "PNG")
+        args = dict(ids=["loose:1"], thumbnail_only=True, thumbnail_width=96, **modes)
+        info = dict(width=96, height=64, **{k.removeprefix("thumbnail_"): v for k, v in modes.items()})
+        url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        return local_llm._valid_first_read(args, dict(thumbnail_only=True, thumbnail=info), url)
+
+    art = Image.new("RGBA", (96, 64), "gray")
+    assert accepts(art, thumbnail_spread="dark")
+    art.putpixel((95, 63), (128, 128, 129, 255))
+    assert not accepts(art, thumbnail_spread="dark")
+    assert not accepts(art, thumbnail_grayscale=True)
+    art.putpixel((95, 63), (129, 128, 128, 1))
+    assert not accepts(art, thumbnail_grayscale=True)
+    art.putpixel((95, 63), (129, 128, 128, 0))
+    assert accepts(art, thumbnail_grayscale=True)
+    assert not accepts(art, thumbnail_background="#ffffff")
+    assert not accepts(art, thumbnail_glare=True)
+    assert accepts(art)
+
+
 async def test_thumbnail_glare_requires_both_requested_modes(monkeypatch):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
     info = {"width": 96, "height": 64, "glare": True}

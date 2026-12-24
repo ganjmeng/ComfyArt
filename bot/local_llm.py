@@ -545,7 +545,7 @@ def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
             if png.size != size or png.is_animated or "exif" in png.info:
                 return False
             png.load()
-            return True
+            return request.matches_pixels(png)
     except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
         return False
 
