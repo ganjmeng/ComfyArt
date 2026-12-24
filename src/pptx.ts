@@ -53,6 +53,26 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
 const transparency = (color: string, opacity = 1) => (1 - alphaOf(color) * opacity) * 100
 
+// Rich text can round-trip through the browser as rgb() or rgba().
+// Keep the decimal alpha until the layer and ancestor opacity are applied.
+function slideTextColor(value: string, opacity: number) {
+  let color = value.trim()
+  if (color.toLowerCase() === 'transparent') color = '#00000000'
+  if (/^#[\da-f]{3,4}$/i.test(color)) color = '#' + color.slice(1).replace(/./g, '$&$&')
+
+  const rgb = /^rgba?\(([^()]+)\)$/i.exec(color)
+  if (rgb) {
+    const parts = rgb[1].trim().split(/\s*[,/]\s*|\s+/)
+    if ((parts.length === 3 || parts.length === 4) && parts.every((v) => /^\d*\.?\d+%?$/.test(v))) {
+      const channel = (v: string, max: number) => Math.min(1, parseFloat(v) / (v.endsWith('%') ? 100 : max))
+      const digits = parts.slice(0, 3).map((v) => Math.round(channel(v, 255) * 255).toString(16).padStart(2, '0'))
+      color = '#' + digits.join('')
+      if (parts[3]) opacity *= channel(parts[3], 1)
+    }
+  }
+  return { color: hex(color), transparency: transparency(color, opacity) }
+}
+
 // pptxgenjs 4 writes fontFace directly into a double-quoted XML attribute.
 const slideFont = (font: string) => pptxFontFace(font)
   .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -108,7 +128,7 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, d
       return {
         text: text[j],
         options: {
-          color: hex(color), transparency: transparency(color, opacity),
+          ...slideTextColor(color, opacity),
           ...(style.fontFamily?.trim() ? { fontFace: slideFont(style.fontFamily) } : {}),
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
@@ -350,7 +370,8 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       ? { color: hex(p.stroke), size: Math.max(1, p.size / 24) * k * PT_PER_IN }
       : undefined
     // Impress clips translucent text to its untracked width when spacing is positive.
-    const translucent = alphaOf(p.color) < 1 || opacity < 1
+    const ink = slideTextColor(p.color, opacity)
+    const translucent = ink.transparency > 0
     if ((p.transform === 'capitalize' && !Intl.Segmenter) ||
       (p.stroke && !outline) || (p.letter > 0 && translucent) ||
       ((s.rotation || outline) && (p.transform !== 'none' || p.decoration !== 'none' || translucent))) {
@@ -361,7 +382,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       ...decorations(p.decoration),
       charSpacing: p.letter * k * PT_PER_IN, outline,
-      color: hex(p.color), transparency: transparency(p.color, opacity),
+      ...ink,
       bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
     })
   }

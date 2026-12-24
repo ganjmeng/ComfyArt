@@ -279,7 +279,9 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
     # Colour and underline alone must not reset the line pitch or first baseline.
     caption_body = square.findall(".//{*}spTree/{*}sp")[-1].find("{*}txBody")
     styles = caption_body.findall(f"{a}p/{a}r/{a}rPr")
-    assert styles[1].find(f"{a}solidFill/{a}srgbClr").get("val") == "AA3300"
+    entry_color = styles[1].find(f"{a}solidFill/{a}srgbClr")
+    assert entry_color.get("val") == "AA3300"
+    assert entry_color.find(f"{a}alpha").get("val") == "50000"
     assert styles[-1].get("u") == "sng"
     assert caption_body.find(f"{a}bodyPr").get("tIns") == plain.get("tIns")
     assert [n.get("val") for n in caption_body.findall(f"{a}p/{a}pPr/{a}lnSpc/{a}spcPts")] == [
