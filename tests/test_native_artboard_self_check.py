@@ -796,6 +796,22 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     assert not any(event.t == "delta" or hint in event.text for event in events)
 
 
+def test_partial_export_reviews_only_distinct_successful_boards():
+    good = export_blocks({**CURRENT_RECEIPT, "required_text_low_contrast": [0]})
+    other = {**REQUEST, "id": "shape:other"}
+    failed = export_blocks({**CURRENT_RECEIPT, **other, "required_image_covered": True},
+                           request=other, call="failed", result_status="error")
+    blocks = [good[0], failed[0], failed[1], good[1]]
+    obs = [agent_loop.StepObservation(TOOL, "", b["text"], agent_loop._result_failed(b)) for b in blocks[2:]]
+    ready, frames, partial = agent_loop._export_review_batch(obs, blocks)
+    assert partial and frames == {FRAME} and ready == [obs[1]]
+    hint = agent_loop._export_followup(ready, "en", partial=partial)
+    assert "failed" in hint and "3:1" in hint and "view_canvas" in hint
+    assert "covers a required image" not in hint and "If all are satisfied" not in hint
+    failed[0]["input"] = REQUEST
+    assert agent_loop._export_review_batch(obs, blocks) is None
+
+
 def test_identical_png_warning_tracks_latest_receipt_per_board(saved_export_png):
     from ComfyArt.api.mcp_tools import canvas
 

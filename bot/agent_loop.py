@@ -1784,11 +1784,44 @@ def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str], *, text: str = "")
     return any(distinct[size] < required[size] for size in repeated)
 
 
-def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) -> str:
+def _export_review_batch(obs, blocks):
+    """Select receipts for the next review only. Delivery still checks the full history."""
+    ready = [o for o in obs if not o.failed]
+    if not ready:
+        return None
+    partial = len(ready) != len(obs)
+    if partial:
+        # Never isolate an earlier success from a failed retry on the same board.
+        # Results can arrive out of order. Each observation follows its result block.
+        uses = [b for b in blocks if b.get("type") == "tool_use"]
+        replies = [b for b in blocks if b.get("type") == "tool_result"]
+        if any(b.get("name") != "export_artboard" or not isinstance(b.get("input"), dict) for b in uses):
+            return None
+        boards = [b["input"].get("id") for b in uses]
+        calls = [b.get("id") for b in uses]
+        ids = [b.get("id") for b in replies]
+        if (len(calls) != len(obs) or len(ids) != len(obs)
+                or not all(isinstance(i, str) and i.strip() for i in boards + calls + ids)
+                or len(set(boards)) != len(obs) or len(set(calls)) != len(obs) or set(ids) != set(calls)):
+            return None
+        keep = {uid for uid, o in zip(ids, obs) if not o.failed}
+        blocks = [b for b in blocks if b.get("type") in ("tool_use", "tool_result") and b.get("id") in keep]
+    exports = sc_mod._artboard_exports(blocks)
+    if exports and len(exports) == len(ready) and all(s.content_revision for s in exports.values()):
+        return ready, set(exports), partial
+    return None
+
+
+def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, partial=False) -> str:
     """A valid receipt can still contain layout warnings. Keep tool data out of system text."""
     warning = ""
+    if partial:
+        warning = ("本批有导出失败，不能据此确认整批交付。复核已有回执，单独核对失败项，"
+                   "不要重复导出未改的成功稿或发起付费生成。\n" if lang == "zh" else
+                   "Some exports failed. Do not report the batch complete. Review existing receipts and check "
+                   "failed items separately. Do not re-export unchanged successes or start paid work.\n")
     if duplicate:
-        warning = ("不同画板导出的 PNG 内容相同。对照简报与回执核对每页内容，避免漏交。"
+        warning += ("不同画板导出的 PNG 内容相同。对照简报与回执核对每页内容，避免漏交。"
                    "保留有意的副本和已批准版本。不要重复导出未改版本或发起付费生成。"
                    "无法确认时如实说明，遵循用户指定的回复格式。\n" if lang == "zh" else
                    "Different boards exported identical PNG content. Check each page against the brief "
@@ -1877,7 +1910,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                 "Distinguish intentional layout from missing, clipped or obscured content. Disclose uncertainty. "
                 "Preserve approved versions. Only fix confirmed defects when authorized, then recheck and re-export "
                 "changed boards only. Check all deliverables and follow the requested reply format.")
-    if duplicate:
+    if duplicate or partial:
         return warning.rstrip()
     return warning + ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
             "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
@@ -2623,10 +2656,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             has_system = request_messages and request_messages[0].get("role") == "system"
             hint = ""
             if export_batch and has_system:
-                observations, recent = export_batch
+                observations, recent, partial = export_batch
                 delivery = _check_delivery(ctx.goal, ctx.blocks)
                 duplicate = _duplicate_png(delivery, recent, text=ctx.goal)
-                hint = _export_followup(observations, ctx.lang, duplicate=duplicate)
+                hint = _export_followup(observations, ctx.lang, duplicate=duplicate, partial=partial)
                 missing = _missing_export_sizes(ctx.goal, delivery, receipts=True)
                 if missing and len(missing) <= 240:
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"
@@ -2863,11 +2896,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                               ctx.run_id, stall, ctx.budget.used.steps)
                 else:
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
-            if (obs and len(tool_calls) == len(obs)
-                    and all(o.tool == "export_artboard" and not o.failed for o in obs)):
-                exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
-                if exports and len(exports) == len(obs) and all(s.content_revision for s in exports.values()):
-                    export_batch = obs, set(exports)
+            if obs and len(tool_calls) == len(obs) and all(o.tool == "export_artboard" for o in obs):
+                export_batch = _export_review_batch(obs, ctx.blocks[b_before:])
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:
