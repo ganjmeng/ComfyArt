@@ -471,6 +471,30 @@ async def test_canvas_review_preserves_one_pixel_color_in_small_previews(monkeyp
                 assert image.getpixel((17, 30)) == pytest.approx((224, 45, 100), abs=25)
 
 
+def test_planner_preserves_bounded_motion_sheet_chroma_only_for_video():
+    import base64
+    from io import BytesIO
+    from PIL import Image, JpegImagePlugin
+
+    def sheet(sampling):
+        buf = BytesIO()
+        art = Image.new("RGB", (768, 400), "#114fc7")
+        art.paste("#e81b25", (27, 12, 28, 48))
+        art.save(buf, "JPEG", quality=85, subsampling=sampling, comment=b"source-only")
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    for name, source, expected in (("view_video", 0, 0), ("view_video", 2, 2),
+                                   ("view_canvas", 0, 2), ("other", 0, 2)):
+        url = local_llm._tool_preview_url(name, sheet(source))
+        raw = base64.b64decode(url.split(",", 1)[1])
+        if name == "view_video":
+            assert b"source-only" not in raw
+        with Image.open(BytesIO(raw)) as image:
+            assert JpegImagePlugin.get_sampling(image) == expected
+            if expected == 0:
+                assert image.getpixel((27, 30))[0] > 180
+
+
 def test_planner_converts_profile_before_compositing():
     import base64
     from io import BytesIO

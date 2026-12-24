@@ -206,7 +206,7 @@ def _planner_gray(im: Image.Image) -> Image.Image:
     return frame
 
 
-def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
+def planner_jpeg(data: bytes, *, canvas_preview: bool = False, video_preview: bool = False) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -240,6 +240,19 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
+                        review_limit = 512 * 1024
+                        if video_preview:
+                            im.info.pop("comment", None)  # Pillow can carry JPEG notes across conversions.
+                        # Preserve a motion tool's fine type through the second JPEG encode.
+                        # Still normalize the image and drop metadata. Only upgrade
+                        # full-chroma inputs when both encodes fit the review allowance.
+                        if video_preview and long_edge <= PLANNER_LONG_EDGE and len(data) <= review_limit:
+                            from PIL.JpegImagePlugin import get_sampling
+
+                            if get_sampling(im) == 0:
+                                review = _encode_planner(im, full_chroma=True)
+                                if review["jpeg_bytes"] <= review_limit:
+                                    return review
                         return _encode_planner(im, full_chroma=full_chroma)
                     im.load()
                     # Match view_canvas contact sheets. Resolve color keys before
