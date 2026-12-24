@@ -205,7 +205,7 @@ const inertMarkup = /<(?:pre|code|template|noscript|script|style)(?=[\s/>])|\shi
 // Preview grids often wrap a thumbnail in a link to a different asset.
 // Parse inertly and key by source position: table recovery can reorder nodes.
 function galleryImages(source: string) {
-  const images = new Map<number, string>()
+  const images = new Map<number, { src: string; end: number }>()
   const ignored = new Uint8Array(imageTag.test(source) || inertMarkup.test(source) ? source.length : 0)
   if (!ignored.length) return { images, ignored }
   // An unclosed example such as <pre> in a Markdown code block must not
@@ -234,7 +234,7 @@ function galleryImages(source: string) {
       if (node.tagName === 'template' && loc) ignored.fill(1, loc.startOffset, loc.endOffset)
       if (!hidden && node.tagName === 'img' && node.namespaceURI === html.NS.HTML) {
         const src = node.attrs.find(attr => !attr.namespace && attr.name === 'src')?.value.trim()
-        if (loc && src) images.set(loc.startOffset, src)
+        if (loc?.startTag && src) images.set(loc.startOffset, { src, end: loc.startTag.endOffset })
       }
     } else if (hidden && node.nodeName === '#text' && node.sourceCodeLocation) {
       ignored.fill(1, node.sourceCodeLocation.startOffset, node.sourceCodeLocation.endOffset)
@@ -284,11 +284,11 @@ function* localImageLinks(source: string) {
       const [token, angle, bare, alt, label, tag] = match
       const at = offset + start + match.index
       if (!tag && ignored[at]) continue
-      const target = tag ? images.get(at + token.length - tag.length)
-        : angle ?? bare ?? references.get(referenceLabel(label || alt))
+      const image = tag ? images.get(at + token.length - tag.length) : undefined
+      const target = tag ? image?.src : angle ?? bare ?? references.get(referenceLabel(label || alt))
       if (!target || target.length > 768) continue
       try {
-        yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset }
+        yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset, tagEnd: image?.end }
       } catch {
         // Ignore only the malformed destination.
       }
@@ -299,11 +299,11 @@ function* localImageLinks(source: string) {
 // Resolve against this installed bundle, never a URL or a basename.
 function* bundledUses(source: string, images: Record<string, string>, documentPath: string) {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
-  for (const { target, offset } of localImageLinks(source)) {
+  for (const { target, offset, tagEnd } of localImageLinks(source)) {
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
-    if (Object.hasOwn(images, path)) yield { path, offset }
+    if (Object.hasOwn(images, path)) yield { path, offset, tagEnd }
   }
 }
 
@@ -324,19 +324,26 @@ export function linkedDesignImages(source: string, images: Record<string, string
   return paths
 }
 
-export function matchingDesignImages(source: string, images: Record<string, string>, documentPath: string, atLines: ReadonlySet<number>) {
+export function matchingDesignImages(source: string, images: Record<string, string>, documentPath: string,
+  hits: { line_offsets: number[]; match_offsets: number[] }) {
+  const atLines = new Set(hits.line_offsets)
   const matches = new Map<string, { offset: number; uses: number[] }>()
   const seen = new Map<string, number[]>()
   // Captions and restrictions may precede the search hit, or follow it under
   // another label. Keep the document order of hits, independent of first use.
-  for (const { path, offset } of bundledUses(source, images, documentPath)) {
+  for (const { path, offset, tagEnd } of bundledUses(source, images, documentPath)) {
     const hit = matches.get(path)
     if (hit) {
       if (offset !== hit.offset) addUse(hit.uses, offset)
     } else if (matches.size < 12) {
       const uses = seen.get(path) ?? []
-      if (atLines.has(offset)) {
-        matches.set(path, { offset, uses })
+      // A wrapped <img> may put the searchable caption on a later line.
+      // Exclude text after '>' on that same line and keep the opening context.
+      const line = atLines.has(offset) ? offset : tagEnd === undefined ? undefined
+        : hits.line_offsets.find((start, i) => start > offset && hits.match_offsets[i] < tagEnd)
+      if (line !== undefined) {
+        if (line !== offset) addUse(uses, offset)
+        matches.set(path, { offset: line, uses })
         seen.delete(path)
         if (matches.size === 12) seen.clear()
       } else {

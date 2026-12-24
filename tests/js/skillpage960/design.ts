@@ -405,7 +405,7 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
 {
   const lead = '🌊 study\r\n'.repeat(410)
   const role = '![cut] <a href="other.png"><IMG alt="[ink](other.png) `other.png` <!--" src="a%20b.png"></a> [grid](grid.png)'
-  const tail = 'Avoid [<img\r\n  src="a b.png">](other.png) glare.'
+  const tail = 'Avoid [<img\r\n  alt="final sample" src="a b.png">](other.png) glare.'
   const retired = ['<!-- <img src="other.png">', '![old](other.png) `other.png`', '[cut]: other.png', '```', '-->'].join('\r\n')
   const archive = ['<div hidden>', '![draft](other.png) `other.png` <img src="other.png">',
     '[cut]: other.png', '</div><img hidden src="other.png">'].join('\r\n')
@@ -420,7 +420,13 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.deepEqual(page.image_line_offsets, [first, first, first])
   assert.equal((await read({ path: 'notes/mood.md', find_text: '![old]' })).image_paths, undefined)
   assert.equal((await read({ path: 'notes/mood.md', find_text: '![draft]' })).image_paths, undefined)
-  assert.deepEqual(page.image_repeat_lines, { 1: [lead.length + guide.indexOf(tail)] })
+  const opening = lead.length + guide.indexOf(tail)
+  assert.deepEqual(page.image_repeat_lines, { 1: [opening] })
+  const found = await read({ path: 'notes/mood.md', find_text: 'final sample' })
+  assert.deepEqual(found.image_paths, ['notes/a b.png'])
+  assert.deepEqual(found.image_line_offsets, [opening + tail.indexOf('  alt=')])
+  assert.deepEqual(found.image_context_lines, { 0: [first, opening] })
+  assert.equal((await read({ path: 'notes/mood.md', find_text: 'glare' })).image_paths, undefined)
 }
 
 // Search can reach a later gallery row without expanding the first page.
