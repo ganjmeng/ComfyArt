@@ -369,3 +369,52 @@ async def test_e2e_725_uninstalled_skill_keeps_selection_and_roles_until_dismiss
             assert mock_ws["quotes"] == mock_ws["submits"] == []
         finally:
             await browser.close()
+
+
+async def test_725_edit_while_retrying_providers_keeps_skill_and_references(app_url, mock_ws, fake_agent, monkeypatch):
+    import asyncio
+    from urllib.parse import urlsplit
+
+    from ComfyArt.api import bot
+
+    monkeypatch.setattr(bot, "list_providers", lambda: [fake_agent])
+    _write_refs()
+    waiting, release = asyncio.Event(), asyncio.Event()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p)
+        try:
+            origin = urlsplit(app_url).netloc
+            await pg.context.route("**/*", lambda route: route.continue_()
+                                   if urlsplit(route.request.url).netloc == origin else route.abort())
+
+            async def delayed(route):
+                waiting.set()
+                await release.wait()
+                await route.continue_()
+
+            status = "**/comfyart/bot/status*"
+            await pg.route(status, lambda route: route.fulfill(status=503, json={"error": "offline"}))
+            await pg.goto(app_url + f"?project=p725edit&new=1&skill=yingzao&mode=agent&ask={DRAFT}{_ref_qs(1)}")
+            await _ready(pg)
+            await pg.unroute(status)
+            await pg.route(status, delayed)
+            sends = []
+            pg.on("request", lambda r: sends.append(r) if r.url.endswith("/send") else None)
+            button = pg.locator('button[data-slot="send"]')
+            await button.click()
+            await asyncio.wait_for(waiting.wait(), 5)
+            await pg.locator(".ca-composer__input").fill("Revised date")
+            async with pg.expect_response(status) as pending:
+                release.set()
+            await (await pending.value).finished()
+            await pg.evaluate("() => new Promise(requestAnimationFrame)")
+            state = await _state(pg)
+            assert not sends and state["draft"] == "Revised date" and state["chip"] == state["loose"] == 1
+            async with pg.expect_request("**/send") as sent:
+                await button.click()
+            body = (await sent.value).post_data_json
+            assert body["text"] == "Revised date" and body["skill_id"] == "yingzao" and len(body["refs"]) == 1
+            assert len(sends) == 1 and mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            release.set()
+            await browser.close()

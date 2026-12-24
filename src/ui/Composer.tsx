@@ -8,8 +8,10 @@ import { EachButton, EachRole, useEach } from './EachToggle'
 import { RefFrameButton } from './RefFrameButton'
 import { listAssets, placeAsset, prepareLibraryReference, type AssetItem } from '../assets'
 import { imageUrl } from '../comfy'
-import { BUILTIN_AGENT, botEnabledAtom, llmSourceAtom, loadProviders, loadSettings, messagesAtom, providerLabel, providersStateAtom, settingsAtom, stopTurn } from '../bot'
+import { BUILTIN_AGENT, botEnabledAtom, chatIdAtom, llmSourceAtom, loadProviders, loadSettings, messagesAtom, providerLabel, providersStateAtom, settingsAtom, stopTurn } from '../bot'
 import { errorText } from '../jobs'
+import { readLocal } from '../localPrefs'
+import { currentProject } from '../notices'
 import { KIND_LABELS, libraryAtom } from '../library'
 import type { AudioShape } from '../shapes/EmbedShapes'
 import { createSkill, loadListedSkills, skillAtom, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
@@ -195,13 +197,37 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const openReferences = () => { setMenu(null); sideAtom.set('references') }
   const imageFiles = (list: DataTransfer) => Array.from(list.files)
   const { showSend, setVoice } = useSlot(content || refs.length > 0 || loose.length > 0, composing)
+  // Invalidate a pending click on unmount, local chip removal or a newer click.
+  const sendVersion = useRef(0)
+  useLayoutEffect(() => () => { sendVersion.current++ }, [editor, hidden, selected])
   const send = () => {
     const text = draft.trim()
     if ((!text && !refs.length && !loose.length) || agentOff || agentLoading) return  // #268: an image with no text counts as content
+    // Provider/key lookups can finish after an edit or even a round trip to another chat.
+    // Watch only the attached reference cards, not unrelated changes to the reference panel.
+    const version = ++sendVersion.current
+    const project = currentProject()
+    const user = readLocal('Comfy.userId')
+    const inputs = [chatIdAtom, agentModeAtom, draftAtom, looseRefsAtom, extraRefsAtom, docsAtom, kitsAtom, skillAtom, skillCreatorAtom]
+    const revisions = inputs.map(input => input.lastChangedEpoch)
+    const attached = (cards: typeof preparedRefs) => cards.filter(card => loose.some(ref => ref.src === card.src))
+    const originals = attached(preparedRefs)
+    const ready = () => {
+      if (version !== sendVersion.current || editor.isDisposed || draftAtom.get() !== draft || currentProject() !== project ||
+        readLocal('Comfy.userId') !== user || inputs.some((input, i) => input.lastChangedEpoch !== revisions[i])) return false
+      const current = attached(projectReferences(editor))
+      return current.length === originals.length && current.every((item, i) => {
+        const before = originals[i]
+        return item.src === before.src && referenceKey(item) === referenceKey(before)
+          && item.notes === before.notes && item.name === before.name
+      })
+    }
     // #294: after a failed Agent-list load, every agent-mode send re-loads the list once first.
     // Still failing → toast the real error and keep the draft; succeeded → send as normal.
     if (mode === 'agent' && providersStateAtom.get().state === 'error') {
-      void loadProviders().then(send, (e) => onError(t('bot.agentListLoadFailed', errorText(e))))
+      void loadProviders().then(() => {
+        if (ready() && botEnabledAtom.get() !== false) send()
+      }, (e) => { if (ready()) onError(t('bot.agentListLoadFailed', errorText(e))) })
       return
     }
     // #305: guide once without wiping the draft when Key is missing
@@ -209,7 +235,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     const go = async () => {
       let key = keyStatusAtom.get()
       if (!key) key = await refreshKeyStatus()
-      if (referenceRecovery && !referenceRecovery.isCurrent()) return
+      if (!ready() || (referenceRecovery && !referenceRecovery.isCurrent())) return
       if (keyMissing(key)) {
         keySettingsOpenAtom.set(true)
         return
@@ -248,7 +274,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         fail(e)
       }
     }
-    void go()
+    void go().catch(e => { if (ready()) fail(e) })
   }
 
   const filtered = slash ? skills.filter((s) => s.name.toLowerCase().includes(slash[1].toLowerCase())) : skills  // #673: '/ppt' finds PPT
