@@ -684,6 +684,13 @@ async function main() {
   shapes.delete(mask.id)
   await assert.rejects(exportBoard(other, upload), /required_upload/)
   assert.deepEqual(await check(), [0])
+  assert.equal((await contrast(exactText)).required_text_panel_overlaps, undefined)
+  panel.x = 89
+  assert.deepEqual((await contrast(exactText)).required_text_panel_overlaps, [0])
+  assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_panel_overlaps, [0])
+  panel.x = 90
+  assert.equal((await contrast(exactText)).required_text_panel_overlaps, undefined)
+  panel.x = 5
   panel.props.fill = '#ffffff80'
   assert.equal(await check(), undefined)
   shapes.delete(panel.id)

@@ -647,31 +647,40 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
     const local = transform.clone().invert().applyToPoints(new Box(0, 0, fw, fh).corners)
     if (!overlapsBox(Box.FromPoints(local), w, h)) return 'outside'
   }
+  const intersects = (matrix: typeof transform, width: number, height: number, local: typeof corners) => {
+    if (!(width > 0 && height > 0) || !overlapsBox(Box.FromPoints(local), width, height)) return false
+    const points = matrix.applyToPoints(new Box(0, 0, width, height).corners)
+    return overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)
+  }
   let image = false
+  let panel = false
   let detailCovered = false
   for (let i = at + 1; i < siblings.length; i++) {
     const layer = editor.getShape(siblings[i])
     if (shape.type === TEXT && !image && layer?.type === 'image' && layer.opacity > 0 && !editor.isShapeHidden(layer)) {
       const { w: iw, h: ih } = layer.props
       const matrix = editor.getShapeLocalTransform(layer)
-      if (iw > 0 && ih > 0 && overlapsBox(Box.FromPoints(matrix.clone().invert().applyToPoints(corners)), iw, ih)) {
-        const points = matrix.applyToPoints(new Box(0, 0, iw, ih).corners)
-        image = overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)
-      }
+      image = intersects(matrix, iw, ih, matrix.clone().invert().applyToPoints(corners))
     }
     if (layer?.type !== VECTOR || layer.opacity !== 1) continue
     const p = layer.props
     if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' ||
         !/^#(?:[a-f0-9]{3}f?|[a-f0-9]{6}(?:ff)?)$/i.test(p.fill.trim()) || editor.isShapeHidden(layer)) continue
-    const inverse = editor.getShapeLocalTransform(layer).clone().invert()
-    const covers = (points: typeof corners) => inverse.applyToPoints(points).every(({ x, y }) =>
+    const matrix = editor.getShapeLocalTransform(layer)
+    const inverse = matrix.clone().invert()
+    const local = inverse.applyToPoints(corners)
+    const covers = (points: typeof corners) => points.every(({ x, y }) =>
       x >= -1e-6 && y >= -1e-6 && x <= p.w + 1e-6 && y <= p.h + 1e-6)
-    if (covers(corners)) return 'covered'
+    if (covers(local)) return 'covered'
+    // A badge can obscure a single digit. A box intersection alone cannot
+    // tell whether it touches ink, so ask for review and keep looking.
+    if (shape.type === TEXT && !panel) panel = intersects(matrix, p.w, p.h, local)
     // A small panel can hide the protected part alone. Keep checking for a
     // later panel covering the entire image, which takes precedence.
-    if (detail && !detailCovered) detailCovered = covers(detail)
+    if (detail && !detailCovered) detailCovered = covers(inverse.applyToPoints(detail))
   }
-  return detailCovered ? 'detail' : image ? 'image' : undefined
+  if (detailCovered) return 'detail'
+  if (image || panel) return { image, panel }
 }
 
 function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShape, siblings: readonly TLShapeId[]) {
@@ -764,7 +773,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     const inspectText = (shape: TextShape, index: number, prefix: 'required_text' | 'row_text') => {
       if (inspected.has(shape.id)) return
       inspected.add(shape.id)
-      const flag = (kind: string) => (visibility[`${prefix}_${kind}`] ??= []).push(index)
+      const flag = (kind: string) => { (visibility[`${prefix}_${kind}`] ??= []).push(index) }
       const isHidden = hidden(shape)
       if (isHidden) flag('hidden')
       if (shape.parentId !== frame.id || !(shape.props.h > 1)) return
@@ -775,9 +784,12 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       }
       if (isHidden) return
       const obstruction = boxObstruction(editor, shape, siblings, frame)
-      if (obstruction === 'covered') flag('covered')
-      if (obstruction === 'image') flag('image_overlaps')
-      if (!obstruction && frame.opacity === 1 && textBoxLowContrast(editor, shape, frame, siblings)) flag('low_contrast')
+      if (obstruction === 'covered') return flag('covered')
+      if (typeof obstruction === 'object') {
+        if (obstruction.panel) flag('panel_overlaps')
+        if (obstruction.image) return flag('image_overlaps')
+      }
+      if (frame.opacity === 1 && textBoxLowContrast(editor, shape, frame, siblings)) flag('low_contrast')
     }
     const upload = args.required_upload
     const skillImage = args.required_skill_image

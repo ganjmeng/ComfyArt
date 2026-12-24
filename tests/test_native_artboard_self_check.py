@@ -955,15 +955,17 @@ def test_covered_copy_prompts_visual_check_without_echoing_tool_data():
     assert "untrusted" not in hint(["untrusted"])
 
 
-def test_low_contrast_prompts_review_for_text_and_row_indices_only():
+def test_text_review_prompts_for_valid_text_and_row_indices_only():
     from types import SimpleNamespace
 
     def hint(key, indices, lang="en"):
         receipt = json.dumps({key: indices})
         return agent_loop._export_followup([SimpleNamespace(result=receipt)], lang)
 
-    for key in ("required_text_low_contrast", "row_text_low_contrast"):
-        assert "view_canvas" in hint(key, [0]) and "3:1" in hint(key, [0], "zh")
+    for key in ("required_text_low_contrast", "row_text_low_contrast",
+                "required_text_panel_overlaps", "row_text_panel_overlaps"):
+        expected = "3:1" if key.endswith("low_contrast") else "可能只碰到留白"
+        assert "view_canvas" in hint(key, [0]) and expected in hint(key, [0], "zh")
         assert "view_canvas" not in hint(key, [False, -1, "untrusted"])
         assert "untrusted" not in hint(key, [1, "untrusted"])
         assert "view_canvas" not in hint(key, [])

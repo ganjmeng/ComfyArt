@@ -3472,7 +3472,9 @@ SPECS: dict[str, dict] = {
              "matches (zero opacity, including ancestors). For measured direct children, required_text_overflows reports "
              "zero-based string index and box overhang in pixels. required_text_covered lists zero-based indices "
              "of measured direct text boxes fully behind one opaque, solid hex-filled rectangular sibling "
-             "with square corners and normal blend. required_text_image_overlaps flags other measured direct "
+             "with square corners and normal blend. required_text_panel_overlaps flags other boxes partially "
+             "intersected by such panels. Check the glyphs visually, as only whitespace may be affected. "
+             "required_text_image_overlaps flags other measured direct "
              "matches by zero-based index when a higher sibling image box overlaps. Inspect actual pixels for "
              "transparency, crop and legibility. required_text_low_contrast flags zero-based indices below "
              "3:1 for plain hex text on an opaque hex rectangle or explicit opaque hex artboard fill. "
@@ -3486,7 +3488,8 @@ SPECS: dict[str, dict] = {
              "either expected_csv or expected_rows as get_canvas. Repeat row_direction and match_row_order if used. Returns rows_checked and optional "
              "text_box_overlap_count with up to 8 example pairs in text_box_overlaps. "
              "text_box_overflow_count and text_box_overflows flag boxes extending outside the artboard. "
-             "row_text_hidden, row_text_covered, row_text_image_overlaps and row_text_low_contrast follow the required_text checks "
+             "row_text_hidden, row_text_covered, row_text_panel_overlaps, row_text_image_overlaps and "
+             "row_text_low_contrast follow the required_text checks "
              "using zero-based positions in required_rows.ids. Layers also in required_text report there only. "
              "Inspect flagged cells visually even when values match. Unselected layers remain unchecked."},
          "required_upload": {"type": "string", "pattern": "^loose:[0-9]+$", "description":
