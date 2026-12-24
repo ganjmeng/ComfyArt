@@ -231,6 +231,7 @@ for (const [name, status, bytes] of [
 // decoded AVIF pixels. Neither conversion nor MIME repair needs another fetch.
 const prevDoc = g.document, prevImage = g.Image
 const avif = Buffer.from('00000018667479706d69663100000000617669666d696631', 'hex')
+let expectedImage = `data:image/avif;base64,${avif.toString('base64')}`
 const alphaPng = readFileSync(path.join(fix, 'alpha.png'))
 let drawn = false
 g.Image = class {
@@ -238,7 +239,7 @@ g.Image = class {
   naturalWidth = 9
   naturalHeight = 6
   async decode() {
-    if (this.src !== `data:image/avif;base64,${avif.toString('base64')}`) throw new Error('incorrect image type')
+    if (this.src !== expectedImage) throw new Error('incorrect image type')
   }
 }
 g.document = { createElement: () => ({
@@ -255,6 +256,15 @@ g.fetch = async () => {
 }
 result.avif = await recordExport('avif', 'pptx-text', ['shape:photo'], 1)
 if (reads !== 1) throw new Error('expected one AVIF fetch')
+for (const name of ['upright', 'turned', 'mirrored']) {
+  const photo = readFileSync(path.join(fix, name + '.jpg'))
+  expectedImage = `data:image/jpeg;base64,${photo.toString('base64')}`
+  reads = 0
+  drawn = false
+  g.fetch = async () => { reads++; return new Response(photo) }
+  result[name] = await recordExport(name, 'pptx-text', ['shape:photo'], 1)
+  if (reads !== 1) throw new Error('expected one JPEG fetch')
+}
 g.document = prevDoc
 g.Image = prevImage
 g.fetch = async () => new Response(png, { headers: { 'Content-Type': 'image/avif' } })

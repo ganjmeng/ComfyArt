@@ -33,6 +33,10 @@ def exported(tmp_path_factory):
         Image.new("RGB", (w, h), c).save(fix / f"{w}x{h}.jpg", quality=90)
     Image.new("RGB", (2400, 400), (35, 69, 103)).save(fix / "2400x400.png")
     Image.new("RGBA", (9, 6), (12, 60, 150, 100)).save(fix / "alpha.png")
+    for name, orientation in (("upright", 1), ("turned", 6), ("mirrored", 2)):
+        exif = Image.Exif()
+        exif[274] = orientation
+        Image.new("RGB", (6, 9) if orientation == 6 else (9, 6)).save(fix / f"{name}.jpg", exif=exif)
     bundle = base / "run.mjs"
     # Offline PATH, but keep `node` resolvable. rolldown's shebang is `#!/usr/bin/env node`, and
     # node_ready() is true when node lives outside /usr/bin (nvm, exec-daemon) (#804).
@@ -412,14 +416,18 @@ def test_editable_pptx_rejects_unreadable_originals_and_allows_retry(exported):
 
 
 @needs_node
-def test_editable_slide_embeds_decoded_avif_and_original_png(exported):
+def test_editable_slide_decodes_only_incompatible_pictures(exported):
     data, out = exported
-    for key, original in (("avif", "alpha.png"), ("relabel", "400x300.png")):
+    for key, original in (
+        ("avif", "alpha.png"), ("relabel", "400x300.png"),
+        ("turned", "alpha.png"), ("mirrored", "alpha.png"), ("upright", "upright.jpg"),
+    ):
         result = data["result"][key]
         assert result["closed"] and not result["errors"] and not result["calls"]
         with zipfile.ZipFile(out / (key + "-" + result["files"][0])) as deck:
             media, = (p for p in deck.namelist() if p.startswith("ppt/media/") and not p.endswith("/"))
-            assert media.endswith(".png") and deck.read(media) == (out.parent / "fix" / original).read_bytes()
+            assert media.endswith(".jpeg" if original.endswith(".jpg") else ".png")
+            assert deck.read(media) == (out.parent / "fix" / original).read_bytes()
             slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
             assert len(slide.findall(".//{*}pic")) == 1
 

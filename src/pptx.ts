@@ -83,6 +83,49 @@ async function slideImageType(blob: Blob) {
   return blob.type
 }
 
+// Only IFD0 describes the full photo. Skip unrelated segments (including
+// XMP) and never interpret a thumbnail or compressed scan as orientation.
+async function needsJpegOrientation(blob: Blob) {
+  let start = 0
+  const read = (from: number) => blob.slice(from, from + 128 * 1024).arrayBuffer().then(b => new DataView(b))
+  let view = await read(0)
+  if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return false
+  let pos = 2
+  while (pos < blob.size) {
+    // A segment is at most 65535 bytes plus its marker.
+    if (pos + 65537 > start + view.byteLength && start + view.byteLength < blob.size) {
+      start = pos
+      view = await read(start)
+    }
+    const at = pos - start
+    if (at + 4 > view.byteLength || view.getUint8(at) !== 0xff) break
+    const marker = view.getUint8(at + 1)
+    if (marker === 0xff) { pos++; continue }
+    if (marker === 0xda || marker === 0xd9) break
+    const length = view.getUint16(at + 2)
+    const end = at + 2 + length
+    if (length < 2 || end > view.byteLength) break
+    pos = start + end
+    if (marker !== 0xe1 || length < 18 || view.getUint32(at + 4) !== 0x45786966 || view.getUint16(at + 8)) continue
+    const tiff = at + 10
+    const order = view.getUint16(tiff)
+    const little = order === 0x4949
+    if ((!little && order !== 0x4d4d) || view.getUint16(tiff + 2, little) !== 42) continue
+    const dir = tiff + view.getUint32(tiff + 4, little)
+    if (dir < tiff + 8 || dir + 2 > end) continue
+    const count = view.getUint16(dir, little)
+    if (dir + 2 + count * 12 > end) continue
+    for (let i = 0; i < count; i++) {
+      const entry = dir + 2 + i * 12
+      if (view.getUint16(entry, little) !== 0x0112 || view.getUint16(entry + 2, little) !== 3
+          || view.getUint32(entry + 4, little) !== 1) continue
+      const orientation = view.getUint16(entry + 8, little)
+      return orientation >= 2 && orientation <= 8
+    }
+  }
+  return false
+}
+
 // A login page or an expired asset can return 200. Verify the exact data
 // that will be embedded, without fetching the URL a second time.
 async function originalImage(src: string) {
@@ -96,9 +139,9 @@ async function originalImage(src: string) {
     const image = new Image()
     image.src = data
     await image.decode()
-    // Impress can silently drop a valid AVIF. Keep the picture editable,
-    // including its alpha, without flattening the page or fetching it twice.
-    if (type === 'image/avif') {
+    // Impress can drop AVIF or ignore EXIF. The browser already applies
+    // orientation, so capture its pixels once, keeping a separate picture.
+    if (type === 'image/avif' || (type === 'image/jpeg' && await needsJpegOrientation(blob))) {
       const canvas = document.createElement('canvas')
       canvas.width = image.naturalWidth
       canvas.height = image.naturalHeight
