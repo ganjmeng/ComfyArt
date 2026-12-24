@@ -456,17 +456,22 @@ def test_oversized_latest_checklist_never_becomes_a_partial_instruction():
     assert "Re-read" in str(second)
 
 
-def test_parallel_design_documents_survive_as_one_original_exchange():
-    active = "folio"
+def test_parallel_design_and_programme_survive_checkpoint_as_one_tool_turn():
+    from ComfyArt.bot.agent_loop import _restore_summary_indices
+
+    active = "low-tide"
     pairs = [step(path, "skill", {"action": "read", "id": active, "path": path},
                   {"id": active, "path": path, "content": rule})
              for path, rule in [("DESIGN.md", "Keep the trim clear."),
-                                ("design-contract.md", "Preserve the accession number."),
-                                ("tokens.css", ":root { --accent: #dd8032 }")]]
+                                ("design-contract.md", "Preserve every activity time."),
+                                ("tokens.css", ":root { --accent: #ff583b }"),
+                                ("editions/E7/show.csv", "time,activity\n13:40,Relief print"),
+                                ("editions/E7/event.json", '{"location":"Pier 08"}')]]
     batch = [{"role": "assistant", "tool_calls": [pair[0]["tool_calls"][0] for pair in pairs]},
              *(pair[1] for pair in pairs)]
     policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
-    messages = [{"role": "user", "content": "Revise the proof"}] + batch
+    goal = "Set the E7 door poster."
+    messages = [{"role": "user", "content": goal}] + batch
     indices = []
     for i in range(2):
         messages += step(f"work{i}", "get_canvas", {}, {"note": "proof " * 3000})
@@ -475,8 +480,12 @@ def test_parallel_design_documents_survive_as_one_original_exchange():
                                      summary_indices=indices, active_skill=active)
         assert changed and messages_tokens(messages) <= 1800
         assert messages[indices[0] + 1:][:len(batch)] == batch
-        assert "accession" not in messages[indices[0]]["content"]
-        assert "--accent" not in messages[indices[0]]["content"]
+        summary = messages[indices[0]]["content"]
+        assert not any(value in summary for value in ("activity time", "--accent", "13:40", "Pier 08"))
+        if i == 0:
+            state = json.loads(json.dumps({"messages_compact": messages, "run_summary_indices": indices}))
+            messages = state["messages_compact"]
+            indices = _restore_summary_indices(state, messages, goal)
 
     # Neither a later revision nor a tighter budget may replay half a tool turn.
     def retained(groups, room=1800):
