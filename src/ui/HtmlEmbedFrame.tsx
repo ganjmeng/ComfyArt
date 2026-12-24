@@ -3,6 +3,8 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import { ErrorCodes, html, parse, type DefaultTreeAdapterTypes } from 'parse5'
 import { useMemo } from 'react'
 
+import { hexPaint, lowTextContrast } from '../textContrast'
+
 // A saved Blob loses its MIME headers. Keep an early UTF-8 declaration
 // byte-identical, otherwise mark the download only, never the canvas source.
 export function htmlDownload(source: string) {
@@ -249,7 +251,16 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
     const table = tables.get(id)
     if (!table) throw new Error(`Missing table "${id}"`)
     // A table or row can supply the same inline style to many cells.
-    const scope = { table, styles: new Map<string, ReturnType<typeof inlineStyles>>() }
+    // A transparent table may sit on an explicitly colored content block.
+    // Resolve that backdrop once, not once per cell.
+    const outer: TextPaint = {}
+    let parent = table.parentNode
+    while (parent && 'tagName' in parent && !(outer.color && outer.background)) {
+      const style = parent.attrs.find(a => a.name === 'style' && !a.namespace)?.value
+      if (style) collectPaint(outer, inlineStyles(style))
+      parent = parent.parentNode
+    }
+    const scope = { table, outer, styles: new Map<string, ReturnType<typeof inlineStyles>>() }
     const checkRow = (row: Element, digest: string, position: 'header' | number) => {
       const heading = position === 'header'
       const label = heading ? 'header' : `row ${position}`
@@ -355,6 +366,11 @@ function fontSizeEffect(value: string) {
 function inlineStyles(style: string) {
   const values = new Map<string, string>()
   const important = new Set<string>()
+  const set = (key: string, value: string, priority?: string) => {
+    if (priority) important.add(key)
+    else if (important.has(key)) return
+    values.set(key, value)
+  }
   // A CSS comment can separate tokens. Semicolons inside quoted text
   // must not introduce declarations such as opacity:0.
   const declarations = style.toLowerCase().replace(
@@ -362,6 +378,18 @@ function inlineStyles(style: string) {
     token => token.startsWith('/') ? ' ' : '?',
   )
   for (const part of declarations.split(';')) {
+    // Unknown paints must stop the lookup, not reveal a superseded flat color.
+    const paint = /^\s*(color|background(?:-color|-image)?)\s*:([^!]+)(!\s*important\s*)?$/.exec(part)
+    if (paint) {
+      const [, key, raw, priority] = paint
+      const value = raw.trim()
+      if (key === 'background') {
+        set('background-color', value, priority)
+        const flat = hexPaint(value) || ['none', 'transparent', 'initial', 'unset'].includes(value)
+        set('background-image', flat ? 'none' : 'unknown', priority)
+      } else set(key, value, priority)
+      continue
+    }
     const match = /^\s*(display|visibility|pointer-events|opacity|content-visibility|font-size)\s*:\s*([+\w.%-]+)\s*(!\s*important)?\s*$/.exec(part)
     if (!match) continue
     const [, key, value, priority] = match
@@ -370,9 +398,7 @@ function inlineStyles(style: string) {
     if (key === 'content-visibility' && !/^(?:visible|hidden|auto)$/.test(value) && !cssWide.test(value)) continue
     const effect = key === 'font-size' ? fontSizeEffect(value) : value
     if (!effect) continue
-    if (priority) important.add(key)
-    else if (important.has(key)) continue
-    values.set(key, effect)
+    set(key, effect, priority)
   }
   return values
 }
@@ -385,11 +411,26 @@ function unpaintedContent(node: PageElement, values?: Map<string, string>) {
   return !!opacity && alphaValue.test(opacity) && Number.parseFloat(opacity) <= 0
 }
 
+type TextPaint = { color?: string; background?: string }
+
+// Work outwards from the label. A transparent layer shows its parent.
+// Gradients, variables and translucent backgrounds need a visual check.
+function collectPaint(paint: TextPaint, values: Map<string, string>) {
+  const ink = values.get('color')
+  if (ink && !['inherit', 'unset', 'currentcolor'].includes(ink)) paint.color ??= ink
+  const image = values.get('background-image')
+  if (image && image !== 'none') paint.background ??= 'unknown'
+  const paper = values.get('background-color')
+  if (!paint.background && paper && !['transparent', 'unset', 'initial', 'none'].includes(paper)
+    && hexPaint(paper)?.a !== 0) paint.background = paper
+}
+
 function inlineBarrier(element: PageElement, link = true,
-  scope?: { table?: PageElement; styles: Map<string, ReturnType<typeof inlineStyles>> }) {
+  scope?: { table?: PageElement; outer?: TextPaint; styles: Map<string, ReturnType<typeof inlineStyles>> }) {
   let visibility: string | undefined
   let pointer: string | undefined
   let zeroSize: boolean | undefined
+  const paint: TextPaint = {}
   let unpainted = false
   let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
@@ -401,6 +442,7 @@ function inlineBarrier(element: PageElement, link = true,
     if (unpaintedContent(node, values)) unpainted = true
     if (style && values) {
       scope?.styles.set(style, values)
+      if (scope) collectPaint(paint, values)
       // A descendant can restore visibility or pointer events, but not display.
       if (values.get('display') === 'none') return 'hidden'
       const visible = values.get('visibility')
@@ -420,7 +462,11 @@ function inlineBarrier(element: PageElement, link = true,
   }
   if (visibility === 'hidden' || visibility === 'collapse') return 'hidden'
   if (link && pointer === 'none') return 'pointer'
-  if (scope && zeroSize && element.childNodes.some(child => 'value' in child && named(child.value))) return 'paint'
+  if (scope && element.childNodes.some(child => 'value' in child && named(child.value))) {
+    const color = paint.color ?? scope.outer?.color
+    const background = paint.background ?? scope.outer?.background
+    if (zeroSize || (color && background && lowTextContrast(hexPaint(color), hexPaint(background)))) return 'paint'
+  }
   if (unpainted) return 'paint'
 }
 

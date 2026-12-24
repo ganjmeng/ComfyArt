@@ -843,8 +843,9 @@ def _page_followup(messages: list[dict], lang: str) -> str:
         checks.append("对照已确认来源复查未核实的文案、表格或图片。" if zh else
                       "Compare unverified copy, tables or images with approved sources. ")
     if flags.intersection(("copy_style_review", "disclosure_review", "recheck_hidden_cells")):
-        checks.append("检查重要信息是否被隐藏或折叠，尤其在窄屏上。" if zh else
-                      "Check for hidden or collapsed information, especially on narrow screens. ")
+        checks.append("检查重要信息是否被隐藏或折叠，尤其在窄屏上。核对导出稿的文字与底色对比。" if zh else
+                      "Check for hidden or collapsed information, especially on narrow screens. "
+                      "Check text contrast against the exported background. ")
     if flags.intersection(("navigation_unverified", "actions_unverified")):
         checks.append("复查各尺寸入口与目标，区分静态检查与实际操作。" if zh else
                       "Recheck controls and destinations at each width. Distinguish static checks from interaction. ")

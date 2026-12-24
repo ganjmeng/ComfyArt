@@ -247,6 +247,14 @@ async function main() {
   assert.deepEqual(checkHours('<div style="font-size:0">' + hoursCopy + '</div>').copy_style_review?.rows, [1])
   assert.equal(checkHours('<div style="font-size:0">' + hoursCopy.replace('<p ', '<p style="font-size:1rem" ')
     + '</div>').copy_style_review, undefined)
+  const painted = (style: string) => checkHours('<div style="color:#0003;background:#fff">'
+    + hoursCopy.replace('<p ', `<p style="${style}" `) + '</div>').copy_style_review
+  assert.deepEqual(painted('color:inherit')?.rows, [1])
+  assert.equal(painted('color:#0008'), undefined)
+  assert.deepEqual(painted('color:#959595!important;color:#000')?.rows, [1])
+  assert.equal(painted('color:#949494'), undefined)
+  assert.equal(painted('background:var(--paper)'), undefined)
+  assert.equal(painted('background:linear-gradient(#111,#333);background-color:#fff'), undefined)
   const hoursSpan = hoursCopy.replace('<p ', '<span ').replace('</p>', '</span>')
   const closed = '<details><summary>Hours</summary>' + hoursSpan + '</details>'
   assert.deepEqual(checkHours(closed).disclosure_review, { row_count: 1, rows: [1] })
@@ -284,6 +292,9 @@ async function main() {
   const fares = (table: string) => checkPageTables(table, ['fare'],
     [digestCells(['Ferry', '€5', 'Under 16'])], digestCells(['Trip', 'Fare', 'Terms']))
   assert.equal(fares(tariff).table_hidden_cells, undefined)
+  const faded = '<div style="background:#fff">' + tariff.replace('<tbody>', '<tbody style="color:#eed">')
+    .replace('<td>Ferry', '<td style="color:#111">Ferry').replace('<td>Under', '<td style="background:#222">Under') + '</div>'
+  assert.deepEqual(fares(faded).table_hidden_cells, [{ table_id: 'fare', row: 1, column: 2, attribute: 'style' }])
   const masked = fares(tariff.replace('<th>Terms', '<th aria-hidden="true">Terms')
     .replace('<td>Under', '<td hidden>Under'))
   assert.equal(masked.table_hidden_cell_count, 2)
