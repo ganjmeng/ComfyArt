@@ -3,11 +3,12 @@ import { react, transact, type Editor } from 'tldraw'
 import { availableDraftReferences, draftAtom, looseRefsAtom, type LooseRef } from './agent'
 import { chatIdAtom } from './bot'
 import { dedupeLooseRefs, isSkillLinkRestoreActive } from './home/skillLinkRestore'
+import { attachDraftSkill } from './home/skillLinkSession'
 import { t } from './i18n'
 import { readLocal } from './localPrefs'
 import { currentProject } from './notices'
 import { projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
-import { attachSkill, loadSkills, skillAtom, skillNoticeAtom, withPreset } from './skills'
+import { attachSkill, loadSkills, skillAtom, skillNoticeAtom } from './skills'
 
 interface SavedReferenceDraft {
   skillId?: string
@@ -53,6 +54,7 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
   let activeKey: string | undefined
   let hasSavedDraft = false
 
+  let unavailable: Pick<SavedReferenceDraft, 'skillId' | 'presetId'> | null = null
   let pending: object | null = null
   const stop = react('project reference draft', () => {
     const key = draftKey(project, chatIdAtom.get())
@@ -62,12 +64,14 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
     const prepared = projectReferences(editor)
     if (isSkillLinkRestoreActive(store, project)) {
       pending = null
+      unavailable = null
       activeKey = key
       hasSavedDraft = false
       return
     }
 
     if (activeKey !== key) {
+      unavailable = null
       pending = null
       const replacingHandoff = !activeKey && !restoreOnEntry
       const saved = activeKey || restoreOnEntry ? loadDraft(store, key, prepared) : null
@@ -79,7 +83,10 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
         const apply = (draft: typeof saved, selected: typeof skill) => transact(() => {
           draftAtom.set(draft?.text ?? '')
           looseRefsAtom.set([...other, ...(draft?.refs ?? [])])
-          attachSkill(selected)
+          if (!selected) attachSkill(null)
+          else if (!attachDraftSkill(selected, draft?.presetId)) {
+            unavailable = { skillId: selected.id, presetId: draft?.presetId }
+          }
         })
         if (!saved?.skillId) return apply(saved, null)
         // Restore the whole selection together. Never send the text while the exact
@@ -92,7 +99,7 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
             pending = null
             const fresh = loadDraft(store, key, projectReferences(editor))
             if (!fresh) return
-            apply(fresh, found ? withPreset(found, fresh.presetId) : null)
+            apply(fresh, found ?? null)
             if (!found) skillNoticeAtom.set(t('skillsDialog.notFound', saved.skillId!))
           })
         return
@@ -101,9 +108,13 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
 
     if (pending && !text && !skill && !loose.some((ref) => ref.referenceKey)) return
     pending = null
+    if (skill || !skillNoticeAtom.get()) unavailable = null
     const refs = preparedDraftRefs(loose, prepared)
     try {
-      if (refs.length) store.setItem(key, JSON.stringify({ text, refs, skillId: skill?.id, presetId: skill?.activePreset } satisfies SavedReferenceDraft))
+      if (refs.length) store.setItem(key, JSON.stringify({
+        text, refs, skillId: skill?.id ?? unavailable?.skillId,
+        presetId: skill?.activePreset ?? unavailable?.presetId,
+      } satisfies SavedReferenceDraft))
       else if (hasSavedDraft) store.removeItem(key)
     } catch { /* Storage can be unavailable or full. */ }
     hasSavedDraft = refs.length > 0

@@ -1,6 +1,6 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape } from 'tldraw'
 
-import { agentModeAtom, draftAtom, extraRefsAtom, generateDirect, sendToAgent, type AgentMode } from '../agent'
+import { agentModeAtom, draftAtom, extraRefsAtom, looseRefsAtom, generateDirect, sendToAgent, type AgentMode } from '../agent'
 import { saveNow } from '../autosave'
 import { refreshBot } from '../bot'
 import { t } from '../i18n'
@@ -8,9 +8,10 @@ import { isViewUrl, refFromUrl, refKind } from '../comfy'
 import { editElements } from '../elements'
 import { createGenerator } from '../generate'
 import { placeMedia, toMedia, type ErrorSink } from '../jobs'
+import { currentProject } from '../notices'
 import { addProjectReferences } from '../projectReferences'
-import { attachSkill, CREATE_ENTRY_CHIP_KEY, loadSkills, skillAtom, skillCreatorAtom, withPreset } from '../skills'
-import { applyPersistedSkillLinkRestore, applySkillLinkHandoff, attachSkillForLink, e2eHiddenSkillIds, endSkillLinkRestore, rememberHiddenSkillId } from './skillLinkSession'
+import { CREATE_ENTRY_CHIP_KEY, loadSkills, skillAtom, skillCreatorAtom } from '../skills'
+import { applyPersistedSkillLinkRestore, applySkillLinkHandoff, attachSkillForLink, endSkillLinkRestore } from './skillLinkSession'
 import { chatViewAtom } from '../ui/AgentPanel'
 import { audioDialogAtom } from '../ui/AudioDialog'
 import { revealPreparedReferences } from '../ui/SidePanel'
@@ -194,13 +195,16 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
   }
 
   agentModeAtom.set(mode)
-  const found = skillId ? (await loadSkills()).find((s) => s.id === skillId) ?? null : null
-  const skill = found && withPreset(found, presetId)
   if (skillId) {
+    const initial = { project: currentProject(), skill: skillAtom.get(), draft: draftAtom.get(), refs: looseRefsAtom.get() }
+    const skill = (await loadSkills()).find((s) => s.id === skillId)
+    if (initial.project !== currentProject() || initial.skill !== skillAtom.get()
+        || initial.draft !== draftAtom.get() || initial.refs !== looseRefsAtom.get()) return
     // #725: visible and hidden old ?skill= links both restore refs into the composer only (never the canvas)
     // and keep ask= as a draft. Nothing is auto-sent. ?tool= / createSkill / editSkill are unchanged above.
-    if (skill && e2eHiddenSkillIds().has(skill.id) && !skill.custom) attachSkillForLink(skill)
-    else if (skill && !attachSkill(skill)) rememberHiddenSkillId(skill.id)
+    // A listed form-only preset never supplied a prompt. It can still open as before.
+    const preset = skill?.presets?.find((p) => p.id === presetId)
+    if (skill) attachSkillForLink(skill, preset && !preset.prompt ? null : presetId)
     // New form handoffs identify their image roles in field order. Legacy links have only ref.
     const prepared = skill && mode === 'agent' && refRoles.length > 0 && refRoles.length === refs.length
       ? addProjectReferences(editor, refs.flatMap((src, index) => {
@@ -228,7 +232,7 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
   await refreshBot()
   if (mode !== 'agent') return generateDirect(editor, text, [{ refs: shapes as TLImageShape[], prompt: text }], mode === 'video', onError)
   skillAtom.set(null)
-  await sendToAgent(editor, text, shapes as TLImageShape[], skill)
+  await sendToAgent(editor, text, shapes as TLImageShape[], null)
 }
 
 /** #286: the project couldn't be created on the canvas page, so the home draft would be lost. Put the prompt from

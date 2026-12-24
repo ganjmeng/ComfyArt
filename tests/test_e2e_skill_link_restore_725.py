@@ -322,3 +322,25 @@ async def test_e2e_725_preset_survives_reload_before_first_send(app_url, mock_ws
             assert mock_ws["quotes"] == mock_ws["submits"] == []
         finally:
             await browser.close()
+
+
+async def test_e2e_725_removed_preset_keeps_draft_without_base_skill(app_url, mock_ws, fake_agent):  # noqa: F811
+    _write_refs()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p)
+        try:
+            sends = []
+            pg.on("request", lambda r: sends.append(r.url) if r.method == "POST" else None)
+            await pg.goto(app_url + "?project=p725gone&new=1&skill=character-sheet-design"
+                          + f"&preset=removed-preset&ask={DRAFT}{_ref_qs(1)}")
+            for visit in range(2):
+                if visit:
+                    await pg.reload(wait_until="domcontentloaded")
+                await _ready(pg)
+                await pw.expect(pg.locator(NOTICE)).to_contain_text(LOC["zh"]["agentPanel.presetUnavailable"])
+                state = await _state(pg)
+                assert state["chip"] == 0 and state["draft"] == DRAFT and state["loose"] == 1
+            assert not _auto_sends(sends)
+            assert mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            await browser.close()
