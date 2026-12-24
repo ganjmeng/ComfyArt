@@ -82,18 +82,26 @@ export function designReview(source: string | undefined, files: string[]) {
   if (source.length <= 900 && JSON.stringify(source).length <= 950) return { ...review, text: source }
 
   // Keep both the opening direction and final exclusions in document order.
-  const sections: { heading: string, offset: number }[] = []
+  const main: { heading: string, offset: number }[] = []
+  const extra: typeof main = []
   const ignored = inertMarkup.test(source) ? galleryImages(source).ignored : undefined
   for (const { line, offset } of markdownProse(source)) {
-    if (ignored?.[offset]) continue
-    const match = /^##[ \t]+([^\r\n]{1,72})$/.exec(line.trimEnd())
-    if (!match) continue
-    sections.push({ heading: match[1], offset })
-    if (sections.length > 12) sections.splice(6, 1)
+    // ATX headings allow up to three leading spaces and optional closing hashes.
+    const match = /^ {0,3}(#{1,6})(?=[ \t])/.exec(line)
+    if (!match || ignored?.[offset]) continue
+    const heading = line.slice(match[0].length).trimEnd().replace(/[ \t]#+$/, '').trim()
+    if (!heading || heading.length > 72) continue
+    const group = match[1] === '##' ? main : extra
+    group.push({ heading, offset })
+    if (group.length > 12) group.splice(6, 1)
   }
-  while (JSON.stringify(sections, null, 1).length > 1450) {
-    sections.splice(Math.floor(sections.length / 2), 1)
+  // Preserve the existing level-two index. Use spare room for other levels
+  // without letting a long list of subsections displace a design constraint.
+  while (main.length + extra.length > 12 || JSON.stringify([...main, ...extra], null, 1).length > 1450) {
+    if (extra.length) extra.splice(Math.floor((extra.length - 1) / 2), 1)
+    else main.splice(Math.floor(main.length / 2), 1)
   }
+  const sections = [...main, ...extra].sort((a, b) => a.offset - b.offset)
   return {
     ...review, sections,
     read: 'Partial index. Read relevant sections with skill(action="read", id, path, offset) before creating. '

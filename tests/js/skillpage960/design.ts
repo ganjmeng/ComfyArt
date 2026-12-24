@@ -81,7 +81,7 @@ assert.equal((await read({ path: 'examples/DESIGN.md' })).design_review, undefin
 
 const end = '## 9. Anti-patterns\r\nNever tint photographs.'
 const long = [
-  '## Tone', '🎨'.repeat(3200), '~~~~md', '## Example', '~~~~',
+  '## Tone', '🎨'.repeat(3200), '### Minor detail', '~~~~md', '## Example', '~~~~',
   ...Array.from({ length: 14 }, (_, i) => '## ' + '"'.repeat(66) + i),
   end, '```md', '## Example', '```', '<!--', '## Example', '-->', '<aside hidden>', '## Example', '</aside>',
 ].join('\r\n')
@@ -91,7 +91,7 @@ assert(page.resources_note)
 assert.equal(page.design_review.text, undefined)
 const sections = page.design_review.sections
 assert.equal(sections[0].heading, 'Tone')
-assert(!sections.some(({ heading }: { heading: string }) => heading === 'Example'))
+assert(!sections.some(({ heading }: { heading: string }) => ['Example', 'Minor detail'].includes(heading)))
 assert(sections.length <= 12 && JSON.stringify(sections, null, 1).length <= 1450)
 const last = sections.at(-1)
 assert.equal(last.offset, long.indexOf(end))
@@ -100,6 +100,17 @@ assert.equal(tail.content, long.slice(last.offset))
 assert.deepEqual(tail.design_review, direct.design_review)
 assert.equal((await read()).design_review.text, short)
 assert.equal((await (await install({ 'example/DESIGN.md': short }))()).design_review, undefined)
+
+// A long third-party guide may only have nested headings. Offsets point
+// to the beginning of each original line, even before indentation.
+const rule = '   ### Safe area ###'
+const nestedSource = ['# Poster', '🎨'.repeat(510), '    ### Example', '<!-- ### Example -->',
+  '####### Example', '~~~', '### Example', '~~~', rule, 'Keep type off the image.', '#### C#'].join('\r\n')
+const nestedGuide = await install({ [path]: nestedSource })
+const index = (await nestedGuide()).design_review.sections
+assert.deepEqual(index, [{ heading: 'Poster', offset: 0 }, { heading: 'Safe area', offset: nestedSource.indexOf(rule) },
+  { heading: 'C#', offset: nestedSource.indexOf('#### C#') }])
+assert.equal((await nestedGuide({ path, offset: index[1].offset })).content, nestedSource.slice(nestedSource.indexOf(rule)))
 
 // Standalone review documents must remain discoverable even when the file list is paged.
 const checklist = 'design-contract.md', handoff = 'implementation-handoff.md'
