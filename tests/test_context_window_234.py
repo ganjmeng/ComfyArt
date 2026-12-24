@@ -196,6 +196,15 @@ def test_later_deletion_retires_only_the_old_page_review(monkeypatch):
     assert [[s["id"] for s in m["result"]["shapes"]] for m in history] == [["shape:other"], ["shape:page"]]
     assert history[1]["result"]["shapes"][0]["placement_review"] == "images_unverified"
 
+    # A delete-only row contributes no history item. The next page can reuse the ID.
+    rows.append({"id": "c", "role": "assistant", "status": "done",
+                 "blocks": [receipt("delete_shapes", deleted=["shape:page", "shape:other"])]})
+    rows[0]["blocks"].append({"type": "text", "text": "Keep the approved copy"})
+    rows.append({"id": "d", "role": "assistant", "status": "done", "blocks": [old]})
+    note, replacement = bot_turns._replay_history("chat", "next")
+    assert note == {"role": "assistant", "text": "Keep the approved copy"}
+    assert replacement["result"]["shapes"][0]["placement_review"] == "navigation_unverified"
+
 
 def test_replay_attaches_the_turn_result():
     from ComfyArt.api import chat_store

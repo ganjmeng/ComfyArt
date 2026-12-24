@@ -337,36 +337,49 @@ def _turn_deletions(blocks: list[dict]):
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     rows = _replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
+    deleted_before: dict[str, int] = {}
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
     history = []
-    # Work back from the newest turn. A deletion invalidates earlier placements,
-    # never a replacement that later reused the same id.
-    removed: set[str] = set()
-    for row in reversed(rows):
+    for row in rows:
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
         text = blocks_text(row["blocks"])
         refs = refs_from_blocks(row["blocks"])
         item = {"role": row["role"], "text": text}
+        if row["role"] == "assistant":
+            # Same-turn replacements are resolved by turn_result_from_blocks.
+            for sid in _turn_deletions(row["blocks"]):
+                deleted_before[sid] = len(history)
         if refs:
             item["refs"] = refs  # #422: previous-turn image refs for fit_history
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
             recorded = turn_result_from_blocks(row["blocks"])
-            if recorded and removed:
-                recorded["shapes"] = [s for s in recorded["shapes"] if s["id"] not in removed]
-                if not recorded["shapes"] and not recorded["failures"]:
-                    recorded = None
-            removed.update(_turn_deletions(row["blocks"]))
             if recorded:
                 item["result"] = recorded
         if text or item.get("result") or refs:
             history.append(item)
-    history.reverse()
+    if deleted_before:
+        return _discard_deleted_placements(history, deleted_before)
     return history
+
+
+def _discard_deleted_placements(history: list[dict], deleted_before: dict[str, int]) -> list[dict]:
+    """Remove only earlier placements. Keep answers, references and failed attempts."""
+    kept = []
+    for index, item in enumerate(history):
+        result = item.get("result")
+        if result:
+            result["shapes"] = [s for s in result["shapes"] if index >= deleted_before.get(s["id"], 0)]
+            if not result["shapes"] and not result["failures"]:
+                del item["result"]
+                if not item["text"] and item.keys() == {"role", "text"}:
+                    continue
+        kept.append(item)
+    return kept
 
 
 def _derive_title(text: str) -> str:
