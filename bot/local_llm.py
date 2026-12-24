@@ -1740,11 +1740,13 @@ def turn_result_from_blocks(blocks: Optional[list[dict]], *, row_index: int = 0,
     seen: set[str] = set()
 
     def add_shape(sid: str, kind: str, model: str, prompt: str) -> None:
+        # A revoked choice must not reserve this ID before a later replacement.
+        if stale_before:
+            cutoff = stale_before.get(sid.strip())
+            if cutoff is not None and (row_index, block_index) < cutoff:
+                return
         sid = str(sid or "").strip()
         if not sid or sid in seen:
-            return
-        # Filter before deduplication so a new placement can reuse the same ID.
-        if stale_before and sid in stale_before and (row_index, block_index) < stale_before[sid]:
             return
         seen.add(sid)
         shapes.append({

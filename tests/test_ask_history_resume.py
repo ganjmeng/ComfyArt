@@ -278,6 +278,13 @@ def test_replay_drops_obsolete_placement_from_before_reselection(monkeypatch):
     assert [s["id"] for s in first["result"]["shapes"]] == ["shape:lime", "shape:seal"]
     assert second["question_answers"][0]["selected"] == [
         {"id": "violet", "label": "violet", "needs_reference_check": True}]
+    # Empty legacy statuses still count when deletion succeeded.
+    removed.update(status="", text='{"status":"","deleted":["shape:violet"]}')
+    assert bot_turns._replay_history("chat", "next") == [first, second]
+    removed["text"] = '{"success":false,"deleted":["shape:violet"]}'
+    selected = bot_turns._replay_history("chat", "next")[1]["question_answers"][0]["selected"]
+    assert selected[0]["shape_id"] == "shape:violet"
+    removed["text"] = '{"deleted":["shape:violet"]}'
     # A replacement placed after the answer may reuse the ID, even in the same turn.
     rows[1]["blocks"].append(wait("violet"))
     assert bot_turns._replay_history("chat", "next")[1]["result"]["shapes"][0]["id"] == "shape:violet"

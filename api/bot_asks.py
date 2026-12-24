@@ -202,10 +202,14 @@ class ThumbnailEvidence:
     def read(self, block: dict, *, include_jobs: bool = False) -> dict | None:
         from ..bot.local_llm import _json_obj, _tool_base
 
-        if (not isinstance(block, dict) or block.get("type") != "tool_result"
-                or block.get("status") not in (None, "success", "done", "ok")):
+        if not isinstance(block, dict) or block.get("type") != "tool_result":
             return None
         name = _tool_base(str(block.get("name") or ""))
+        # A legacy delete receipt can carry an empty status alongside explicit
+        # deleted IDs. Never use an empty status to establish a new binding.
+        status = block.get("status")
+        if status not in (None, "success", "done", "ok") and not (name == "delete_shapes" and status == ""):
+            return None
         if name not in ("wait_generation", "delete_shapes", "get_canvas"):
             return None
         if name == "wait_generation" and not include_jobs:
@@ -224,7 +228,7 @@ class ThumbnailEvidence:
                 if not isinstance(url, str) or self.observed.setdefault(sid, url) != url:
                     self.observed[sid] = ""
             return None
-        if (name == "delete_shapes" and data.get("status") in (None, "ok", "done", "success")
+        if (name == "delete_shapes" and data.get("status") in (None, "", "ok", "done", "success")
                 and isinstance(data.get("deleted"), list)):
             self.deleted.update(s for s in data["deleted"] if isinstance(s, str))
         return data if name == "wait_generation" else None
