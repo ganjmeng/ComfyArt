@@ -83,7 +83,7 @@ const end = '## 9. Anti-patterns\r\nNever tint photographs.'
 const long = [
   '## Tone', '🎨'.repeat(3200), '~~~~md', '## Example', '~~~~',
   ...Array.from({ length: 14 }, (_, i) => '## ' + '"'.repeat(66) + i),
-  end, '```md', '## Example', '```',
+  end, '```md', '## Example', '```', '<!--', '## Example', '-->',
 ].join('\r\n')
 const other = await install({ [path]: long, ...Object.fromEntries(Array.from({ length: 230 }, (_, i) => [`references/${i}.md`, 'x'])) })
 const page = await other()
@@ -402,16 +402,19 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
 // A thumbnail in a linked HTML gallery can differ from the link destination.
 {
   const lead = '🌊 study\r\n'.repeat(410)
-  const role = '![cut](cut.png) <a href="other.png"><IMG alt="[ink](other.png) `other.png`" src="a%20b.png"></a> [grid](grid.png)'
+  const role = '![cut] <a href="other.png"><IMG alt="[ink](other.png) `other.png` <!--" src="a%20b.png"></a> [grid](grid.png)'
   const tail = 'Avoid [<img\r\n  src="a b.png">](other.png) glare.'
-  const guide = [role, '`<img src="other.png">`', '<!-- <img src="other.png"> -->', tail].join('\r\n')
+  const retired = ['<!-- <img src="other.png">', '![old](other.png) `other.png`', '[cut]: other.png', '```', '-->'].join('\r\n')
+  const guide = [retired, role, '`<img src="other.png">`', tail, '[cut]: cut.png'].join('\r\n')
   const read = await install({
     'notes/mood.md': lead + guide,
     'notes/cut.png': 'cut', 'notes/a b.png': 'ink', 'notes/grid.png': 'grid', 'notes/other.png': 'decoy',
   })
   const page = await read({ path: 'notes/mood.md' })
   assert.deepEqual(page.image_paths, ['notes/cut.png', 'notes/a b.png', 'notes/grid.png'])
-  assert.deepEqual(page.image_line_offsets, [lead.length, lead.length, lead.length])
+  const first = lead.length + guide.indexOf(role)
+  assert.deepEqual(page.image_line_offsets, [first, first, first])
+  assert.equal((await read({ path: 'notes/mood.md', find_text: '![old]' })).image_paths, undefined)
   assert.deepEqual(page.image_repeat_lines, { 1: [lead.length + guide.indexOf(tail)] })
 }
 

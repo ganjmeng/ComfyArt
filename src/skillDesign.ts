@@ -81,7 +81,7 @@ export function designReview(source: string | undefined, files: string[]) {
   // Keep both the opening direction and final exclusions in document order.
   const sections: { heading: string, offset: number }[] = []
   for (const { line, offset } of markdownProse(source)) {
-    const match = /^##[ \t]+([^\r\n]{1,72})$/.exec(line)
+    const match = /^##[ \t]+([^\r\n]{1,72})$/.exec(line.trimEnd())
     if (!match) continue
     sections.push({ heading: match[1], offset })
     if (sections.length > 12) sections.splice(6, 1)
@@ -96,19 +96,51 @@ export function designReview(source: string | undefined, files: string[]) {
   }
 }
 
-// Preserve original UTF-16 offsets, including CRLF, for paged tool reads.
+// Retired examples inside HTML comments must not supply headings, image paths
+// or definitions. Ignore fence markers inside them and keep UTF-16 positions.
 function* markdownProse(source: string) {
   let fence = ''
+  const hasComments = source.includes('<!--')
+  let resume = 0
+  let delimiter = ''
+  let previousEnd = 0
   for (const row of source.matchAll(/[^\r\n]+/g)) {
-    const line = row[0]
-    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+    const raw = row[0]
+    const offset = row.index
+    if (offset + raw.length <= resume) continue
+    const marker = offset >= resume && /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(raw)
     if (fence) {
       if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = ''
-    } else if (marker) {
-      fence = marker[1]
-    } else {
-      yield { line, offset: row.index }
+      continue
     }
+    if (marker) {
+      fence = marker[1]
+      continue
+    }
+    if (!hasComments) {
+      yield { line: raw, offset }
+      continue
+    }
+    if (delimiter && !/^(?:\r\n?|\n)$/.test(source.slice(previousEnd, offset))) delimiter = ''
+    previousEnd = offset + raw.length
+    // Quoted attributes can contain a literal opener, for example in img alt.
+    let start = Math.max(0, resume - offset)
+    let line = ''
+    for (const { 0: token, index } of raw.matchAll(/<!--|`+|=[ \t]*(?:"[^"]*"|'[^']*')/g)) {
+      if (index < start) continue
+      if (delimiter) {
+        if (token === delimiter) delimiter = ''
+      } else if (raw[index - 1] !== '\\') {
+        if (token === '<!--') {
+          line += ' '.repeat(start - line.length) + raw.slice(start, index)
+          const close = source.indexOf('-->', offset + index + 4)
+          resume = close < 0 ? source.length : close + 3
+          start = resume - offset
+        } else if (token[0] === '`') delimiter = token
+      }
+    }
+    if (start < raw.length) line += ' '.repeat(start - line.length) + raw.slice(start)
+    if (line) yield { line, offset }
   }
 }
 
