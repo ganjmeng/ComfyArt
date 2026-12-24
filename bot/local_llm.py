@@ -1727,7 +1727,8 @@ def _shape_line(shape: dict) -> str:
             f"model={shape.get('model') or ''} prompt={prompt}")
 
 
-def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
+def turn_result_from_blocks(blocks: Optional[list[dict]], *, row_index: int = 0,
+                            stale_before: Optional[dict[str, tuple[int, int]]] = None) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
     from .generation_bind import PendingToolCalls
@@ -1742,6 +1743,9 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
         sid = str(sid or "").strip()
         if not sid or sid in seen:
             return
+        # Filter before deduplication so a new placement can reuse the same ID.
+        if stale_before and sid in stale_before and (row_index, block_index) < stale_before[sid]:
+            return
         seen.add(sid)
         shapes.append({
             "id": sid,
@@ -1754,7 +1758,7 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
         # Never borrow the last generation when a wait contains an unrelated job.
         return next((s for s in reversed(pending) if job in s["ids"]), {})
 
-    for block in blocks or []:
+    for block_index, block in enumerate(blocks or []):
         if not isinstance(block, dict):
             continue
         kind = block.get("type")

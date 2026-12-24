@@ -255,6 +255,34 @@ def test_replay_invalidates_only_changed_choices_after_answer(monkeypatch):
     assert card["questions"][0]["options"][0]["shape_id"] == "shape:cover"
 
 
+def test_replay_drops_obsolete_placement_from_before_reselection(monkeypatch):
+    options = [{"id": k, "label": k, "image_url": f"/{k}.png", "shape_id": f"shape:{k}"}
+               for k in ("lime", "violet")]
+
+    def card(key):
+        return {"type": "ask", "kind": "question", "status": "answered",
+                "questions": [{"id": "cover", "prompt": "Pick a cover", "options": options}],
+                "answers": {"cover": {"selected": [key]}}}
+
+    def wait(*keys):
+        return {"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": [
+            {"status": "done", "shapes": [f"shape:{k}"], "urls": [f"/{k}.png"]} for k in keys
+        ]})}
+
+    removed = {"type": "tool_result", "name": "delete_shapes", "text": '{"deleted":["shape:violet"]}'}
+    rows = [{"id": "first", "role": "assistant", "status": "done",
+             "blocks": [wait("lime", "violet", "seal"), card("lime")]},
+            {"id": "second", "role": "assistant", "status": "done", "blocks": [card("violet"), removed]}]
+    monkeypatch.setattr(chat_store, "list_messages", lambda _: rows)
+    first, second = bot_turns._replay_history("chat", "next")
+    assert [s["id"] for s in first["result"]["shapes"]] == ["shape:lime", "shape:seal"]
+    assert second["question_answers"][0]["selected"] == [
+        {"id": "violet", "label": "violet", "needs_reference_check": True}]
+    # A replacement placed after the answer may reuse the ID, even in the same turn.
+    rows[1]["blocks"].append(wait("violet"))
+    assert bot_turns._replay_history("chat", "next")[1]["result"]["shapes"][0]["id"] == "shape:violet"
+
+
 def test_ambiguous_thumbnails_never_guess_a_reference():
     urls = ["board", "board", "batch", "copy", "removed", "unknown"]
     options = [{"id": str(i), "label": str(i), "image_url": url, "shape_id": "shape:forged"}

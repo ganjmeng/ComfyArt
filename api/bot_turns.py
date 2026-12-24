@@ -274,26 +274,35 @@ def _remember_thumbnails(block: dict, records: list[dict], evidence: bot_asks.Th
                 prior[url] = ""  # stale or conflicting pins cannot be revived by older cards
 
 
-def _replay_cards(rows: list[dict], skip: set[str], prior: dict[str, str] | None = None) -> dict:
+def _replay_cards(
+    rows: list[dict], skip: set[str], prior: dict[str, str] | None = None,
+) -> tuple[dict, dict[str, tuple[int, int]]]:
     """Only later assistant receipts may disprove a previously pinned thumbnail."""
     evidence = bot_asks.ThumbnailEvidence()
     cards = {}
-    for row in reversed(rows):
+    stale_before: dict[str, tuple[int, int]] = {}
+    for row_index in reversed(range(len(rows))):
+        row = rows[row_index]
         if row["id"] in skip or row["role"] != "assistant" or row["status"] == "queued":
             continue
         answers = []
-        stale: set[str] = set()
-        for block in reversed(row["blocks"]):
+        for index in reversed(range(len(row["blocks"]))):
+            block = row["blocks"][index]
             if block.get("type") == "ask":
+                stale: set[str] = set()
                 records = _recorded_question_answers(block, evidence=evidence, stale=stale)
+                # A reselected thumbnail may have been generated several turns earlier.
+                # Keep the newest invalidated card as the cutoff, never a later replacement.
+                for sid in stale:
+                    stale_before.setdefault(sid, (row_index, index))
                 if records and prior is not None:
                     _remember_thumbnails(block, records, evidence, prior)
                 answers.extend(reversed(records))
             elif block.get("type") == "tool_result":
                 evidence.read(block)
         if answers:
-            cards[row["id"]] = (list(reversed(answers)), stale)
-    return cards
+            cards[row["id"]] = list(reversed(answers))
+    return cards, stale_before
 
 
 def _recorded_question_answers(block: dict, *, evidence: bot_asks.ThumbnailEvidence | None = None,
@@ -419,9 +428,9 @@ def _replay_with_thumbnails(chat_id: str, current_message_id: str, prior: dict[s
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
-    cards = _replay_cards(rows, skip, prior)
+    cards, stale_before = _replay_cards(rows, skip, prior)
     history = []
-    for row in rows:
+    for row_index, row in enumerate(rows):
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
         # Assistant cards travel once as structured answers, outside free-text summaries.
@@ -433,16 +442,11 @@ def _replay_with_thumbnails(chat_id: str, current_message_id: str, prior: dict[s
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
-            answers, stale = cards.get(row["id"], ([], None))
-            if answers:
+            if answers := cards.get(row["id"]):
                 item["question_answers"] = answers
-            recorded = turn_result_from_blocks(row["blocks"])
+            recorded = turn_result_from_blocks(row["blocks"], row_index=row_index, stale_before=stale_before)
             if recorded:
-                # Pinned candidates came from this turn's wait_generation results.
-                if stale:
-                    recorded["shapes"] = [s for s in recorded["shapes"] if s["id"] not in stale]
-                if recorded["shapes"] or recorded["failures"]:
-                    item["result"] = recorded
+                item["result"] = recorded
         if text or item.get("result") or refs or item.get("question_answers"):
             history.append(item)
     return history
