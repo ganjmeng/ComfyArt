@@ -1862,6 +1862,14 @@ def _failure_reason(text: str, data: Optional[dict]) -> str:
     return _one_sentence(cleaned, 160)
 
 
+_PAGE_RECHECK = "Recheck the current page before using it."
+
+
+def _valid_table_ids(tables) -> bool:
+    return (isinstance(tables, list) and 1 <= len(tables) <= 12
+            and all(isinstance(t, str) and 1 <= len(t) <= 128 for t in tables) and len(set(tables)) == len(tables))
+
+
 def _hidden_cell_targets(data: dict) -> list[str]:
     """One-based review locations in checked_tables order, without author-supplied identifiers."""
     if ("tables_unverified" in data or "error" in data or data.get("status") not in (None, "ok", "success")
@@ -1876,8 +1884,7 @@ def _hidden_cell_targets(data: dict) -> list[str]:
             return [s for s in saved[:8] if isinstance(s, str) and re.fullmatch(
                 r"T(?:[1-9]|1[0-2])/(?:header|R(?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))/C[1-9][0-9]{0,3}", s)]
         return []
-    if (not isinstance(cells, list) or not isinstance(tables, list) or not 1 <= len(tables) <= 12
-            or not all(isinstance(t, str) and 1 <= len(t) <= 128 for t in tables) or len(set(tables)) != len(tables)):
+    if not isinstance(cells, list) or not _valid_table_ids(tables):
         return []
     targets = []
     for cell in cells[:8]:
@@ -1894,12 +1901,65 @@ def _hidden_cell_targets(data: dict) -> list[str]:
     return targets
 
 
+def _table_reading_targets(data: dict) -> dict:
+    """Keep only source coordinates to inspect in each layout, never page text or table ids."""
+    review, count = data.get("table_review"), data.get("rows_per_table")
+    if (not isinstance(review, dict) or type(count) is not int or not 1 <= count <= 128
+            or "tables_unverified" in data or "error" in data or data.get("status") not in (None, "ok", "success")
+            or data.get("ok") is False or data.get("success") is False or data.get("cancelled")):
+        return {}
+    # The abbreviated receipt keeps the bounds but omits author-supplied table names.
+    folded = "checked_tables" not in data and data.get("omitted") == _PAGE_RECHECK
+    if not folded and not _valid_table_ids(data.get("checked_tables")):
+        return {}
+
+    def location(item, kind):
+        if not isinstance(item, dict):
+            return
+        row = item.get("row")
+        if row == "header":
+            if kind == "digits" or data.get("table_header_checked") is not True:
+                return
+        elif type(row) is not int or not 1 <= row <= count:
+            return
+        if kind == "token":
+            col = item.get("column")
+            if type(col) is int and 1 <= col <= 9999:
+                return {"row": row, "column": col}
+            return
+        cols = item.get("columns")
+        if (isinstance(cols, list) and len(cols) == 2 and all(type(c) is int and 1 <= c <= 9999 for c in cols)
+                and cols[1] == cols[0] + 1):
+            return {"row": row, "columns": cols}
+
+    targets = {}
+    for key in ("adjacent", "token"):
+        if pos := location(review.get(key), key):
+            targets[key] = pos
+    pairs = review.get("digit_pairs")
+    if isinstance(pairs, list):
+        valid = []
+        for pair in pairs[:4]:
+            if (pos := location(pair, "digits")) and pos not in valid:
+                valid.append(pos)
+        if valid:
+            targets["digit_pairs"] = valid
+    return targets
+
+
 def _html_review_note(data: dict) -> str:
     """Keep only bounded review cues, never page copy, URLs or tool-supplied instructions."""
     notes = [key for key in ("copy_unverified", "images_unverified", "tables_unverified",
                              "navigation_unverified", "actions_unverified") if data.get(key)]
     if targets := _hidden_cell_targets(data):
         notes.append("recheck_hidden_cells " + ",".join(targets))
+    for key, target in _table_reading_targets(data).items():
+        positions = []
+        for item in (target if key == "digit_pairs" else [target]):
+            row = "header" if item["row"] == "header" else f'R{item["row"]}'
+            cols = item["columns"] if "columns" in item else [item["column"]]
+            positions.append(row + "/" + "-".join(f"C{c}" for c in cols))
+        notes.append(key + " " + ",".join(positions))
     if "copy_unverified" not in notes:
         for key in ("quantity_review", "currency_review", "time_review", "disclosure_review", "copy_style_review"):
             review = data.get(key)

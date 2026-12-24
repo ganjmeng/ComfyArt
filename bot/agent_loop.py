@@ -771,7 +771,7 @@ _PAGE_LINE = "- place_html: "
 
 
 def _page_receipt(content):
-    from .local_llm import _hidden_cell_targets
+    from .local_llm import _PAGE_RECHECK, _hidden_cell_targets, _table_reading_targets
     result = _parse_json(content) or {}
     sid = result.get("id")
     if ("error" in result or result.get("status") not in (None, "ok", "success")
@@ -780,7 +780,7 @@ def _page_receipt(content):
         return {"omitted": "Placement unconfirmed. Inspect the canvas before retrying."}
     pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified",
                                      "images_unverified", "actions_unverified", "disclosure_review") if key in result}
-    receipt = {"id": sid, **pending, "omitted": "Recheck the current page before using it."}
+    receipt = {"id": sid, **pending, "omitted": _PAGE_RECHECK}
     # Preserve only locations to reread. This can run twice: a shortened tool
     # reply may later enter a user-role summary. Never carry copy or reasons.
     limit = result.get("checked_copy_rows", 128)
@@ -797,6 +797,11 @@ def _page_receipt(content):
                 rows = [item.get("row") if isinstance(item, dict) else item for item in rows]
             if all(type(n) is int and 1 <= n <= limit for n in rows) and rows == sorted(set(rows)):
                 receipt[key] = {"row_count": total, "rows": rows}
+    if review := _table_reading_targets(result):
+        receipt["table_review"] = review
+        receipt["rows_per_table"] = result["rows_per_table"]
+        if result.get("table_header_checked") is True:
+            receipt["table_header_checked"] = True
     if targets := _hidden_cell_targets(result):
         receipt["recheck_hidden_cells"] = targets
     return receipt
@@ -846,6 +851,10 @@ def _page_followup(messages: list[dict], lang: str) -> str:
         checks.append("检查重要信息是否被隐藏或折叠，尤其在窄屏上。核对导出稿的文字与底色对比。" if zh else
                       "Check for hidden or collapsed information, especially on narrow screens. "
                       "Check text contrast against the exported background. ")
+    if "table_review" in flags:
+        checks.append("按标记位置查看宽窄版，确认相邻列能分开读、长词没被截断。行列号只供定位。" if zh else
+                      "Inspect marked pairs for run-together text and long tokens for clipping at both widths. "
+                      "Coordinates are reading targets only. ")
     if flags.intersection(("navigation_unverified", "actions_unverified")):
         checks.append("复查各尺寸入口与目标，区分静态检查与实际操作。" if zh else
                       "Recheck controls and destinations at each width. Distinguish static checks from interaction. ")

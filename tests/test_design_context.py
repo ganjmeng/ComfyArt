@@ -737,6 +737,27 @@ def test_only_the_latest_complete_page_batch_can_prompt_a_review():
         assert not _page_followup(history, "en")
 
 
+def test_table_reading_targets_survive_compression_without_copy():
+    from ComfyArt.bot.agent_loop import _page_followup, _page_receipt
+
+    review = {"adjacent": {"row": "header", "columns": [1, 2]},
+              "token": {"row": 2, "column": 1}, "digit_pairs": [{"row": 1, "columns": [2, 3]}]}
+    data = {"id": "shape:route", "checked_tables": ["private-table"], "table_header_checked": True,
+            "rows_per_table": 2, "table_review": {**review, "token": {**review["token"], "text": "private-label"}},
+            "extra": "private " * 4000}
+    page = step("guide", "place_html", {"html": "private " * 4000}, data)
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    reduced, changed = compress([{"role": "user", "content": "Schedule"}] + page, window=3000, policy=policy)
+    receipt = json.loads(reduced[-1]["content"])
+    assert changed and "private" not in str(reduced) and receipt["table_review"] == review
+    assert _page_receipt(receipt) == receipt and "clipping" in _page_followup(reduced, "en")
+    assert "table_review" not in _page_receipt({**data, "tables_unverified": True})
+    assert _page_receipt({**data, "table_header_checked": False, "rows_per_table": 1})["table_review"] == {
+        "digit_pairs": review["digit_pairs"]}
+    result = turn_result_from_blocks([{"type": "tool_result", "name": "place_html", "text": json.dumps(data)}])
+    assert result["shapes"][0]["placement_review"] == "adjacent header/C1-C2 token R2/C1 digit_pairs R1/C2-C3"
+
+
 def test_large_web_page_keeps_its_receipt_without_promoting_html():
     from ComfyArt.bot.agent_loop import _page_receipt, _summary_parts
 
