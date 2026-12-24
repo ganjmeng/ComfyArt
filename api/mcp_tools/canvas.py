@@ -26,7 +26,10 @@ SLOW_S = 90.0
 # #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
 _RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
+_ALIGN = {"type": "string", "enum": ["left", "center", "right"],
+          "description": "Align lines within the text box. Set an explicit width for columns. Use right for prices."}
 _FONT = {"type": "string", "minLength": 1, "description": "Font family or comma-separated stack. Unavailable fonts may fall back."}
+_TEXT_STROKE = {"type": "string", "description": "Native text outline color (#RRGGBB), or an empty string to clear. Width follows font size."}
 _LETTER_SPACING = {"type": "number", "minimum": -20, "description": "Tracking in px. Use 0 to reset. Preserve the text without inserting spaces."}
 _LINE_HEIGHT = {"type": "number", "minimum": 0.5, "description": "Unitless line spacing relative to font size. Defaults to 1.3 on creation."}
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
@@ -57,6 +60,8 @@ _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, [
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
+_RECT_RADIUS = {"type": "number", "minimum": 0,
+                "description": "Rectangle corner radius in px. Use 0 for square corners. Renders up to half the short side."}
 _ARROW_FIELDS = {
     "end_x": _ARROW_COORD, "end_y": _ARROW_COORD,
     "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
@@ -76,6 +81,14 @@ _GRADIENT = _schema({
                             "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
               }, ["offset", "color"])},
 }, ["type", "stops"])
+
+
+def _validate_radius(args: dict, kind: str) -> None:
+    if "radius" not in args:
+        return
+    value = args["radius"]
+    if kind != "rect" or type(value) not in (int, float) or not 0 <= value < math.inf:
+        raise ValueError("radius requires a rectangle and a finite nonnegative number")
 
 
 def _validate_arrow(args: dict) -> None:
@@ -128,6 +141,12 @@ def _validate_gradient(gradient: object) -> None:
 
 
 def _validate_text_style(args: dict) -> None:
+    if "align" in args and args["align"] not in _ALIGN["enum"]:
+        raise ValueError("align must be left, center or right")
+    if "text_stroke" in args:
+        stroke = args["text_stroke"]
+        if not isinstance(stroke, str) or (stroke and not re.fullmatch(r"#[0-9a-fA-F]{6}", stroke)):
+            raise ValueError("text_stroke must be #RRGGBB or an empty string")
     if "font" in args and (not isinstance(args["font"], str) or not re.search(r"""[^\s,'"]""", args["font"])):
         raise ValueError("font must be a non-empty family name")
     if "letter_spacing" in args:
@@ -313,13 +332,30 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             for update in args["updates"]:
                 if not isinstance(update, dict):
                     continue
+                for axis in ("x", "y"):
+                    if axis in update:
+                        value = update[axis]
+                        if type(value) not in (int, float) or not -math.inf < value < math.inf:
+                            raise ValueError("x and y must be finite page coordinates")
                 _validate_text_style(update)
                 if "font_size" in update:
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
+                # The editor checks the target kind before applying any update.
+                _validate_radius(update, "rect")
+                if "gradient" in update:
+                    if "color" in update:
+                        raise ValueError("choose color or gradient, not both")
+                    _validate_gradient(update["gradient"])
         if action == "add_shape":
             _validate_arrow(args)
+            _validate_radius(args, args.get("kind"))
+            items = args.get("items")
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        _validate_radius(item, args.get("kind"))
         if action == "add_gradient_shape":
             if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
                 raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
@@ -1219,8 +1255,10 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
+        "Vectors report radius for rectangles, fill_type and active solid fill. Filter by ids for gradient details. "
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
+        "rounded page bounds x/y/width/height, page_origin {x,y} when the layer origin differs from x/y, "
+        "parent, ca-shape kind (arrows are paths), editable text align/auto_size/font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color/text_stroke, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
@@ -1524,21 +1562,21 @@ SPECS: dict[str, dict] = {
         "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
-         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+         "text_stroke": _TEXT_STROKE, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": _FONT,
-         "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
+         "align": _ALIGN, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
         "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. "
         "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
         "optionally bend, stroke (#RRGGBB, default #333333) and stroke_width only. For repeated non-arrow shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
-        "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
+        "fill/stroke hex overrides. Rectangles can share a radius or set it per item. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
         {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
-         "frame": _PLACE["frame"], "gradient": _GRADIENT,
+         "frame": _PLACE["frame"], "gradient": _GRADIENT, "radius": _RECT_RADIUS,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,
-             "items": _schema({**_REGION, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
+             "items": _schema({**_REGION, "radius": _RECT_RADIUS, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
         ["kind"]),
     "add_gradient_shape": _tool(
         "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
@@ -1583,22 +1621,29 @@ SPECS: dict[str, dict] = {
                                      ["ask_id", "question_id"])},
         ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
-        "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
-        "(degrees), name (frames), text, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
+        "Each update has id plus any of x, y (layer origin in page coordinates, "
+        "omitted axes stay fixed even on rotated layers), width, height, rotation "
+        "(degrees), name (frames), text, align, text_stroke, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
-        "text IDs. A text or font update on another shape type rejects the full batch.",
+        "text IDs. For relative moves, add the displacement to get_canvas page_origin when present, "
+        "otherwise to x/y. Omit unchanged axes. Copy corrections confined to one unambiguous run retain inline styling. A layer-wide change to "
+        ""
+        "font, font_size, font_weight or color overrides only that attribute. Multi-run or structural replacements reset to plain text. "
+        "If auto_size is true, set width with align to give the column room. A text style on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
-            "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
+            "align": _ALIGN, "text_stroke": _TEXT_STROKE, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
             "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
-            "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
+            "gradient": {**_GRADIENT, "description": "Replace vector fill (angle defaults to 90). "
+                         "Use color instead for solid fill. Image fills are protected. Recheck ids with get_canvas."},
+            "radius": _RECT_RADIUS, "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
     "style_text": _tool(
         "Style an existing editable text layer, keeping its id and copy. "
-        "Set one or more of font (family), font_size (px), font_weight (CSS integer, 1 to 1000), letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas.",
-        {"id": _ID, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
+        "Set one or more of align, font (family), font_size (px), font_weight (CSS integer, 1 to 1000), letter_spacing (px), line_height (multiplier) and text_stroke. Use the id returned by get_canvas.",
+        {"id": _ID, "align": _ALIGN, "text_stroke": _TEXT_STROKE, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
          "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
         ["id"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
@@ -1719,7 +1764,7 @@ async def _export_artboard(args: dict) -> dict:
 
 
 async def _style_text(args: dict) -> dict:
-    fields = ("font", "font_size", "font_weight", "line_height", "letter_spacing")
+    fields = ("align", "font", "font_size", "font_weight", "line_height", "letter_spacing", "text_stroke")
     update = {key: args[key] for key in fields if key in args}
     if "id" not in args or not update:
         raise ValueError("style_text requires id and at least one text style")

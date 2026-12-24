@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useEditor, useValue, type TLImageShape, type TLShapeId } from 'tldraw'
 
+import { cssFamily, withFontFallback } from '../fontName'
 import { thumbUrl } from '../comfy'
 import { download } from '../psd'
 import { richEditorAtom, richVersionAtom } from '../richText'
@@ -120,7 +121,7 @@ export function TextToolbar({ onError }: { onError: (msg: string) => void }) {
   const size = parseFloat(marks.fontSize) || p.size
   const weight = run ? (run.isActive('bold') ? 700 : p.weight) : p.weight
   const setColor = (c: string) => (run ? run.chain().focus().setColor(c).run() : set({ color: c }))
-  const setFont = (f: string) => (run ? run.chain().focus().setFontFamily(`"${f}"`).run() : set({ font: f }))
+  const setFont = (f: string) => (run ? run.chain().focus().setFontFamily(cssFamily(f)).run() : set({ font: f }))
   const setSize = (s: number) => (run ? run.chain().focus().setFontSize(`${s}px`).run() : set({ size: s }))
   const setWeight = (w: number) => (run ? run.chain().focus()[w >= 600 ? 'setBold' : 'unsetBold']().run() : set({ weight: w }))
   const toggle = (mark: 'Bold' | 'Italic' | 'Underline') => rich?.chain().focus()[`toggle${mark}`]().run()
@@ -145,7 +146,7 @@ export function TextToolbar({ onError }: { onError: (msg: string) => void }) {
         onOpenChange={setFontOpen}
         trigger={({ open, toggle }) => (
           <button type="button" className="ca-bar__btn ca-pick" style={{ minWidth: 130 }} data-open={open || undefined} onClick={toggle}>
-            <span className="ca-menu__grow ca-pick__font" style={{ fontFamily: `"${font}"` }}>{font}</span><span className="ca-icon ca-pick__chev">{Icons.chevron}</span>
+            <span className="ca-menu__grow ca-pick__font" style={{ fontFamily: withFontFallback(cssFamily(font)) }}>{font}</span><span className="ca-icon ca-pick__chev">{Icons.chevron}</span>
           </button>
         )}
       >

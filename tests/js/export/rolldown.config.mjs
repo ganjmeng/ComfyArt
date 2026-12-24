@@ -4,7 +4,7 @@ const here = path.dirname(new URL(import.meta.url).pathname)
 const stubs = {
   tldraw: 'tldraw.ts', react: 'react.ts', 'react/jsx-runtime': 'jsx.ts', 'react/jsx-dev-runtime': 'jsx.ts',
   jobs: 'jobs.ts', psd: 'psd.ts', ArtboardShape: 'artboard.ts', Modal: 'ui.ts', Chips: 'ui.ts', i18n: '../i18n_stub.ts',
-  palette: 'palette.ts', TextShape: 'shapes.ts', VectorShape: 'shapes.ts', richText: 'shapes.ts',
+  TextShape: 'shapes.ts', VectorShape: 'shapes.ts', richText: 'shapes.ts',
 }
 export default {
   input: path.join(here, 'run.ts'),

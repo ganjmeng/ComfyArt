@@ -214,7 +214,8 @@ async def test_create_slides_error_empty_slides(bot_client):
 
 async def test_add_text_happy(bot_client):
     await _open(bot_client)
-    args = {"text": "BIG SALE", "font": "Inter", "color": "#FF5A1F", "font_size": 96, "font_weight": 700}
+    args = {"text": "BIG SALE", "font": "Inter", "color": "#FF5A1F", "font_size": 96,
+            "font_weight": 700, "text_stroke": "#123ABC"}
     call = await _call(bot_client, "add_text", args)
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"id": "shape:t1"}}
@@ -223,6 +224,7 @@ async def test_add_text_happy(bot_client):
     assert commands[0]["action"] == "add_text"
     assert commands[0]["args"]["text"] == "BIG SALE"
     assert commands[0]["args"]["font_weight"] == 700
+    assert commands[0]["args"]["text_stroke"] == "#123ABC"
     assert data["result"]["isError"] is False
     assert _payload(data) == {"id": "shape:t1"}
 
@@ -238,13 +240,18 @@ async def test_add_text_error_missing_frame(bot_client):
     assert "no shape" in _text(data)
 
 
-async def test_add_text_invalid_weight_is_actionable_before_browser_dispatch(bot_client):
+async def test_invalid_text_styles_are_actionable_before_browser_dispatch(bot_client):
     await _open(bot_client)
-    args = {"text": "Title", "font_weight": 1001}
-    call = await _call(bot_client, "add_text", args)
-    data = await (await call).json()
-    assert data["result"]["isError"] is True
-    assert "font_weight must be an integer from 1 to 1000" in _text(data)
+    for tool, args, error in [
+        ("add_text", {"text": "Title", "font_weight": 1001}, "font_weight must be an integer from 1 to 1000"),
+        ("add_text", {"text": "Title", "text_stroke": "#ABC"}, "text_stroke"),
+        ("style_text", {"id": "shape:t1", "text_stroke": 123456}, "text_stroke"),
+        ("update_shapes", {"updates": [{"id": "shape:t1", "text_stroke": None}]}, "text_stroke"),
+    ]:
+        call = await _call(bot_client, tool, args)
+        data = await (await call).json()
+        assert data["result"]["isError"] is True
+        assert error in _text(data)
     assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
@@ -345,6 +352,27 @@ async def test_add_shape_rejects_invalid_gradient_before_browser(bot_client, gra
     assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
+async def test_rectangle_radius_validation_before_relay(monkeypatch):
+    calls = []
+
+    async def submit(action, args, *rest, **kw):
+        calls.append((action, args))
+        return {"shapes": ["shape:a"]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    add = canvas.TOOLS["add_shape"]["handler"]
+    rect = {"kind": "rect", "frame": "shape:f", "radius": 18,
+            "items": [{"x": 0, "y": 0, "width": 80, "height": 50, "radius": 0}]}
+    with pytest.raises(ValueError, match="radius"):
+        await add({**rect, "kind": "ellipse"})
+    with pytest.raises(ValueError, match="radius"):
+        await add({**rect, "items": [{"radius": -2}]})
+    with pytest.raises(ValueError, match="radius"):
+        await canvas.TOOLS["update_shapes"]["handler"]({"updates": [{"id": "shape:a", "radius": True}]})
+    await add(rect)
+    assert calls == [("add_shape", rect)]
+
+
 async def test_add_shape_error_bad_kind(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "add_shape", {"kind": "triangle"})
@@ -385,12 +413,29 @@ async def test_create_frame_error_missing_child(bot_client):
     assert "no shape" in _text(data)
 
 
+async def test_aligned_outline_is_validated_as_one_update(monkeypatch):
+    calls = []
+
+    async def submit(action, args, *rest, **kw):
+        calls.append((action, args))
+        return {"updated": ["shape:label"]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    style = {"id": "shape:label", "align": "right", "text_stroke": "#223344"}
+    for invalid in ({"font_size": -1}, {"align": "justify"}, {"text_stroke": "#bad"}):
+        with pytest.raises(ValueError):
+            await canvas.TOOLS["update_shapes"]["handler"]({"updates": [style, {"id": "shape:other", **invalid}]})
+    assert not calls
+    await canvas.TOOLS["style_text"]["handler"](style)
+    assert calls == [("update_shapes", {"updates": [style]})]
+
+
 # --- update_shapes / delete_shapes -------------------------------------------------------------------
 
 async def test_update_shapes_happy(bot_client):
     await _open(bot_client)
     args = {"updates": [{"id": "shape:t1", "text": "SALE", "color": "#FF0000",
-                         "font_size": 22.5, "font_weight": 650}]}
+                         "font_size": 22.5, "font_weight": 650, "text_stroke": ""}]}
     call = await _call(bot_client, "update_shapes", args)
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"updated": ["shape:t1"]}}
@@ -424,6 +469,23 @@ async def test_delete_shapes_happy(bot_client):
     assert commands[0]["args"]["ids"] == ["shape:a", "shape:b"]
     assert data["result"]["isError"] is False
     assert _payload(data) == {"deleted": ["shape:a", "shape:b"]}
+
+
+async def test_vector_gradient_replacement_validates_batch_before_relay(monkeypatch):
+    calls = []
+
+    async def submit(action, args, *rest, **kw):
+        calls.append(args)
+        return {"updated": ["shape:v"]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    update = canvas.TOOLS["update_shapes"]["handler"]
+    paint = {"id": "shape:v", "gradient": {"type": "linear", "stops": _VALID_FADE}}
+    for bad in ({**paint, "color": "#334455"}, {"id": "shape:b", "gradient": {"type": "radial", "stops": []}}):
+        with pytest.raises(ValueError, match="gradient"):
+            await update({"updates": [paint, bad]})
+    await update({"updates": [paint]})
+    assert calls == [{"updates": [paint]}]
 
 
 async def test_delete_shapes_error_missing(bot_client):

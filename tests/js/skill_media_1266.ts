@@ -96,6 +96,24 @@ async function main() {
   assert.equal(shape.parentId, frame.id)
   assert.deepEqual([shape.x, shape.y, shape.props.w, shape.props.h], [4, 6, 50, 100])
   assert.deepEqual(shape.props.crop, { topLeft: { x: 0, y: 0 }, bottomRight: { x: .5, y: 1 } })
+  // Change the overlay without replacing the imported photo underneath it.
+  const overlay = 'shape:overlay'
+  const props = { kind: 'rect', fillType: 'linear', fill: '#CCCCCC', angle: 0,
+    stops: [{ offset: 0, color: '#330000' }, { offset: 1, color: '#00AA00' }] }
+  shapes.set(overlay, { id: overlay, type: 'ca-shape', parentId: frame.id, props })
+  const paintEditor = { ...editor, getCurrentPageId: () => 'page:p', getAncestorPageId: () => 'page:p',
+    isShapeOrAncestorLocked: () => false, getIsReadonly: () => false } as unknown as Editor
+  const paint = (...updates: object[]) => LAYOUT_HANDLERS.update_shapes(paintEditor, { updates }, () => {}, '')
+  const solid = { id: overlay, color: '#112233' }
+  assert.throws(() => paint(solid, { id, color: '#FFFFFF' }), /vector/)
+  assert.equal(props.fill, '#CCCCCC')
+  paint(solid)
+  assert.deepEqual([props.fillType, props.fill], ['solid', solid.color])
+  const stops = [{ offset: 0, color: '#112233FF' }, { offset: 1, color: '#11223300' }]
+  paint({ id: overlay, gradient: { type: 'linear', stops } })
+  assert.deepEqual([props.fillType, props.stops, props.angle], ['linear', stops, 90])
+  shapes.delete(overlay)
+
   const filename = new URL(asset.props.src, location.origin).searchParams.get('filename')!
   assert.equal(Buffer.from(await storedImages.get(filename)!.arrayBuffer()).toString('base64'), secondPng)
   assert.equal(storedImages.size, ids.length, 'placement reuses imported bytes without a new upload')

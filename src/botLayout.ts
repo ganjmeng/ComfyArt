@@ -13,7 +13,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
-import { plainOf } from './richText'
+import * as richText from './richText'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -29,6 +29,25 @@ export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CanvasInputError extends Error {}
 
+function vectorPaint(p: VectorShape['props'], details: boolean) {
+  if (p.fillType === 'solid' || (p.fillType === 'image' && !p.image)) {
+    return { fill_type: 'solid', fill: p.fill }
+  }
+  // Keep page summaries short. Never include embedded image data in tool results.
+  if (details && (p.fillType === 'linear' || p.fillType === 'radial')) {
+    return { fill_type: p.fillType, gradient: { type: p.fillType, angle: p.angle, stops: p.stops } }
+  }
+  return { fill_type: p.fillType }
+}
+
+function rectangleRadius(kind: unknown, value: unknown) {
+  if (value === undefined) return {}
+  if (kind !== 'rect' || typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new CanvasInputError('radius requires a rectangle and a finite nonnegative number')
+  }
+  return { radius: value }
+}
+
 function addVectorBatch(editor: Editor, args: Args) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
@@ -38,7 +57,7 @@ function addVectorBatch(editor: Editor, args: Args) {
   const geometry = ['x', 'y', 'width', 'height']
   if (geometry.some(key => key in args)) throw new CanvasInputError('put geometry inside items only')
   if (sides !== undefined && (!Number.isInteger(sides) || sides < 3 || sides > 100)) throw new CanvasInputError('expected 3-100 sides')
-  const allowed = new Set([...geometry, 'fill', 'stroke'])
+  const allowed = new Set([...geometry, 'fill', 'stroke', 'radius'])
   const shapes = items.map((item, index) => {
     if (!item || Object.keys(item).some(key => !allowed.has(key)) ||
         !geometry.every(key => Number.isFinite(item[key])) || item.width <= 0 || item.height <= 0 ||
@@ -47,7 +66,8 @@ function addVectorBatch(editor: Editor, args: Args) {
     }
     const { x, y, width: w, height: h, fill = args.fill, stroke = args.stroke } = item
     return { id: createShapeId(), type: VECTOR as typeof VECTOR, parentId: frame.id, x, y,
-      props: { kind: args.kind, w, h, ...(fill ? { fill } : {}), stroke: stroke || '', ...(sides ? { sides } : {}) } }
+      props: { kind: args.kind, w, h, ...rectangleRadius(args.kind, item.radius === undefined ? args.radius : item.radius),
+        ...(fill ? { fill } : {}), stroke: stroke || '', ...(sides ? { sides } : {}) } }
   })
   const ids = shapes.map(shape => shape.id)
   if (!editor.canCreateShapes(ids)) throw new CanvasInputError('items exceed the page shape limit')
@@ -142,6 +162,11 @@ function nameOf(editor: Editor, shape: TLShape): string {
 
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
+  const x = Math.round(b.x)
+  const y = Math.round(b.y)
+  // Keep the rounded bounds for layout checks. update_shapes moves the precise
+  // page origin, which can differ even on unrotated paths or nested layers.
+  const { e, f } = editor.getShapePageTransform(shape)
   const parent = editor.getShape(shape.parentId as TLShapeId)
   const gen = genInfoOf(shape)
   const job = jobOf(shape)
@@ -155,9 +180,10 @@ function describe(editor: Editor, shape: TLShape) {
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
-    x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
+    x, y, width: Math.round(b.w), height: Math.round(b.h),
+    ...(e !== x || f !== y ? { page_origin: { x: e, y: f } } : {}),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
+    ...(text ? { align: text.align, auto_size: text.autoSize, font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color, text_stroke: text.stroke } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
       top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
@@ -165,6 +191,7 @@ function describe(editor: Editor, shape: TLShape) {
       bottom: image.flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
     } } : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
+    ...(shape.type === VECTOR && shape.props.kind === 'rect' ? { radius: shape.props.radius } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
@@ -372,7 +399,13 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+function textStyleProps({ align, font, font_weight: weight, line_height: line, letter_spacing: letter, text_stroke: stroke }: Args): Partial<TextShape['props']> {
+  if (align !== undefined && !['left', 'center', 'right'].includes(align)) {
+    throw new CanvasInputError('align must be left, center or right')
+  }
+  if (stroke !== undefined && (typeof stroke !== 'string' || (stroke !== '' && !/^#[0-9a-f]{6}$/i.test(stroke)))) {
+    throw new CanvasInputError('text_stroke must be #RRGGBB or an empty string')
+  }
   if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
     throw new CanvasInputError('font must be a non-empty family name')
   }
@@ -386,6 +419,8 @@ function textStyleProps({ font, font_weight: weight, line_height: line, letter_s
     throw new Error('letter_spacing must be a finite number of at least -20 px')
   }
   return {
+    ...(stroke === undefined ? {} : { stroke }),
+    ...(align === undefined ? {} : { align }),
     ...(font === undefined ? {} : { font: font.trim() }),
     ...(weight === undefined ? {} : { weight }),
     ...(line === undefined ? {} : { line }),
@@ -399,7 +434,6 @@ function textProps(args: Args): Partial<TextShape['props']> {
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
     ...textStyleProps(args),
     ...(args.color ? { color: String(args.color) } : {}),
-    ...(args.align ? { align: String(args.align) } : {}),
     ...(args.width ? { w: Number(args.width), autoSize: false } : {}),
   }
 }
@@ -519,7 +553,34 @@ async function addArrow(editor: Editor, args: Args) {
   return { id }
 }
 
+function gradientProps({ type, stops, angle = 90 }: Args) {
+  if (!['linear', 'radial'].includes(type) || !Number.isFinite(angle) || Math.abs(angle) > 360 ||
+      !Array.isArray(stops) || stops.length < 2 || stops.length > 16 ||
+      stops.some(s => !Number.isFinite(s?.offset) || s.offset < 0 || s.offset > 1 ||
+        typeof s.color !== 'string' || !/^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(s.color))) {
+    throw new CanvasInputError('invalid gradient type, angle or stops')
+  }
+  return { fillType: type, stops, angle }
+}
+
+function paintUpdate(editor: Editor, shape: TLShape, { color, gradient }: Args) {
+  if (gradient === undefined && color === undefined) return {}
+  if (editor.getIsReadonly() || editor.isShapeOrAncestorLocked(shape) ||
+      editor.getAncestorPageId(shape) !== editor.getCurrentPageId()) {
+    throw new CanvasInputError('paint requires an editable shape on this page')
+  }
+  if (color !== undefined && typeof color !== 'string') throw new CanvasInputError('expected a color string')
+  if (shape.type === TEXT && gradient === undefined) return { color }
+  if (shape.type !== VECTOR || (shape.props.fillType === 'image' && shape.props.image)) {
+    throw new CanvasInputError('fill requires a vector without an image fill')
+  }
+  if (gradient === undefined) return { fillType: 'solid', fill: color }
+  if (!gradient || color !== undefined) throw new CanvasInputError('supply a gradient without color')
+  return gradientProps(gradient)
+}
+
 function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
+  const corners = rectangleRadius(args.kind, args.radius)
   if (!frame && args.kind === 'arrow') return addArrow(editor, args)
   if (['end_x', 'end_y', 'bend', 'stroke_width'].some(k => k in args)) throw new CanvasInputError('arrow fields require kind arrow')
   const kinds = ['rect', 'ellipse', 'polygon', 'star']
@@ -531,12 +592,9 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   editor.createShape<VectorShape>({
     id, type: VECTOR, ...(frame ? { parentId: frame.id } : {}), x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
     props: {
-      kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
+      kind: args.kind, ...corners, w: Number(args.width) || 200, h: Number(args.height) || 200,
       ...(args.fill ? { fill: String(args.fill) } : {}),
-      ...(gradient ? {
-        fillType: gradient.type, stops: gradient.stops,
-        ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
-      } : {}),
+      ...(gradient ? gradientProps(gradient) : {}),
       stroke: args.stroke ? String(args.stroke) : '',
       ...(args.sides ? { sides: Number(args.sides) } : {}),
     },
@@ -575,7 +633,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
           if (!frames.some(frame => (item.frame_id === undefined || item.frame_id === frame.id) &&
               editor.hasAncestor(shape, frame.id))) return []
           const { text, rich } = (shape as TextShape).props
-          return (rich ? plainOf(rich) : text) === item.text ? [shape.id] : []
+          return (rich ? richText.plainOf(rich) : text) === item.text ? [shape.id] : []
         }) } : {}),
       }
     }
@@ -588,7 +646,10 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     const wanted = args.ids ? new Set(args.ids) : null
     const matches = toPageShapes(editor, ids).filter(s => s.type !== COMMENT && (!wanted || wanted.has(s.id)))
-    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s))
+    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => ({
+      ...describe(editor, s),
+      ...(s.type === VECTOR ? vectorPaint(s.props, !!wanted) : {}),
+    }))
     const next = offset + shapes.length
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
     return {
@@ -727,38 +788,67 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
+      if ((u.x !== undefined && !Number.isFinite(u.x)) || (u.y !== undefined && !Number.isFinite(u.y))) {
+        throw new CanvasInputError('x and y must be finite page coordinates')
+      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
+      }
+      if (shape.type === TEXT && u.width != null && (!Number.isFinite(u.width) || u.width <= 0)) {
+        throw new CanvasInputError('text width must be a finite positive number')
       }
       const textStyle = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
         ...textStyleProps(u),
       }
-      const restyle = Object.keys(textStyle).length > 0
+      if (u.text_stroke !== undefined && (shape.type !== TEXT || editor.getIsReadonly() ||
+          editor.isShapeOrAncestorLocked(shape) || editor.getAncestorPageId(shape) !== editor.getCurrentPageId())) {
+        throw new CanvasInputError('text_stroke updates require an editable text shape on this page')
+      }
+      // An outline changes paint, not text metrics.
+      const restyle = Object.keys(textStyle).some(key => key !== 'stroke')
       if (shape.type !== TEXT) {
-        if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
+        if (u.text != null || u.align !== undefined) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
-      return { u, id: shape.id, textStyle, restyle }
+      const corners = rectangleRadius(shape.type === VECTOR ? shape.props.kind : undefined, u.radius)
+      if (u.radius !== undefined && (editor.getIsReadonly() || editor.isShapeOrAncestorLocked(shape) ||
+          editor.getAncestorPageId(shape) !== editor.getCurrentPageId())) {
+        throw new CanvasInputError('radius requires an editable rectangle on this page')
+      }
+      const paint = paintUpdate(editor, shape, u)
+      return { u, id: shape.id, textStyle, restyle, corners, paint }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle, restyle } of updates) {
+      for (const { u, id, textStyle, restyle, corners, paint } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
+        // A rotated layer's bounding box can start far from its origin.
+        // Read the current page origin after reparenting or earlier moves in the batch.
         const point = u.x != null || u.y != null
-          ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
+          ? editor.getPointInParentSpace(id, {
+            x: u.x ?? editor.getShapePageTransform(id).e,
+            y: u.y ?? editor.getShapePageTransform(id).f,
+          })
           : null
-        const props: Record<string, unknown> = { ...textStyle }
+        const props: Record<string, unknown> = { ...textStyle, ...corners, ...paint }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
-        if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
-        if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
-          props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
+        if (current.type === TEXT) {
+          const replace = u.text != null && String(u.text) !== current.props.text
+          let rich = current.props.rich
+          if (replace) {
+            props.text = String(u.text)
+            if (rich) rich = richText.reviseInlineText(rich, String(u.text))
+          }
+          if (rich) rich = richText.inheritTextStyle(rich, { ...textStyle, color: u.color })
+          if (rich !== current.props.rich) props.rich = rich
+          if (u.width != null) props.autoSize = false
+          // Re-measure wrapped text even when its frame is offscreen.
+          if (replace || restyle || u.width != null) props.h = 1
         }
-        if (u.color != null && current.type === TEXT) props.color = String(u.color)
-        if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
           id, type: current.type,
           ...(point ? { x: point.x, y: point.y } : {}),
