@@ -410,6 +410,24 @@ def test_changed_design_invalidates_cached_and_folded_pages():
     assert _design_reads(groups, 2, "poster", 4000, 800) == {1}
 
 
+def test_inline_brief_and_file_read_cannot_replay_different_editions():
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    root = {"id": "tea", "design_review": {"path": "DESIGN.md", "text": "Pack 120 g"}}
+    file = {"id": "tea", "path": "DESIGN.md", "content": "Pack 180 g"}
+    for first, last, same in [(root, file, False), (file, root, False),
+                              (root, {**file, "content": "Pack 120 g"}, True)]:
+        cache, groups = {}, []
+        for uid, data in [("a", first), ("b", last)]:
+            args = {"action": "read", "id": "tea"}
+            if "path" in data:
+                args["path"] = data["path"]
+            groups.append(step(uid, "skill", args, data))
+            _cache_skill_read(cache, uid, json.dumps(data))
+        assert set(cache) == ({"a", "b"} if same else {"b"})
+        assert _design_reads(groups, 2, "tea", 4000, 800) == ({0, 1} if same else {1})
+
+
 def test_parallel_brief_and_menu_survive_together_only_with_complete_prices():
     args = {"action": "read", "id": "market"}
     brief = step("layout", "skill", {**args, "path": "DESIGN.md"},

@@ -1034,6 +1034,9 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     """
     if not active_skill or available <= 0:
         return set()
+    from .local_llm import _design_revision
+
+    design_version = ""
     primary, extra, sources, guides = [], [], [], []
     files = {}
 
@@ -1111,6 +1114,13 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 page = data.get("offset") == offset and isinstance(data.get("content"), str)
                 if data.get("path") or not (whole or page):
                     continue
+            # A root read can embed the same brief as a separate DESIGN.md
+            # call. Preserve whole tool turns, never splice old and new copy.
+            version = _design_revision(data)
+            if version:
+                if design_version and design_version != version:
+                    continue
+                design_version = version
             # A complete reread can replace a longer edition, including its old tail pages.
             # Walk newest first so a newer partial read still keeps its other sections.
             if not offset and ("offset" not in data or data.get("has_more") is False):
