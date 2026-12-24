@@ -740,8 +740,10 @@ def _text_reminder(args, content):
     frames, width = args.get("ids"), args.get("preview_width")
     visible = args.get("exclude_hidden", False)
     field = "find_text" if "find_text" in args else "required_text"
+    if (field == "find_text" or "preview_width" in args) and (type(width) is not int or not 64 <= width <= 512):
+        return note
     if (args.keys() - {"ids", field, "preview_width", "page", "exclude_hidden"}
-            or type(visible) is not bool or type(width) is not int or not 64 <= width <= 512
+            or type(visible) is not bool
             or not isinstance(frames, list) or not 1 <= len(frames) <= 12):
         return note
     from ..api.mcp_tools.canvas import _confirmed_font_sizes, _confirmed_frame_search, _distinct_shape_ids
@@ -752,17 +754,27 @@ def _text_reminder(args, content):
             or data.get("success") is False or data.get("exclude_hidden", False) is not visible):
         return note
     if field == "required_text":
-        from ..api.mcp_tools.canvas import _confirmed_text_coverage
+        from ..api.mcp_tools.canvas import _confirmed_text_coverage, _valid_copy_terms
 
         terms = args.get(field)
-        if (not visible or not isinstance(terms, list) or not 1 <= len(terms) <= 12
-                or not all(isinstance(t, str) and t.strip() for t in terms) or len(set(terms)) != len(terms)
-                or not _confirmed_text_coverage(args, data)):
+        try:
+            if not visible or not _valid_copy_terms(terms) or not _confirmed_text_coverage(args, data):
+                return note
+        except UnicodeEncodeError:
             return note
-        sizes = ((px, i, j) for i, row in enumerate(data["text_coverage"], 1)
-                 for j, px in enumerate(row["font_px"], 1) if px is not None)
-        if smallest := min(sizes, default=None):
-            note.update(smallest_exact_frame=smallest[1], term=smallest[2])
+        # A carousel may distribute copy across frames. Only point back to
+        # queries with no whole layer anywhere in this visible selection.
+        rows = data["text_coverage"]
+        for j in range(len(terms)):
+            if not any(row["exact"][j] for row in rows):
+                partial = any(row["partial"][j] for row in rows)
+                key = "substring_only_terms" if partial else "no_visible_layer_match_terms"
+                note.setdefault(key, []).append(j + 1)
+        if width is not None:
+            sizes = ((px, i, j) for i, row in enumerate(rows, 1)
+                     for j, px in enumerate(row["font_px"], 1) if px is not None)
+            if smallest := min(sizes, default=None):
+                note.update(smallest_exact_frame=smallest[1], term=smallest[2])
     else:
         if (not isinstance(args[field], str) or not args[field].strip()
                 or not _confirmed_frame_search(frames, data, "text_hits")
@@ -779,7 +791,7 @@ def _text_reminder(args, content):
             if smallest := min(fonts, default=None):
                 note["smallest_font_frame"] = smallest[1]
     if len(note) > 1:
-        note["omitted"] += " Check these examples in 1-based request order."
+        note["omitted"] = "Recheck before edits. 1-based request order."
     return note
 
 
@@ -1692,7 +1704,7 @@ def _shorten_result(message, history=()):
         if lookup := _text_lookup(match):
             if sum(c.get("id") == uid for c in batch["tool_calls"]) != 1:
                 lookup = {}
-            return {**message, "content": json.dumps(_text_reminder(lookup, message["content"]))}
+            return {**message, "content": json.dumps(_text_reminder(lookup, message["content"]), separators=(",", ":"))}
         if _download_check(match):
             return {**message, "content": '{"omitted":"Inspect HTML download again."}'}
         if _bundle_preview(match):

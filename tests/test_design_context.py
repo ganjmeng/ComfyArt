@@ -934,9 +934,29 @@ def test_visible_text_recheck_separates_small_type_from_tight_edges():
     rows = [dict(frame=f, exact=[0, 1], partial=[1, 0], font_px=[None, n]) for f, n in zip(frames, [9, 7])]
     data = {**exact, "text_coverage": rows}
     note = reminder(exact, data)
+    assert note["substring_only_terms"] == [1]
     assert note["smallest_exact_frame"] == 2 and note["term"] == 2 and "side" not in note
     assert set(reminder(exact, {**data, "required_text": ["date", "private"]})) == {"omitted"}
     assert set(reminder({**exact, "exclude_hidden": False}, {**data, "exclude_hidden": False})) == {"omitted"}
+
+
+def test_shortened_copy_review_checks_the_selection_not_each_frame():
+    from ComfyArt.bot.agent_loop import _shorten_result
+
+    a, b = frames = ["shape:a", "shape:b"]
+    args = dict(ids=frames, required_text=["private", "doors", "entry", "date"], exclude_hidden=True)
+    rows = [dict(frame=a, exact=[0, 0, 1, 0], partial=[0, 1, 0, 1]),
+            dict(frame=b, exact=[0, 0, 0, 1], partial=[0, 0, 0, 0])]
+    data = dict(page="page:p", required_text=args["required_text"], exclude_hidden=True, text_coverage=rows)
+    for extra in ({}, {"truncated": True}, {"text_coverage": rows[::-1]}):
+        call, reply = step("read", "get_canvas", args, {**data, **extra})
+        note = json.loads(_shorten_result(reply, [call])["content"])
+        assert "private" not in str(note) and "shape:" not in str(note)
+        if extra:
+            assert set(note) == {"omitted"}
+        else:
+            assert "1-based" in note.pop("omitted")
+            assert note == {"no_visible_layer_match_terms": [1], "substring_only_terms": [2]}
 
 
 def test_only_the_latest_complete_page_batch_can_prompt_a_review():
