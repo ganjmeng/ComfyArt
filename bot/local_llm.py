@@ -2358,7 +2358,8 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str, *, canvas_preview: bool = False, video_preview: bool = False) -> str:
+def planner_image_url(url: str, *, canvas_preview: bool = False, video_preview: bool = False,
+                      contact_sheet: bool = False) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2376,7 +2377,8 @@ def planner_image_url(url: str, *, canvas_preview: bool = False, video_preview: 
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw, canvas_preview=canvas_preview, video_preview=video_preview)
+        planned = planner_jpeg(raw, canvas_preview=canvas_preview, video_preview=video_preview,
+                               contact_sheet=contact_sheet)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -2388,9 +2390,10 @@ def planner_image_url(url: str, *, canvas_preview: bool = False, video_preview: 
     return f"data:{planned['media_type']};base64,{planned['data']}"
 
 
-def _tool_preview_url(name: str, url: str) -> str:
+def _tool_preview_url(name: str, url: str, args: dict | None = None) -> str:
     tool = _tool_base(name)
-    return planner_image_url(url, canvas_preview=tool == "view_canvas", video_preview=tool == "view_video")
+    return planner_image_url(url, canvas_preview=tool == "view_canvas", video_preview=tool == "view_video",
+                             contact_sheet=isinstance(args, dict) and args.get("contact_sheet") is True)
 
 
 def _planner_image_part(attachment: dict) -> dict:
@@ -3523,7 +3526,7 @@ class LocalLlmProvider(AgentProvider):
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
             await emit(BotEvent(t="notify", text=user_notice))
-        previews = [_tool_preview_url(name, u) for u in images]
+        previews = [_tool_preview_url(name, u, args) for u in images]
         if (crop_baselines is not None and successful_tool and view_key.startswith("thumb:")
                 and args.get("thumbnail_only") is True and len(previews) == 1 and (reply := _json_obj(result_text))):
             sample = await asyncio.to_thread(_thumbnail_readback, args, reply, previews[0], images[0])
@@ -4162,7 +4165,7 @@ class LocalLlmProvider(AgentProvider):
         if images:
             messages.append({"role": "user", "content": [
                 {"type": "text", "text": f"Images returned by {base}:"},
-                *({"type": "image_url", "image_url": {"url": _tool_preview_url(base, u)}} for u in images),
+                *({"type": "image_url", "image_url": {"url": _tool_preview_url(base, u, args)}} for u in images),
             ]})
         return result_text
 

@@ -16,6 +16,7 @@ _ATTACH_JPEG_QUALITY = 85
 # The stored upload and WaveSpeed refs are not passed through this.
 PLANNER_LONG_EDGE = 1568
 PLANNER_JPEG_QUALITY = 85
+_PLANNER_444_MAX_BYTES = 512 * 1024
 # Declared pixels above this are refused before decode. Pillow's global
 # MAX_IMAGE_PIXELS is not changed outside the locked planner call.
 PLANNER_MAX_PIXELS = 250_000_000
@@ -206,7 +207,8 @@ def _planner_gray(im: Image.Image) -> Image.Image:
     return frame
 
 
-def planner_jpeg(data: bytes, *, canvas_preview: bool = False, video_preview: bool = False) -> dict:
+def planner_jpeg(data: bytes, *, canvas_preview: bool = False, video_preview: bool = False,
+                 contact_sheet: bool = False) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -240,18 +242,17 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False, video_preview: bo
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
-                        review_limit = 512 * 1024
                         if video_preview:
                             im.info.pop("comment", None)  # Pillow can carry JPEG notes across conversions.
                         # Preserve a motion tool's fine type through the second JPEG encode.
                         # Still normalize the image and drop metadata. Only upgrade
                         # full-chroma inputs when both encodes fit the review allowance.
-                        if video_preview and long_edge <= PLANNER_LONG_EDGE and len(data) <= review_limit:
+                        if video_preview and long_edge <= PLANNER_LONG_EDGE and len(data) <= _PLANNER_444_MAX_BYTES:
                             from PIL.JpegImagePlugin import get_sampling
 
                             if get_sampling(im) == 0:
                                 review = _encode_planner(im, full_chroma=True)
-                                if review["jpeg_bytes"] <= review_limit:
+                                if review["jpeg_bytes"] <= _PLANNER_444_MAX_BYTES:
                                     return review
                         return _encode_planner(im, full_chroma=full_chroma)
                     im.load()
@@ -278,6 +279,13 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False, video_preview: bo
                         if frame.mode in ("P", "1"):
                             frame = frame.convert("L" if frame.mode == "1" else "RGB")
                         frame = frame.reduce(factor)
+                    # A grid can exceed the single-thumbnail area even though its
+                    # tiles still contain one-pixel type. Limit the extra bytes.
+                    if (canvas_preview and contact_sheet and im.format == "PNG"
+                            and not full_chroma and long_edge <= PLANNER_LONG_EDGE):
+                        review = _encode_planner(frame, full_chroma=True)
+                        if review["jpeg_bytes"] <= _PLANNER_444_MAX_BYTES:
+                            return review
                     return _encode_planner(frame, full_chroma=full_chroma)
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None

@@ -471,6 +471,34 @@ async def test_canvas_review_preserves_one_pixel_color_in_small_previews(monkeyp
                 assert image.getpixel((17, 30)) == pytest.approx((224, 45, 100), abs=25)
 
 
+def test_planner_sheet_preserves_thin_type_only_within_budget(monkeypatch):
+    import base64
+    from io import BytesIO
+    from PIL import Image, JpegImagePlugin
+    from ComfyArt.api import bot_media
+
+    art = Image.new("RGB", (720, 440), "#009a9a")
+    art.paste("#ee3244", (31, 20, 32, 80))
+    buf = BytesIO()
+    art.save(buf, "PNG")
+    url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    def preview(flag):
+        sent = local_llm._tool_preview_url("view_canvas", url, {"contact_sheet": flag})
+        return base64.b64decode(sent.split(",", 1)[1])
+
+    ordinary = preview(False)
+    sheet = preview(True)
+    with Image.open(BytesIO(sheet)) as image:
+        assert image.size == art.size and JpegImagePlugin.get_sampling(image) == 0
+        assert image.getpixel((31, 44)) == pytest.approx((238, 50, 68), abs=25)
+    assert preview("true") == ordinary != sheet
+    monkeypatch.setattr(bot_media, "_PLANNER_444_MAX_BYTES", len(sheet))
+    assert preview(True) == sheet
+    monkeypatch.setattr(bot_media, "_PLANNER_444_MAX_BYTES", len(sheet) - 1)
+    assert preview(True) == ordinary
+
+
 def test_planner_preserves_bounded_motion_sheet_chroma_only_for_video():
     import base64
     from io import BytesIO
