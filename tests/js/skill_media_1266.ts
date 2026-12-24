@@ -555,6 +555,15 @@ async function main() {
     { id: frame.id, width: 200, height: 200, ...selection }, () => {}, '') as any
   assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
   assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_low_contrast, [0])
+  // Each opacity alone is legible. Together they wash the label out.
+  time.props.color = '#224a'
+  time.opacity = .6
+  assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
+  time.opacity = 1
+  assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
+  time.props.color = '#22224455'
+  assert.deepEqual((await contrast({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+  time.props.color = '#aaa'
   panel.props.fill = '#ffffff50'
   assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
   // A translucent panel prevents attributing the background to the board.
@@ -574,6 +583,11 @@ async function main() {
     panel.x = 110
     assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
     assert.deepEqual((await read({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+    time.props.color = '#224'
+    time.opacity = .25
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    time.opacity = 1
+    time.props.color = '#aaa'
     style.radius = 40
     assert.equal((await read(exactText)).required_text_low_contrast, undefined)
   } finally {

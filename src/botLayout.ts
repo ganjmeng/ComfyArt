@@ -673,28 +673,35 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
   return detailCovered ? 'detail' : image ? 'image' : undefined
 }
 
-// WCAG relative luminance for opaque sRGB hex colors. Unknown paint stays
-// unassessed: an absent warning is not a pass for small type or complex art.
-function textLuminance(color: string) {
-  const hex = color.trim()
-  if (!/^#(?:[a-f0-9]{3}f?|[a-f0-9]{6}(?:ff)?)$/i.test(hex)) return
-  const rgb = hex.length <= 5 ? hex.slice(1, 4).replace(/./g, '$&$&') : hex.slice(1, 7)
-  const linear = (i: number) => {
-    const c = parseInt(rgb.slice(i, i + 2), 16) / 255
-    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4
-  }
-  return .2126 * linear(0) + .7152 * linear(2) + .0722 * linear(4)
+// Limit the estimate to known hex paints. Composite the text in sRGB
+// before converting to linear light for WCAG relative luminance.
+function hexPaint(color: string) {
+  let hex = color.trim()
+  if (!/^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}(?:[a-f0-9]{2})?)$/i.test(hex)) return
+  if (hex.length <= 5) hex = hex.replace(/[a-f0-9]/gi, '$&$&')
+  const channel = (i: number) => parseInt(hex.slice(i, i + 2), 16) / 255
+  return { r: channel(1), g: channel(3), b: channel(5), a: hex.length === 9 ? channel(7) : 1 }
+}
+
+function textLuminance(r: number, g: number, b: number) {
+  const linear = (c: number) => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4
+  return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b)
 }
 
 function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShape, siblings: readonly TLShapeId[]) {
   const { w, h, color, stroke, rich } = shape.props
-  if (shape.opacity !== 1 || !color || stroke || rich || !(w > 0)) return false
-  const ink = textLuminance(readableTextColor(color))
+  if (!(shape.opacity > 0 && shape.opacity <= 1) || !color || stroke || rich || !(w > 0)) return false
+  const ink = hexPaint(readableTextColor(color))
   const at = siblings.indexOf(shape.id)
   if (ink === undefined || at < 0) return false
   const faint = (fill: string) => {
-    const paper = textLuminance(fill)
-    return paper !== undefined && (Math.max(ink, paper) + .05) / (Math.min(ink, paper) + .05) < 3
+    const paper = hexPaint(fill)
+    if (paper?.a !== 1) return false
+    const alpha = shape.opacity * ink.a
+    const mix = (fg: number, bg: number) => fg * alpha + bg * (1 - alpha)
+    const front = textLuminance(mix(ink.r, paper.r), mix(ink.g, paper.g), mix(ink.b, paper.b))
+    const back = textLuminance(paper.r, paper.g, paper.b)
+    return (Math.max(front, back) + .05) / (Math.min(front, back) + .05) < 3
   }
 
   // Only use the first intersecting layer behind the label. Test containment
