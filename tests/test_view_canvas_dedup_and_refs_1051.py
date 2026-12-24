@@ -496,6 +496,41 @@ def test_planner_converts_profile_before_compositing():
             assert preview.getpixel((12, 16)) == pytest.approx(expected, abs=4)
             assert preview.getpixel((74, 16)) == pytest.approx((229,) * 3, abs=4)
 
+        data = base64.b64encode(png.getvalue()).decode()
+        request = canvas.thumbnail_request({"thumbnail_only": True, "thumbnail_px": 64})
+        _, thumb = canvas._review_thumbnail(data, request)
+        sheet = canvas._compose_sheet([("a", data), ("b", data)], 2, 100, None, [{}, {}])
+        for result, pos in [(thumb, (8, 8)), (sheet["_images"][0], (14, 50))]:
+            with Image.open(BytesIO(base64.b64decode(result["data"]))) as image:
+                assert image.getpixel(pos)[:3] == pytest.approx(expected, abs=2)
+                assert not image.info.get("icc_profile")
+
+
+def test_planner_linear_gray_reference():
+    import base64
+    from io import BytesIO
+    from PIL import Image, features
+
+    if not features.check("littlecms2"):
+        pytest.skip("Pillow without LittleCMS")
+    from PIL import ImageCms
+
+    # Give an in-memory profile a single gray tone curve with gamma 1.
+    profile = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    profile[16:20] = b"GRAY"
+    tag = profile.index(b"rTRC")
+    profile[tag:tag + 4] = b"kTRC"
+    start = int.from_bytes(profile[tag + 4:tag + 8], "big")
+    profile[start:start + 16] = b"para" + bytes(8) + (65536).to_bytes(4, "big")
+    for mode, fmt, value, level in [("L", "JPEG", 128, 188), ("LA", "PNG", (128, 128), 208),
+                                    ("I;16", "PNG", 32768, 188)]:
+        buf = BytesIO()
+        Image.new(mode, (32, 32), value).save(buf, fmt, icc_profile=bytes(profile))
+        uri = f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
+        result = local_llm.planner_image_url(uri)
+        with Image.open(BytesIO(base64.b64decode(result.split(",")[1]))) as preview:
+            assert preview.getpixel((16, 16)) == pytest.approx((level,) * 3, abs=2)
+
 
 @pytest.mark.parametrize("mode,width", [("P", 3200), ("1", 3200), ("I;16", 3200), ("I;16", 240)])
 def test_planner_preserves_png_tones_before_scaling(mode, width):

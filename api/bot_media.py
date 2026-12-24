@@ -154,7 +154,7 @@ def _encode_planner(im: Image.Image, *, full_chroma: bool = False) -> dict:
 
     profile = im.info.get("icc_profile")
     # Keep CMYK channels and alpha until the preview is bounded.
-    frame = im if profile and im.mode in ("RGB", "CMYK", "RGBA") else im.convert("RGB")
+    frame = im if profile and im.mode in ("RGB", "CMYK", "RGBA", "L") else im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     # Match the displayed reference. Rotate only the bounded preview, never
     # allocate a second full-resolution copy just to apply EXIF orientation.
@@ -175,11 +175,26 @@ def _encode_planner(im: Image.Image, *, full_chroma: bool = False) -> dict:
             "width": width, "height": height, "jpeg_bytes": len(raw)}
 
 
-def _planner_gray16(im: Image.Image) -> Image.Image:
-    # Pillow's direct RGB conversion clips samples above 255. Resolve a PNG
-    # color key before quantizing so adjacent opaque shades stay opaque.
+def _planner_gray(im: Image.Image) -> Image.Image:
+    # A grayscale ICC transform needs L input. Transform a small ramp rather
+    # than expanding a large print reference into RGB just to map its tones.
+    tones = bytes(range(256))
+    profile = im.info.get("icc_profile")
+    if isinstance(profile, bytes) and profile:
+        ramp = Image.frombytes("L", (256, 1), tones)
+        tones = _planner_srgb(ramp, profile).convert("L").tobytes()
     key = im.info.get("transparency")
-    levels = [229 if n == key else (n + 128) // 257 for n in range(65536)]
+    if im.mode in ("L", "LA"):
+        levels = [229 if n == key else value for n, value in enumerate(tones)]
+        frame = im.getchannel("L").point(levels)
+        if im.mode == "LA":
+            frame = Image.composite(frame, Image.new("L", im.size, 229), im.getchannel("A"))
+        frame.info.clear()
+        if "exif" in im.info:
+            frame.info["exif"] = im.info["exif"]
+        return frame
+    # Resolve the 16-bit color key before quantizing adjacent opaque shades.
+    levels = [229 if n == key else tones[(n + 128) // 257] for n in range(65536)]
     frame = Image.new("L", im.size)
     # The 16-bit lookup needs mode I. Limit that temporary to a strip.
     rows = max(1, 2_000_000 // im.width)
@@ -230,8 +245,9 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
                     # Match view_canvas contact sheets. Resolve color keys before
                     # reduction so hidden RGB cannot bleed into visible edges.
                     frame = im
-                    if im.format == "PNG" and im.mode in ("I", "I;16"):
-                        frame = _planner_gray16(im)
+                    if im.format == "PNG" and (im.mode in ("I", "I;16")
+                                               or (im.mode in ("L", "LA") and im.info.get("icc_profile"))):
+                        frame = _planner_gray(im)
                     elif "A" in im.getbands() or "transparency" in im.info:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
                         if rgba.info.get("icc_profile"):

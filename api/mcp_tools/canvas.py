@@ -172,8 +172,23 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
+def _preview_srgb(rgba: Image.Image, mode: str) -> Image.Image:
+    """Normalize tagged previews before applying an sRGB background or simulation."""
+    profile = rgba.info.get("icc_profile")
+    if not isinstance(profile, bytes) or not profile:
+        return rgba
+    from ..bot_media import _planner_srgb
+    source = rgba.getchannel("R") if mode in ("L", "LA") else rgba
+    rgb = _planner_srgb(source, profile)
+    rgb.putalpha(rgba.getchannel("A"))
+    rgb.info.pop("icc_profile", None)
+    return rgb
+
+
 def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
     images = []
+    baseline = None
+    matches = {}
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
             if sizes and image.size != sizes[i]:
@@ -181,6 +196,7 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
             if not sizes and max(image.size) > side - 4:
                 raise ValueError("Canvas preview exceeded its requested size")
             tile = image.convert("RGBA")
+            target = tile.size
             if whole_width:
                 # Use confirmed source proportions to avoid rounding twice on tall previews.
                 # For freeform shapes only the assembled PNG has a known aspect ratio.
@@ -193,8 +209,17 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
                 target = _tile_size(w, h, whole_width)
                 if target[1] > tile.height:
                     raise ValueError(f"Preview too short for {shape_id}. Increase max_px or reduce tile_width")
-                if tile.size != target:
-                    tile = tile.resize(target, Image.Resampling.LANCZOS)
+            # Preserve the raw crop comparison even if different inks map to the same sRGB.
+            crop = tile_info[i].get("crop")
+            if (crop and "source_width" in tile_info[i]
+                    and tile.size == target == (crop["width"], crop["height"])):
+                if i == 0:
+                    baseline = (tile.size, tile.tobytes())
+                elif baseline is not None and tile.size == baseline[0]:
+                    matches[i] = tile.tobytes() == baseline[1]
+            tile = _preview_srgb(tile, image.mode)
+            if tile.size != target:
+                tile = tile.resize(target, Image.Resampling.LANCZOS)
             images.append(tile)
 
     if whole_width:
@@ -210,7 +235,6 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
     rows = math.ceil(len(images) / columns)
     sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
     tiles = []
-    baseline = None
     for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
         x = (i % columns) * cell_w + (cell_w - image.width) // 2
         y = (i // columns) * cell_h + (cell_h - image.height) // 2
@@ -218,13 +242,8 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
         tile = {"x": x, "y": y, "width": image.width, "height": image.height, **tile_info[i]}
         if shape_id is not None:
             tile["id"] = shape_id
-        # Compare decoded RGBA before the sheet background can hide alpha differences.
-        crop = tile.get("crop")
-        if crop and "source_width" in tile and image.size == (crop["width"], crop["height"]):
-            if i == 0:
-                baseline = (image.size, image.tobytes())
-            elif baseline is not None and image.size == baseline[0]:
-                tile["pixels_match_first"] = image.tobytes() == baseline[1]
+        if i in matches:
+            tile["pixels_match_first"] = matches[i]
         tiles.append(tile)
         image.close()
     buffer = io.BytesIO()
@@ -577,7 +596,7 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
         if not only and not grayscale and (image.width if by_width else max(image.size)) <= limit:
             return None
         # Convert indexed PNGs before scaling so they also get antialiasing.
-        small = image.convert("RGBA")
+        small = _preview_srgb(image.convert("RGBA"), image.mode)
         if background:
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
