@@ -880,6 +880,33 @@ def test_flat_export_hint_requires_decoded_pixels(saved_export_png):
     assert "single color" not in followup(edited)
 
 
+def test_series_grid_hint_requires_verified_crossing_rules(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    path, receipt = saved_export_png()
+    size = LIVE[FRAME].size
+
+    def hint(digest, series=True):
+        obs = SimpleNamespace(result=json.dumps({"sha256": digest, "grid": [9, 9]}))
+        return agent_loop._export_followup([obs], "en", series=series)
+
+    image = Image.new("RGB", size, "white")
+    for x in (683, 1365):
+        image.paste("black", (x - 6, 0, x + 6, size[1]))
+    image.save(path)
+    _, stripes = canvas.verified_artboard_png(receipt["url"], size)
+    assert "grid" not in hint(stripes)
+    image.paste("black", (0, 570, size[0], 582))
+    # Artwork touches one side of the rule for part of its length.
+    image.paste("black", (0, 300, 500, 570))
+    image.save(path)
+    _, grid = canvas.verified_artboard_png(receipt["url"], size)
+    assert "3×2 grid" in hint(grid) and "If all are satisfied" not in hint(grid)
+    assert "grid" not in hint(grid, series=False)
+    assert "grid" not in hint("f" * 64)
+
+
 def test_required_copy_overflow_requests_visual_check():
     from types import SimpleNamespace
 

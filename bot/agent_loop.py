@@ -1913,7 +1913,7 @@ def _export_review_batch(obs, blocks):
     return None
 
 
-def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, partial=False) -> str:
+def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, partial=False, series=False) -> str:
     """A valid receipt can still contain layout warnings. Keep tool data out of system text."""
     warning = ""
     if partial:
@@ -1931,13 +1931,16 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
     hidden = layout = covered = image_overlap = panel_overlap = low_contrast = False
     outside_image = covered_image = covered_detail = detail_overlap = False
     uniform = False
+    grid = None
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
         digest = receipt.get("sha256")
-        if isinstance(digest, str) and not uniform:
-            from ..api.mcp_tools.canvas import uniform_artboard_png
+        if isinstance(digest, str):
+            from ..api.mcp_tools.canvas import artboard_grid_hint, uniform_artboard_png
 
-            uniform = uniform_artboard_png(digest)
+            uniform = uniform or uniform_artboard_png(digest)
+            if series and not grid:
+                grid = artboard_grid_hint(digest)
         for prefix in ("required_text", "row_text"):
             covers = receipt.get(f"{prefix}_covered")
             covered |= isinstance(covers, list) and bool(covers)
@@ -1957,6 +1960,14 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
         overflows = receipt.get("required_text_overflows")
         layout |= (isinstance(overflows, list) and bool(overflows)) or any(type(n) is int and n > 0 for n in counts)
+    if grid:
+        cells = f"{grid[0]}×{grid[1]}"
+        warning += (f"本批 PNG 中检测到类似 {cells} 的分格线。若简报要求独立文件，在允许时用 view_canvas 核对每页和顺序。"
+                    "预览图不能代替独立成品。保留有意分格，不要直接裁切预览充当成品或付费重做。\n"
+                    if lang == "zh" else
+                    f"A PNG in this batch has dividers resembling a {cells} grid. If separate files are required, "
+                    "check each page and its order with view_canvas if allowed. A preview cannot replace individual finals. "
+                    "Keep intentional panels. Do not crop a preview into finals or start paid work.\n")
     if uniform:
         warning += ("本批至少一张 PNG 只有一种颜色。保留有意制作的纯色色卡。若需要文字或主体，"
                     "在允许查看时用 view_canvas 核对图层是否可见。无法确认时说明，不要擅改已批准版本或付费重做。\n"
@@ -2011,7 +2022,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                 "Distinguish intentional layout from missing, clipped or obscured content. Disclose uncertainty. "
                 "Preserve approved versions. Only fix confirmed defects when authorized, then recheck and re-export "
                 "changed boards only. Check all deliverables and follow the requested reply format.")
-    if duplicate or partial:
+    if duplicate or partial or grid:
         return warning.rstrip()
     return warning + ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
             "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
@@ -2760,7 +2771,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 observations, recent, partial = export_batch
                 delivery = _check_delivery(ctx.goal, ctx.blocks)
                 duplicate = _duplicate_png(delivery, recent, text=ctx.goal)
-                hint = _export_followup(observations, ctx.lang, duplicate=duplicate, partial=partial)
+                series = bool(delivery.from_native_export and delivery.goal and delivery.goal.count > 1)
+                hint = _export_followup(observations, ctx.lang, duplicate=duplicate, partial=partial, series=series)
                 missing = _missing_export_sizes(ctx.goal, delivery, receipts=True)
                 if missing and len(missing) <= 240:
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"

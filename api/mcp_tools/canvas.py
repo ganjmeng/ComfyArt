@@ -3775,7 +3775,7 @@ def _fully_transparent(image: Image.Image) -> bool:
 
 # Preview, selection and delivery often reread the same PNG. Only reuse
 # successful decodes in this process, never a digest supplied by a receipt.
-_DECODED_ARTBOARDS: dict[str, tuple[bytes | None, bool]] = {}
+_DECODED_ARTBOARDS: dict[str, tuple[bytes | None, bool, tuple[int, int] | None]] = {}
 _DECODE_LOCK = Lock()
 
 
@@ -3788,7 +3788,56 @@ def artboard_pixel_keys() -> dict[str, bytes | None]:
 def uniform_artboard_png(digest: str) -> bool:
     """Only a verified local decode can trigger a single-color review."""
     with _DECODE_LOCK:
-        return _DECODED_ARTBOARDS.get(digest, (None, False))[1]
+        return _DECODED_ARTBOARDS.get(digest, (None, False, None))[1]
+
+
+def artboard_grid_hint(digest: str) -> tuple[int, int] | None:
+    with _DECODE_LOCK:
+        entry = _DECODED_ARTBOARDS.get(digest)
+        return entry[2] if entry else None
+
+
+def _panel_grid(image: Image.Image) -> tuple[int, int] | None:
+    """Flag regular, high-contrast rules in both axes for review, never as proof of page count."""
+    if min(image.size) < 128 or "transparency" in image.info:
+        return None
+    # Bound work independently of the export resolution. Nearest preserves thin rules.
+    thumb = image.resize((min(image.width, 512), min(image.height, 512)), Image.Resampling.NEAREST)
+    if "A" in thumb.getbands() and thumb.getchannel("A").getextrema()[0] < 255:
+        return None
+    gray = thumb.convert("L")
+    pixels = gray.load()
+
+    def divisions(length, across, vertical):
+        radius = max(2, length // 50)
+        samples = [round(across * i / 36) for i in range(2, 35)]
+
+        def rule(at):
+            # Artwork can touch the rule. Require contrast on at least one side
+            # along most of its length, and on both sides for half the samples.
+            dark = light = both_dark = both_light = 0
+            for seen, pos in enumerate(samples, 1):
+                if vertical:
+                    left, mid, right = pixels[at - radius, pos], pixels[at, pos], pixels[at + radius, pos]
+                else:
+                    left, mid, right = pixels[pos, at - radius], pixels[pos, at], pixels[pos, at + radius]
+                lo, hi = min(left, right), max(left, right)
+                dark += mid + 64 <= hi
+                light += mid - 64 >= lo
+                both_dark += mid + 64 <= lo
+                both_light += mid - 64 >= hi
+                if seen - max(dark, light) > 5:
+                    return False
+            return (dark >= 28 and both_dark >= 17) or (light >= 28 and both_light >= 17)
+
+        for count in (4, 3, 2):
+            if all(any(rule(x) for x in range(center - radius, center + radius + 1))
+                   for center in (round(length * i / count) for i in range(1, count))):
+                return count
+
+    cols = divisions(gray.width, gray.height, True)
+    if cols and (rows := divisions(gray.height, gray.width, False)):
+        return cols, rows
 
 
 def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool]:
@@ -3851,13 +3900,14 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
                 image.load()
                 invisible = _fully_transparent(image)
                 if not invisible:
-                    pixels = _pixel_summary(image, data[24])
+                    pixels, uniform = _pixel_summary(image, data[24])
+                    grid = _panel_grid(image) if pixels is not None and not uniform else None
         except (OSError, SyntaxError, ValueError, zlib.error, Image.DecompressionBombError) as e:
             raise ValueError("exported artboard PNG pixels could not be decoded") from e
         if invisible:
             raise ValueError("Exported artboard PNG is fully transparent. Check layer visibility and placement before exporting again.")
         with _DECODE_LOCK:
-            _DECODED_ARTBOARDS[digest] = pixels
+            _DECODED_ARTBOARDS[digest] = (pixels, uniform, grid)
             if len(_DECODED_ARTBOARDS) > 32:
                 del _DECODED_ARTBOARDS[next(iter(_DECODED_ARTBOARDS))]
     return data, digest
