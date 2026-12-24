@@ -425,6 +425,20 @@ def _animation_transform(profile):
         return None
 
 
+def _load_animation_frame(im):
+    # Pillow's APNG OVER uses the patch as a paste mask, blending alpha twice.
+    # Keep its post-disposal backing store intact for the next PREVIOUS frame.
+    if (im.format == "PNG" and im.mode == "RGBA" and im.info.get("blend") == 1
+            and getattr(im, "_prev_im", None) is not None):
+        box = im.dispose_extent
+        previous = im._new(im._prev_im).crop(box)
+        im.blend_op = 0  # Decode the source patch without Pillow's masked paste.
+        im.load()
+        im.paste(Image.alpha_composite(previous, im.crop(box)), box)
+    else:
+        im.load()
+
+
 def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte):
     profile = im.info.get("icc_profile")
     transform = _animation_transform(profile) if profile else None
@@ -434,7 +448,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     oriented = im.format in ("PNG", "WEBP") and im.getexif().get(274, 1) in range(2, 9)
 
     # Transform before compositing. The matte is already sRGB and must not be
-    # converted with the artwork. Never alter Pillow's inter-frame canvas.
+    # converted with the artwork. Never recolor Pillow's inter-frame canvas.
     def visible():
         source = ImageOps.exif_transpose(im) if oriented else im
         if transform is None and source.mode == "RGB" and "transparency" not in source.info:
@@ -481,7 +495,10 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
             break
         if index == 900 or im.size != size:
             raise ValueError("animated image requires 2-900 frames and a consistent canvas")
-        im.load()
+        if transient:
+            _load_animation_frame(im)
+        else:
+            im.load()  # Timing pass only. Composite on the sampling pass.
         starts.append(elapsed)
         delay = im.info.get("duration", 0)
         # Chromium displays delays up to 10ms for 100ms. APNG also allows fractional ms.
@@ -511,10 +528,14 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     # Decode selected frames in order, even for a loop seam or repeated times.
     clear_poster()
     selected = {}
-    for i in sorted(set(indices)):
+    wanted = set(indices)
+    # Seeking past a translucent patch would let Pillow mix it into every later frame.
+    decode = range(max(wanted) + 1) if im.format == "PNG" and im.mode == "RGBA" else sorted(wanted)
+    for i in decode:
         im.seek(first + i)
-        im.load()
-        selected[i] = visible()
+        _load_animation_frame(im)
+        if i in wanted:
+            selected[i] = visible()
     frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
     if transient:
         candidate = _transient_report(n, frames[0][1].size, score, x, y, scan_box,

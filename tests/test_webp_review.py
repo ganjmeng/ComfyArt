@@ -266,3 +266,23 @@ def test_animation_review_uses_display_coordinates(tmp_path, ext):
     assert [frame.size for _, frame in frames] == [(48, 80)] * 3
     assert [frame.getpixel((8, 72))[0] for _, frame in frames] == [229, 0, 229]
     assert report["score"] > 0 and report["scan_px"] == [0, 64, 16, 80]
+
+
+@pytest.mark.parametrize("disposal", [0, 1, 2])
+def test_apng_translucent_patch_survives_sparse_review(tmp_path, disposal):
+    from ComfyArt.api.bot_media import animated_image
+
+    base = Image.new("RGBA", (32, 16), (16, 32, 48, 255))
+    flash = Image.new("RGBA", base.size)
+    flash.paste((240, 96, 160, 128), (8, 4, 20, 12))
+    tail = Image.new("RGBA", base.size)
+    tail.paste((48, 240, 160, 128), (14, 4, 26, 12))
+    path = tmp_path / "over.png"
+    base.save(path, save_all=True, append_images=[flash, tail], duration=100,
+              blend=[0, 1, 1], disposal=[0, disposal, 0])
+    frames, _, _, _ = animated_image(path, at_s=[.1, .2])
+    assert frames[0][1].getpixel((16, 8)) == (128, 64, 104)
+    final = frames[1][1]
+    assert final.getpixel((16, 8)) == [(88, 152, 132), (138, 235, 194), (32, 136, 104)][disposal]
+    sparse, _, _, _ = animated_image(path, at_s=[.2])
+    assert sparse[0][1].tobytes() == final.tobytes()
