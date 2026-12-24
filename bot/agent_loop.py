@@ -902,29 +902,48 @@ def _row_reminder(message):
 
 
 def _csv_recheck(groups, folded, active_skill):
-    """Keep one replayable read, never its stale cells or a claim of completion."""
+    """Keep the latest complete CSV check turn, never stale cells or a claim of completion."""
     if not active_skill:
         return
     for index in reversed(range(len(groups))):
         group = groups[index]
         calls = group[0].get("tool_calls") or []
+        checks = []
         for call in calls:
             fn = call.get("function") or {}
             if _skill_action(fn) == "save":
                 return
             args = _row_check(fn)
-            if not args:
-                continue
-            # A newer check supersedes the old one even if it cannot be retained.
-            ref = args.get("expected_csv")
-            if (index >= folded or len(calls) != 1 or len(group) != 2 or not call.get("id")
-                    or group[1].get("role") != "tool" or group[1].get("tool_call_id") != call["id"]
-                    or not isinstance(ref, dict) or ref.get("id") != active_skill):
+            if args:
+                checks.append(args.get("expected_csv"))
+        if not checks:
+            continue
+        # A newer check supersedes the old one even if it cannot be retained.
+        # Only keep parallel layouts checked against the same installed file.
+        ref = checks[0]
+        if (index >= folded or len(checks) != len(calls) or len(group) != len(calls) + 1
+                or not isinstance(ref, dict) or ref.get("id") != active_skill
+                or any(other != ref for other in checks)):
+            return
+        pending = set()
+        for call in calls:
+            uid = call.get("id")
+            if not isinstance(uid, str) or not uid.strip() or uid in pending:
                 return
-            note = _row_reminder(group[1])
-            if "csv_sha256" not in note:
+            pending.add(uid)
+        turn = [group[0]]
+        digest = None
+        for reply in group[1:]:
+            uid = reply.get("tool_call_id")
+            if reply.get("role") != "tool" or not isinstance(uid, str) or uid not in pending:
                 return
-            return index, [group[0], {**group[1], "content": json.dumps(note)}]
+            pending.remove(uid)
+            note = _row_reminder(reply)
+            if "csv_sha256" not in note or (digest and note["csv_sha256"] != digest):
+                return
+            digest = note["csv_sha256"]
+            turn.append({**reply, "content": json.dumps(note)})
+        return index, turn
 
 
 _PAGE_LINE = "- place_html: "
@@ -1834,10 +1853,10 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         # call (especially a long list of IDs) cannot be used for verification.
         check = _csv_recheck(groups, len(groups) - keep, active_skill)
         if check:
-            index, pair = check
+            index, turn = check
             available = room - max(reserve, answer_room) - sum(messages_tokens(old[i], img) for i in retained)
-            if messages_tokens(pair, img) <= min(available, limit // 4):
-                old[index] = pair
+            if messages_tokens(turn, img) <= min(available, limit // 4):
+                old[index] = turn
                 retained.add(index)
         # Spend only spare room after the full summary, brief and data checks.
         candidate = _fit_bundle_preview(messages, groups, len(groups) - keep, active_skill, policy["keep_screenshots"])

@@ -838,6 +838,37 @@ def test_folded_csv_check_preserves_the_query_without_promoting_cell_text():
     assert "rates.csv" not in str(result) and "old-price" not in str(result)
 
 
+def test_parallel_price_checks_keep_both_queries_but_no_stale_cells():
+    ref = {"id": "grove", "path": "prices.csv", "has_header": True}
+
+    def check(uid):
+        return step(uid, "get_canvas", {"ids": [uid + "-name", uid + "-price"], "expected_csv": ref},
+                    {"csv_sha256": "a" * 64, "rows_match": False, "row_differences": ["old-price"]})
+
+    wide, desktop = check("wide")
+    slim, phone = check("slim")
+    batch = [{"role": "assistant", "tool_calls": wide["tool_calls"] + slim["tool_calls"]}, phone, desktop]
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+
+    def fold(group):
+        messages = [{"role": "user", "content": "Verify both menus."}, *check("prior"), *group]
+        messages += step("work", "get_canvas", {}, {"detail": "draft " * 4000})
+        messages += step("last", "view_canvas", {}, {"width": 320})
+        return compress(messages, window=6000, policy=policy, active_skill="grove")[0]
+
+    result = fold(batch)
+    i = result.index(batch[0])
+    replies = result[i + 1:i + 3]
+    assert [r["tool_call_id"] for r in replies] == ["slim", "wide"]
+    for reply in replies:
+        data = json.loads(reply["content"])
+        assert set(data) == {"csv_sha256", "omitted"} and "Recheck" in data["omitted"]
+    assert "old-price" not in str(result)
+    changed = {**phone, "content": json.dumps({"csv_sha256": "b" * 64})}
+    for bad in (desktop, changed):
+        assert "prices.csv" not in str(fold([batch[0], bad, desktop]))
+
+
 def test_large_recent_row_result_omits_partial_values_in_a_parallel_step():
     policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
     view = step("view", "view_canvas", {}, {"width": 320})
