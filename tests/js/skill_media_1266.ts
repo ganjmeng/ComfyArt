@@ -719,7 +719,7 @@ async function main() {
   time.props.color = '#aaa'
   panel.props.fill = '#ffffff50'
   assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
-  // A translucent panel needs an explicit opaque base to estimate contrast.
+  // A weak tint alone cannot establish low contrast on every possible base.
   const originalDocument = globalThis.document
   const style = { fill: '#fff', radius: 0 }
   shapes.set(frame.id, { ...frame, meta: { style } })
@@ -781,6 +781,27 @@ async function main() {
     order.splice(0, 3, shade.id, panel.id, time.id)
     shapes.delete(shade.id)
     order.shift()
+    // A full tint can wash out text even on the best possible photo.
+    const photo = { id: 'shape:photo', type: 'image', parentId: frame.id, x: 0, y: 0,
+      opacity: 1, props: { w: 200, h: 200 } }
+    shapes.set(photo.id, photo)
+    order.splice(0, 2, photo.id, time.id, panel.id)
+    time.props.color = '#fff'
+    panel.props.fill = '#000e'
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    assert.deepEqual((await read({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+    panel.props.fill = '#0002'
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    order.splice(1, 2, panel.id, time.id)
+    panel.props.fill = '#fffe'
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    // Both black and white fail, but a dark grey can exceed 3:1.
+    time.props.color = '#fff5'
+    panel.props.fill = '#00000001'
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    order.shift()
+    shapes.delete(photo.id)
+    panel.props.fill = '#ffffff80'
     time.props.color = '#aaa'
     panel.x = 110
     assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])

@@ -3727,6 +3727,7 @@ SPECS: dict[str, dict] = {
              "matches by zero-based index when a higher sibling image box overlaps. Inspect actual pixels for "
              "transparency, crop and legibility. required_text_low_contrast flags zero-based indices below "
              "3:1 for plain hex text on an opaque hex panel or explicit opaque hex artboard fill. "
+             "Over images or unknown bases, flag only if known panels leave contrast below 3:1 on every possible base color. "
              "Solid hex rectangles (including rounded) and ellipses fully behind or over the text box count, "
              "with normal blend and composited color alpha and layer opacity. Uneven or unknown foregrounds "
              "fall back to checking the underlying contrast. "

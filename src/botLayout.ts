@@ -854,11 +854,13 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
     return paint
   }
   const tints: typeof overlays = []
+  let knownForeground = true
   for (let i = at + 1; i < siblings.length; i++) {
     const paint = panelAt(i)
     // An incomplete stack can't predict the final pixels. Keep the
     // underlying contrast check when any foreground layer is uncertain.
     if (paint === null) {
+      knownForeground = false
       tints.length = 0
       break
     }
@@ -866,16 +868,17 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
   }
   for (let i = at - 1; i >= 0; i--) {
     const paint = panelAt(i)
-    if (paint === null) return false
+    if (paint === null) return knownForeground && lowTextContrast(ink, undefined, shape.opacity, overlays, tints)
     if (!paint) continue
     if (paint.a === 1) return lowTextContrast(ink, paint, shape.opacity, overlays, tints)
     if (paint.a > 0) overlays.push(paint)
   }
-  // Only an explicit fill is stable across transparent and themed exports.
+  // Without an opaque fill we can only bound the contrast.
   // The corners are already in the direct parent's coordinate space.
   const { fill, radius, stroke: border } = artboardStyle(frame)
-  return typeof fill === 'string' && !border &&
-    lowTextContrast(ink, hexPaint(fill), shape.opacity, overlays, tints) &&
+  const base = typeof fill === 'string' ? hexPaint(fill) : undefined
+  return !border && (knownForeground || base?.a === 1) &&
+    lowTextContrast(ink, base, shape.opacity, overlays, tints) &&
     panelContact({ kind: 'rect', w: frame.props.w, h: frame.props.h, radius: radius ?? 0 }, corners) === 'covered'
 }
 

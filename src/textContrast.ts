@@ -25,16 +25,31 @@ function overOpaque(ink: Paint, paper: Paint, opacity = 1): Paint {
 // fractional channels until both background and text are fully composited.
 export function lowTextContrast(ink: Paint | undefined, paper: Paint | undefined, opacity = 1,
   overlays: readonly Paint[] = [], tints: readonly Paint[] = []) {
-  if (!ink || paper?.a !== 1) return false
-  let background = paper
-  for (let i = overlays.length - 1; i >= 0; i--) background = overOpaque(overlays[i], background)
-  let foreground = overOpaque(ink, background, opacity)
-  // Above the text each tint affects both the glyph and its surroundings.
-  for (const tint of tints) {
-    foreground = overOpaque(tint, foreground)
-    background = overOpaque(tint, background)
+  if (!ink) return false
+  const luminances = (base: Paint) => {
+    let background = base
+    for (let i = overlays.length - 1; i >= 0; i--) background = overOpaque(overlays[i], background)
+    let foreground = overOpaque(ink, background, opacity)
+    // Above the text each tint affects both the glyph and its surroundings.
+    for (const tint of tints) {
+      foreground = overOpaque(tint, foreground)
+      background = overOpaque(tint, background)
+    }
+    return {
+      front: textLuminance(foreground.r, foreground.g, foreground.b),
+      back: textLuminance(background.r, background.g, background.b),
+    }
   }
-  const front = textLuminance(foreground.r, foreground.g, foreground.b)
-  const back = textLuminance(background.r, background.g, background.b)
-  return (Math.max(front, back) + .05) / (Math.min(front, back) + .05) < 3
+  if (paper?.a === 1) {
+    const { front, back } = luminances(paper)
+    return (Math.max(front, back) + .05) / (Math.min(front, back) + .05) < 3
+  }
+  if (!overlays.length && !tints.length) return false
+  // With normal blending, each luminance increases monotonically with
+  // every base channel. Bound the two luminances independently: the ratio
+  // itself can peak on a midtone. Warn only if neither polarity can reach 3.
+  const dark = luminances({ r: 0, g: 0, b: 0, a: 1 })
+  const light = luminances({ r: 1, g: 1, b: 1, a: 1 })
+  return (light.front + .05) / (dark.back + .05) < 3 &&
+    (light.back + .05) / (dark.front + .05) < 3
 }
