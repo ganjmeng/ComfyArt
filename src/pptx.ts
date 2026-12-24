@@ -444,7 +444,12 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       ((s.rotation || outline) && (p.transform !== 'none' || p.decoration !== 'none' || translucent))) {
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
-    return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity, p.decoration, p.transform) : displayRuns([p.text], p.transform)[0], {
+    const runs = p.rich ? textRuns(p.rich, k, p.color, opacity, p.decoration, p.transform) : undefined
+    // A translucent price or time can be clipped even on an opaque text layer.
+    if (p.letter > 0 && runs?.some(run => run.text?.trim() && (run.options?.transparency ?? 0) > 0)) {
+      return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
+    }
+    return slide.addText(runs ?? displayRuns([p.text], p.transform)[0], {
       ...nativeBox(editor, s as TextShape, at, k),
       fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       ...decorations(p.decoration),

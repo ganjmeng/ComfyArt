@@ -425,3 +425,15 @@ def test_editable_slide_keeps_hsl_paints_and_nested_opacity(exported):
     for path, ink, alpha in (("rPr", "8000FF", "40000"), ("spPr", "00FFFF", "20000"), ("ln", "FF0000", "10000")):
         colors = slide.findall(f".//{{*}}{path}/{{*}}solidFill/{{*}}srgbClr")
         assert colors and all(c.get("val") == ink and c.find("{*}alpha").get("val") == alpha for c in colors)
+
+
+def test_tracked_inline_alpha_protects_time_without_flattening_other_layers(exported):
+    data, out = exported
+    result = data["result"]["tracked"]
+    assert result["closed"] and not result["errors"]
+    assert [call["ids"] for call in result["calls"]] == [["shape:doors"]]
+    with zipfile.ZipFile(out / ("tracked-" + result["files"][0])) as deck:
+        slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+    assert len(slide.findall(".//{*}pic")) == 1
+    assert [t.text for t in slide.findall(".//{*}t")].count("18:00") == 1
+    assert slide.find(".//{*}rPr/{*}solidFill/{*}srgbClr/{*}alpha").get("val") == "50000"

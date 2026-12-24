@@ -250,4 +250,10 @@ props['shape:t2'].letter = 0
 props['shape:r1'].fill = 'hsl(0.5turn 100% 50% / 80%)'
 props['shape:r1'].stroke = 'hsla(0rad 100% 50% / 40%)'
 result.hsl = await recordExport('hsl', 'pptx-text', ['shape:f3'], 1)
+// Same time in two layers. Only the tracked translucent run needs the image fallback.
+shapes['shape:caption'].y = 1960
+shapes['shape:doors'] = { type: 'ca-text', x: 80, y: 2200, w: 400, h: 300 }
+props['shape:doors'] = { ...props['shape:caption'], letter: 4 }
+children['shape:f4'] = ['shape:caption', 'shape:doors']
+result.tracked = await recordExport('tracked', 'pptx-text', ['shape:f4'], 1)
 console.log(JSON.stringify({ result, defaults, toImageCalls, net }))
