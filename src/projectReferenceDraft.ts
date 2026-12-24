@@ -1,7 +1,7 @@
 import { react, transact, type Editor } from 'tldraw'
 
-import { availableDraftReferences, draftAtom, looseRefsAtom, type LooseRef } from './agent'
-import { chatIdAtom } from './bot'
+import { availableDraftReferences, docsAtom, draftAtom, extraRefsAtom, kitsAtom, looseRefsAtom, type LooseRef } from './agent'
+import { chatIdAtom, newChatVersion } from './bot'
 import { dedupeLooseRefs, isSkillLinkRestoreActive } from './home/skillLinkRestore'
 import { attachDraftSkill, loadDraftSelection } from './home/skillLinkSession'
 import { readLocal } from './localPrefs'
@@ -128,19 +128,26 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
 /** Keep a failed send in the draft scope it came from, even after chat navigation. */
 export function captureReferenceDraftRecovery(editor: Editor, text: string, loose: LooseRef[]) {
   const refs = preparedDraftRefs(loose, projectReferences(editor))
-  if (!refs.length) return null
   const skill = skillAtom.get()
   const project = currentProject()
-  const chat = chatIdAtom.get()
-  const key = draftKey(project, chat)
-  const sameProject = () => project === currentProject() && key === draftKey(project, chat)
+  const fresh = newChatVersion.get()
+  let chat = chatIdAtom.get()
+  let key = draftKey(project, chat)
+  const sameProject = () => !editor.isDisposed && project === currentProject() && key === draftKey(project, chat)
+    && (chat !== null || fresh === newChatVersion.get())
   const isCurrent = () => sameProject() && chatIdAtom.get() === chat
   return {
     isCurrent,
+    onCreated(id: string) {
+      if (chat !== null || !sameProject()) return
+      chat = id
+      key = draftKey(project, chat)
+    },
     restore() {
       if (!sameProject()) return
       if (isCurrent()) {
-        if (!draftAtom.get() && !looseRefsAtom.get().length && !skillAtom.get()) {
+        if (!draftAtom.get() && !looseRefsAtom.get().length && !skillAtom.get()
+          && !extraRefsAtom.get().length && !kitsAtom.get().length && !docsAtom.get().length) {
           transact(() => {
             draftAtom.set(text)
             looseRefsAtom.set(loose)
@@ -149,6 +156,7 @@ export function captureReferenceDraftRecovery(editor: Editor, text: string, loos
         }
         return
       }
+      if (!refs.length) return
       const store = storage()
       try {
         if (store && !store.getItem(key)) store.setItem(key, JSON.stringify({ text, refs, skillId: skill?.id, presetId: skill?.activePreset } satisfies SavedReferenceDraft))

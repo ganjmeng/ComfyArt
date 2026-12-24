@@ -418,3 +418,54 @@ async def test_725_edit_while_retrying_providers_keeps_skill_and_references(app_
         finally:
             release.set()
             await browser.close()
+
+
+async def test_725_late_chat_creation_cannot_redirect_skill_brief(app_url, mock_ws, fake_agent, monkeypatch):
+    import asyncio
+    from urllib.parse import urljoin
+
+    from ComfyArt.api import bot
+
+    monkeypatch.setattr(bot, "list_providers", lambda: [fake_agent])
+    _write_refs()
+    waiting, release = asyncio.Event(), asyncio.Event()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p, lang="en")
+        try:
+            project = "p725late"
+            endpoint = urljoin(app_url, "/api/comfyart/bot/chats")
+            target = await pg.request.post(endpoint, data={
+                "project": project, "title": "Other draft", "provider": fake_agent.id,
+            })
+            assert target.ok
+            await pg.goto(app_url + f"?project={project}&new=1&skill=yingzao&mode=agent&ask={DRAFT}{_ref_qs(1)}")
+            await _ready(pg)
+
+            async def hold_creation(route):
+                if route.request.method != "POST":
+                    return await route.continue_()
+                response = await route.fetch()
+                waiting.set()
+                await release.wait()
+                await route.fulfill(response=response)
+
+            sends = []
+            pg.on("request", lambda r: sends.append(r.url) if r.url.endswith("/send") else None)
+            await pg.route(endpoint, hold_creation)
+            await pg.locator('button[data-slot="send"]').click()
+            await asyncio.wait_for(waiting.wait(), 5)
+            await pg.get_by_title("Chat History", exact=True).click()
+            await pg.locator(".ca-history__item").get_by_text("Other draft", exact=True).click()
+            composer = pg.locator(".ca-composer__input")
+            await composer.fill("New brief")
+            async with pg.expect_response(endpoint) as pending:
+                release.set()
+            await (await pending.value).finished()
+            await pg.evaluate("() => new Promise(requestAnimationFrame)")
+            await pw.expect(composer).to_have_value("New brief")
+            await pg.get_by_title("Chat History", exact=True).click()
+            await pw.expect(pg.locator('.ca-history__item[data-on="true"]')).to_contain_text("Other draft")
+            assert not sends and mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            release.set()
+            await browser.close()

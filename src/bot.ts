@@ -3,7 +3,8 @@ import { atom, react } from 'tldraw'
 import { api, setAgentPlanConfirmed } from './comfy'
 import { createQuoteAnswer } from './ui/quoteAnswer'
 import { resultsAtom } from './jobs'
-import { notify } from './notices'
+import { currentProject, notify } from './notices'
+import { readLocal } from './localPrefs'
 import { onComfyEvent, onReconnect } from './ws'
 import { lang, t } from './i18n'
 import { wsBodyError } from './wsErrors'
@@ -307,7 +308,10 @@ function mergePendingAsks(messages: BotMessage[], asks: Array<BotBlock & { messa
   })
 }
 
+// Opening New Chat twice leaves the atom at null but replaces the intended destination.
+export const newChatVersion = atom('new chat version', 0)
 export async function openChat(id: string | null) {
+  if (id === null) newChatVersion.set(newChatVersion.get() + 1)
   chatIdAtom.set(id)
   if (!id) return messagesAtom.set([])
   const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${id}`)
@@ -330,8 +334,32 @@ function upsertChat(chat: BotChat) {
   chatsAtom.set(list.some((c) => c.id === chat.id) ? list.map((c) => (c.id === chat.id ? { ...c, ...chat } : c)) : [chat, ...list])
 }
 
-async function ensureChat(): Promise<BotChat> {
+/** Capture before awaiting attachments or a first chat. Busy changes still allow queueing. */
+export function captureChatDestination() {
+  const id = chatIdAtom.get()
+  const revision = chatIdAtom.lastChangedEpoch
+  const fresh = newChatVersion.get()
+  const owner = me
+  const board = project
+  const user = readLocal('Comfy.userId')
+  const page = currentProject()
+  const provider = id ? null : newProviderAtom.get() || defaultProvider()
+  return () => chatIdAtom.get() === id && chatIdAtom.lastChangedEpoch === revision
+    && newChatVersion.get() === fresh && owner === me && board === project
+    && user === readLocal('Comfy.userId') && page === currentProject()
+    && (id !== null || provider === (newProviderAtom.get() || defaultProvider()))
+}
+
+interface SendScope {
+  disposed: () => boolean
+  onCreated?: (id: string) => void
+}
+
+async function ensureChat(scope?: SendScope): Promise<BotChat> {
   const current = currentChat()
+  if (scope && chatIdAtom.get() && (!current || current.project !== project || current.user !== me)) {
+    throw new Error(t('chatMessage.canceled'))
+  }
   if (current) return current
   const provider = newProviderAtom.get() || defaultProvider()
   if (!provider) {
@@ -341,20 +369,28 @@ async function ensureChat(): Promise<BotChat> {
     if (ps.state === 'error') throw new Error(t('bot.agentListLoadFailed', ps.error ?? ''))
     throw new Error(t('bot.noAgentAvailableConfigureOne'))
   }
+  const currentDestination = scope && captureChatDestination()
   const { chat } = await json<{ chat: BotChat }>('/comfyart/bot/chats', send({ project, provider }))
+  if (scope && (!currentDestination?.() || scope.disposed() || chat.project !== project || chat.user !== me)) {
+    throw new Error(t('chatMessage.canceled'))
+  }
   upsertChat(chat)
   chatIdAtom.set(chat.id)
   messagesAtom.set([])
+  scope?.onCreated?.(chat.id)
   return chat
 }
 
 export interface SendInput { text: string; refs: (ReferenceNote & { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string })[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; skill_id?: string; /** #978: the selected template's interpolated prompt (message-body chain; unset = no template) */ preset?: { id: string; prompt: string }; /** #491: display-only chip (e.g. 技能创建器) — shown in the bubble, never sent as a skill to read */ chip?: string; memory?: string; context?: string; frame_brief?: string; /** #388 turn mode (interactive|unattended); not chat auto|ask */ run_mode?: 'interactive' | 'unattended' }
 
-export async function sendMessage(input: SendInput, resendChatId?: string) {
+export async function sendMessage(input: SendInput, resendChatId?: string, scope?: SendScope) {
   // Attachment preparation may outlive the original conversation. Regenerate
   // must never create a new chat or submit the old brief to another one.
-  const chat = resendChatId ? currentChat() : await ensureChat()
+  const chat = resendChatId ? currentChat() : await ensureChat(scope)
   if (!chat || (resendChatId && (chat.id !== resendChatId || chat.busy))) return
+  if (scope && (scope.disposed() || chat.id !== chatIdAtom.get() || chat.project !== project || chat.user !== me)) {
+    throw new Error(t('chatMessage.canceled'))
+  }
   await json(`/comfyart/bot/chats/${chat.id}/send`, send({ ...input, lang }))  // #132: server-side replies (loop-guard stop) follow the UI language
 }
 

@@ -8,7 +8,7 @@ import { EachButton, EachRole, useEach } from './EachToggle'
 import { RefFrameButton } from './RefFrameButton'
 import { listAssets, placeAsset, prepareLibraryReference, type AssetItem } from '../assets'
 import { imageUrl } from '../comfy'
-import { BUILTIN_AGENT, botEnabledAtom, chatIdAtom, llmSourceAtom, loadProviders, loadSettings, messagesAtom, providerLabel, providersStateAtom, settingsAtom, stopTurn } from '../bot'
+import { BUILTIN_AGENT, botEnabledAtom, chatIdAtom, llmSourceAtom, newChatVersion, loadProviders, loadSettings, messagesAtom, providerLabel, providersStateAtom, settingsAtom, stopTurn } from '../bot'
 import { errorText } from '../jobs'
 import { readLocal } from '../localPrefs'
 import { currentProject } from '../notices'
@@ -208,7 +208,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     const version = ++sendVersion.current
     const project = currentProject()
     const user = readLocal('Comfy.userId')
-    const inputs = [chatIdAtom, agentModeAtom, draftAtom, looseRefsAtom, extraRefsAtom, docsAtom, kitsAtom, skillAtom, skillCreatorAtom]
+    const inputs = [chatIdAtom, newChatVersion, agentModeAtom, draftAtom, looseRefsAtom, extraRefsAtom, docsAtom, kitsAtom, skillAtom, skillCreatorAtom]
     const revisions = inputs.map(input => input.lastChangedEpoch)
     const attached = (cards: typeof preparedRefs) => cards.filter(card => loose.some(ref => ref.src === card.src))
     const originals = attached(preparedRefs)
@@ -235,7 +235,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     const go = async () => {
       let key = keyStatusAtom.get()
       if (!key) key = await refreshKeyStatus()
-      if (!ready() || (referenceRecovery && !referenceRecovery.isCurrent())) return
+      if (!ready() || !referenceRecovery.isCurrent()) return
       if (keyMissing(key)) {
         keySettingsOpenAtom.set(true)
         return
@@ -262,15 +262,11 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       const targets = keptRefs.length > 1 ? each.targets(keptRefs) : []
       each.reset()
       try {
-        if (mode === 'agent') await sendToAgent(editor, text, keptRefs, creating ? null : keptSkill, keptKits, keptDocs, [targets.length ? eachLine(keptRefs, targets) : '', creatorContext].filter(Boolean).join('\n'), { ...(creatorChip ? { chip: creatorChip } : undefined), loose: keptLoose })
+        if (mode === 'agent') await sendToAgent(editor, text, keptRefs, creating ? null : keptSkill, keptKits, keptDocs, [targets.length ? eachLine(keptRefs, targets) : '', creatorContext].filter(Boolean).join('\n'), { ...(creatorChip ? { chip: creatorChip } : undefined), loose: keptLoose, onCreated: referenceRecovery.onCreated })
         else await generateDirect(editor, text, eachRuns(keptRefs, targets, () => text).map((run) => ({ ...run, loose: keptLoose.map((l) => l.src) })), mode === 'video', onError)
       } catch (e) {
         // restore composer content if the send never reached the chat / job
-        if (referenceRecovery) referenceRecovery.restore()
-        else {
-          draftAtom.set(text || draftAtom.get())
-          if (keptLoose.length) looseRefsAtom.set(keptLoose)
-        }
+        referenceRecovery.restore()
         fail(e)
       }
     }

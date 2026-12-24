@@ -1,7 +1,7 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
-import { botEnabledAtom, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock, type BotMessage, type SendInput } from './bot'
+import { botEnabledAtom, captureChatDestination, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock, type BotMessage, type SendInput } from './bot'
 import { capRefs, createGenerator, generate, genInfoOf, nearestRatio } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
@@ -178,7 +178,7 @@ function replayReferences(editor: Editor, blocks: BotBlock[]): SendInput['refs']
   return refs
 }
 
-export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[]; replay?: Pick<BotMessage, 'chat_id' | 'blocks'> }) {
+export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[]; onCreated?: (id: string) => void; replay?: Pick<BotMessage, 'chat_id' | 'blocks'> }) {
   // #673 safety net: a hidden (deferred) skill never starts a run — no request at all; the composer shows the notice.
   if (blockHiddenSkill(skill)) return
   const replay = opts?.replay
@@ -241,11 +241,16 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   // #911-A2/#971: composer-only (loose) refs are numbered image-1..N before canvas refs (refChipLabel),
   // so they must be sent first too. Appending them swapped image-1/image-2 for the server and the model.
   const sent: SendInput['refs'] = replay ? replayReferences(editor, replay.blocks) : [...loose, ...canvasRefs]
-  await Promise.all(sent.map(async (ref) => {
-    if (ref.kind !== 'audio') return
-    const transcript = await transcribeFile(ref.src).catch(() => '')
-    if (transcript) ref.transcript = transcript
-  }))
+  const audio = sent.filter(ref => ref.kind === 'audio')
+  if (audio.length) {
+    const currentDestination = captureChatDestination()
+    await Promise.all(audio.map(async ref => {
+      const transcript = await transcribeFile(ref.src).catch(() => '')
+      if (transcript) ref.transcript = transcript
+    }))
+    // Do not combine the previous brief with another chat's canvas or memory.
+    if (editor.isDisposed || !currentDestination()) throw new Error(t('chatMessage.canceled'))
+  }
   const mem = settingsAtom.get()['memory-enabled'] === false ? '' : memoryPrompt(text)
   // #384: every turn attaches a fresh canvas snapshot; pack against the shared #382 window budget.
   const { nodes, selection } = canvasNodesFromEditor(editor)
@@ -278,7 +283,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     ...(frameBrief ? { frame_brief: frameBrief } : {}),
     ...(opts?.runMode ? { run_mode: opts.runMode } : {}),
     ...(opts?.chip ? { chip: opts.chip } : {}),
-  }, replay?.chat_id)
+  }, replay?.chat_id, { disposed: () => editor.isDisposed, onCreated: opts?.onCreated })
 }
 
 export function commentNotes(editor: Editor, comments: CommentShape[]) {
