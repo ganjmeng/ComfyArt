@@ -1772,7 +1772,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             checked = result.pop("checked_actions", None)
             if "required_actions" in args:
                 if action_style:
-                    result["actions_unverified"] = {"check": "pointer-events, opacity, content-visibility"}
+                    result["actions_unverified"] = {"check": "link and label styles: display, visibility, pointer-events, opacity, content-visibility"}
                 elif type(checked) is int and checked == len(args["required_actions"]):
                     result["checked_actions"] = checked
                 else:
@@ -1845,7 +1845,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result.pop("navigation_checked", None)
                 result.pop("link_ids_checked", None)
                 result["navigation_unverified"] = (
-                    "Inline styles may block a required link or destination. Keep the placed id. "
+                    "Inline styles may hide a required label or block a link or destination. Keep the placed id. "
                     "Check visibility and tap through each menu at its intended width."
                     if nav_style else "Check unavailable. Keep the placed id and inspect manually.")
         if thumbnail:

@@ -289,9 +289,11 @@ type PageElement = DefaultTreeAdapterTypes.Element
 
 // Look for an authored name, not a computed accessibility tree. In particular,
 // an SVG path or a decorative glyph hidden from readers isn't a text label.
+const named = (text?: string) => !!text && /[^\s\u200b-\u200f\u2060]/u.test(text)
+
 function hasLinkName(link: PageElement, byId: Map<string, PageElement | null>) {
   const attr = (el: PageElement, key: string) => el.attrs.find(a => !a.namespace && a.name === key)?.value
-  const named = (text?: string) => !!text && /[^\s\u200b-\u200f\u2060]/u.test(text)
+
   if (hidingAttribute(link)) return false
 
   const hasContent = (root: PageElement) => {
@@ -358,6 +360,14 @@ function inlineStyles(style: string) {
   return values
 }
 
+function unpaintedContent(node: PageElement, values?: Map<string, string>) {
+  if (values?.get('content-visibility') === 'hidden') return true
+  // On SVG artwork opacity can be a presentation attribute as well.
+  const opacity = values?.get('opacity') ?? (node.namespaceURI === html.NS.SVG
+    ? node.attrs.find(a => !a.namespace && a.name === 'opacity')?.value.trim() : undefined)
+  return !!opacity && alphaValue.test(opacity) && Number.parseFloat(opacity) <= 0
+}
+
 function inlineBarrier(element: PageElement, link = true,
   scope?: { table?: PageElement; styles: Map<string, ReturnType<typeof inlineStyles>> }) {
   let visibility: string | undefined
@@ -369,16 +379,12 @@ function inlineBarrier(element: PageElement, link = true,
       return 'disabled'
     }
     const style = node.attrs.find(a => a.name === 'style' && !a.namespace)?.value
-    // On SVG artwork opacity can be a presentation attribute as well.
-    let opacity = node.namespaceURI === html.NS.SVG
-      ? node.attrs.find(a => !a.namespace && a.name === 'opacity')?.value.trim() : undefined
-    if (style) {
-      const values = scope?.styles.get(style) ?? inlineStyles(style)
+    const values = style ? scope?.styles.get(style) ?? inlineStyles(style) : undefined
+    if (unpaintedContent(node, values)) unpainted = true
+    if (style && values) {
       scope?.styles.set(style, values)
       // A descendant can restore visibility or pointer events, but not display.
       if (values.get('display') === 'none') return 'hidden'
-      if (values.get('content-visibility') === 'hidden') unpainted = true
-      opacity = values.get('opacity') ?? opacity
       const visible = values.get('visibility')
       // Collapsing a row removes its cells even when a cell requests visibility.
       if (scope && visible === 'collapse' && ['tr', 'thead', 'tbody', 'tfoot'].includes(node.tagName)) return 'hidden'
@@ -387,15 +393,41 @@ function inlineBarrier(element: PageElement, link = true,
       const events = values.get('pointer-events')
       if (events === 'none' || events === 'auto') pointer ??= events
     }
-    // Opacity applies to the composited subtree. A child cannot cancel an
-    // invisible ancestor. Keep the placement in case an animation reveals it.
-    if (opacity && alphaValue.test(opacity) && Number.parseFloat(opacity) <= 0) unpainted = true
     if (node === scope?.table) break
     node = node.parentNode
   }
   if (visibility === 'hidden' || visibility === 'collapse') return 'hidden'
   if (link && pointer === 'none') return 'pointer'
   if (unpainted) return 'paint'
+}
+
+// A named anchor may still render as an empty button. Walk its labels once,
+// separately from accessible-name resolution (which can use hidden references).
+function linkBarrier(link: PageElement) {
+  const barrier = inlineBarrier(link)
+  if (barrier) return barrier
+  const pending = [{ node: link, blocked: false, invisible: false }]
+  let obscured = false
+  while (pending.length) {
+    const { node, blocked, invisible } = pending.pop()!
+    const style = node.attrs.find(a => !a.namespace && a.name === 'style')?.value
+    const values = style ? inlineStyles(style) : undefined
+    const suppressed = blocked || values?.get('display') === 'none' || unpaintedContent(node, values)
+    const visibility = values?.get('visibility')
+    const hidden = visibility === 'hidden' || visibility === 'collapse'
+      || (invisible && visibility !== 'visible' && visibility !== 'initial')
+    const imageLabel = node.tagName === 'img' && node.attrs.some(a => a.name === 'alt' && named(a.value))
+    if (imageLabel || node.childNodes.some(child => 'value' in child && named(child.value))) {
+      if (!suppressed && !hidden) return
+      obscured = true
+    }
+    for (const child of node.childNodes) {
+      if (!('tagName' in child) || hidingAttribute(child, child)
+        || ['script', 'style', 'template', 'noscript', 'title', 'desc', 'metadata'].includes(child.tagName)) continue
+      pending.push({ node: child, blocked: suppressed, invisible: hidden })
+    }
+  }
+  if (obscured) return 'paint'
 }
 
 export function checkPageActions(source: PageSource, actions: { id: string; href: string }[]) {
@@ -415,7 +447,7 @@ export function checkPageActions(source: PageSource, actions: { id: string; href
   let review = false
   for (const [index, { id, href }] of actions.entries()) {
     const link = ids.get(id)
-    const barrier = link && inlineBarrier(link)
+    const barrier = link && linkBarrier(link)
     if (!link || link.namespaceURI !== html.NS.HTML || link.tagName !== 'a' || anchorLink(link)?.value !== href
       || !hasLinkName(link, ids) || behindDisclosure(link) || barrier === 'hidden' || barrier === 'disabled') {
       throw new Error('Required action ' + (index + 1) + ' needs one exposed, named link to the confirmed destination')
@@ -526,7 +558,7 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
         const linkId = bindings?.[row][col]
         const candidates = entries.filter(link =>
           (linkId === undefined || ids.get(linkId) === link) && hasLinkName(link, ids))
-        const barriers = candidates.map(link => inlineBarrier(link))
+        const barriers = candidates.map(linkBarrier)
         if (!barriers.some(reason => reason !== 'disabled')) {
           if (linkId !== undefined) {
             throw new Error('Expected a unique, enabled, named link "' + linkId + '" to "#' + target + '" in nav "' + id + '"')

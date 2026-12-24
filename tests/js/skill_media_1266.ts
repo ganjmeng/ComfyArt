@@ -57,6 +57,9 @@ async function main() {
     const link = '<a id="join" href="https://events.example.org/join?a=1&amp;b=2">Join</a>'
     const check = (html: string) => checkPageActions(html, [{ id: 'join', href }])
     assert.equal(check(link), 1)
+    const label = '<span style="display:none">Join</span>'
+    assert.equal(check(link.replace('Join', label)), undefined)
+    assert.equal(check(link.replace('Join', label + '<span>Register</span>')), 1)
     assert.equal(check('<div style="opacity: 0% !important; opacity: 1">' + link + '</div>'), undefined)
     assert.equal(check('<div style="opacity: 0; opacity: .8">' + link + '</div>'), 1)
     assert.equal(check('<div style="opacity:0/* intro */">' + link + '</div>'), undefined)
@@ -179,6 +182,7 @@ async function main() {
 
   const blocked = compactLink('style="pointer-events:none"', 'Details')
   assert.equal(checkCompact(blocked), undefined)
+  assert.equal(checkCompact(compactLink('', '<span style="opacity:0">Details</span>')), undefined)
   const transparent = '<svg opacity="0">' + compactLink('style="opacity:1"', '<text>Details</text>') + '</svg>'
   assert.equal(checkCompact(transparent), undefined)
   assert.equal(checkCompact(transparent + navLink), 3)
