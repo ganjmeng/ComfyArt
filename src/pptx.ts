@@ -131,7 +131,7 @@ const PART = /^ppt\/(slides|slideLayouts|slideMasters|notesSlides)\/[^/]+\.xml$/
 
 // SVG objectBoundingBox and DrawingML share the same endpoints on the axes.
 // Other angles, effects and transformed groups keep the existing raster path.
-type Gradients = Map<string, VectorShape['props']>
+type VectorPaints = Map<string, VectorShape['props']>
 
 function nativeRamp(editor: Editor, s: VectorShape) {
   const p = s.props
@@ -141,22 +141,71 @@ function nativeRamp(editor: Editor, s: VectorShape) {
   return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stop.color))
 }
 
-// pptxgenjs only supports solid fills here. Locate our named shape, preserving
-// the drawing order, transform, outline and text written by the library.
-function applyRamps(doc: Document, ramps: Gradients) {
-  const ns = 'http://schemas.openxmlformats.org/presentationml/2006/main'
+// SVG paints an outside stroke at twice the width, then covers its inner
+// half with the fill. DrawingML has no outside pen. Group the two editable
+// passes so their edges and rotation stay aligned, even with a translucent fill.
+const P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
+
+function coverStroke(doc: Document, sp: Element, props: Element, nextId: () => number) {
+  const p = (name: string) => doc.createElementNS(P_NS, 'p:' + name)
+  const a = (name: string) => doc.createElementNS(A_NS, 'a:' + name)
+  const group = p('grpSp')
+  const nv = group.appendChild(p('nvGrpSpPr'))
+  const info = sp.getElementsByTagNameNS(P_NS, 'cNvPr')[0]
+  nv.appendChild(info.cloneNode(true))
+  nv.appendChild(p('cNvGrpSpPr'))
+  nv.appendChild(p('nvPr'))
+
+  const xfrm = props.getElementsByTagNameNS(A_NS, 'xfrm')[0]
+  const transform = group.appendChild(p('grpSpPr')).appendChild(xfrm.cloneNode(true) as Element)
+  // Keep the same coordinate system inside the group. Rotate only once.
+  for (const [tag, child] of [['off', 'chOff'], ['ext', 'chExt']]) {
+    const source = xfrm.getElementsByTagNameNS(A_NS, tag)[0]
+    const target = transform.appendChild(a(child))
+    for (const attr of Array.from(source.attributes)) target.setAttribute(attr.name, attr.value)
+  }
+  xfrm.removeAttribute('rot')
+  const face = sp.cloneNode(true) as Element
+  const faceLine = face.getElementsByTagNameNS(A_NS, 'ln')[0]
+  const invisible = a('ln')
+  invisible.appendChild(a('noFill'))
+  faceLine.parentNode!.replaceChild(invisible, faceLine)
+  props.replaceChild(a('noFill'), props.getElementsByTagNameNS(A_NS, 'solidFill')[0])
+  sp.parentNode!.replaceChild(group, sp)
+  const groupId = info.getAttribute('id')
+  for (const [part, label] of [[sp, 'Stroke'], [face, 'Fill']] as const) {
+    const id = part.getElementsByTagNameNS(P_NS, 'cNvPr')[0]
+    id.setAttribute('id', String(nextId()))
+    id.setAttribute('name', label + ' ' + groupId)
+    group.appendChild(part)
+  }
+}
+
+function applyVectorPaints(doc: Document, paints: VectorPaints) {
+  const ns = P_NS
+  let lastId = 0
+  for (const item of Array.from(doc.getElementsByTagNameNS(ns, 'cNvPr'))) {
+    lastId = Math.max(lastId, Number(item.getAttribute('id')))
+  }
   const node = (tag: string) => doc.createElementNS(A_NS, 'a:' + tag)
   let changed = false
   for (const sp of Array.from(doc.getElementsByTagNameNS(ns, 'sp'))) {
     const name = sp.getElementsByTagNameNS(ns, 'cNvPr')[0]?.getAttribute('name')
     if (!name) continue
-    const ramp = ramps.get(name)
-    if (!ramp) continue
+    const paint = paints.get(name)
+    if (!paint) continue
     const props = sp.getElementsByTagNameNS(ns, 'spPr')[0]
+    if (paint.fillType === 'solid') {
+      const line = props.getElementsByTagNameNS(A_NS, 'ln')[0]
+      if (paint.strokeAlign === 'inside') line.setAttribute('algn', 'in')
+      else coverStroke(doc, sp, props, () => ++lastId)
+      changed = true
+      continue
+    }
     const solid = props.getElementsByTagNameNS(A_NS, 'solidFill')[0]
     const fill = node('gradFill')
     const list = fill.appendChild(node('gsLst'))
-    for (const { color, offset } of [...ramp.stops].sort((a, b) => a.offset - b.offset)) {
+    for (const { color, offset } of [...paint.stops].sort((a, b) => a.offset - b.offset)) {
       const stop = list.appendChild(node('gs'))
       stop.setAttribute('pos', String(Math.round(offset * 100000)))
       const rgb = stop.appendChild(node('srgbClr'))
@@ -164,7 +213,7 @@ function applyRamps(doc: Document, ramps: Gradients) {
       rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(color) * 100000)))
     }
     const line = fill.appendChild(node('lin'))
-    line.setAttribute('ang', String(((ramp.angle % 360 + 360) % 360) * 60000))
+    line.setAttribute('ang', String(((paint.angle % 360 + 360) % 360) * 60000))
     line.setAttribute('scaled', '0')
     props.replaceChild(fill, solid)
     changed = true
@@ -172,9 +221,9 @@ function applyRamps(doc: Document, ramps: Gradients) {
   return changed
 }
 
-export function dropExtraParagraphProps(xml: string, ramps?: Gradients, slide = false): string | null {
+export function dropExtraParagraphProps(xml: string, paints?: VectorPaints, slide = false): string | null {
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
-  let changed = ramps?.size ? applyRamps(doc, ramps) : false
+  let changed = paints?.size ? applyVectorPaints(doc, paints) : false
   // PptxGenJS 4 leaves a standalone rich hardBreak inside a:t. Use a:br
   // within the same paragraph, retaining the break's own character style.
   if (slide) {
@@ -197,11 +246,11 @@ export function dropExtraParagraphProps(xml: string, ramps?: Gradients, slide = 
   return changed ? new XMLSerializer().serializeToString(doc) : null
 }
 
-function finishSlides(data: Uint8Array, ramps: Gradients) {
+function finishSlides(data: Uint8Array, paints: VectorPaints) {
   const files = unzipSync(data)
   for (const name of Object.keys(files)) {
     if (!PART.test(name)) continue
-    const fixed = dropExtraParagraphProps(strFromU8(files[name]), ramps, name.startsWith('ppt/slides/'))
+    const fixed = dropExtraParagraphProps(strFromU8(files[name]), paints, name.startsWith('ppt/slides/'))
     if (fixed !== null) files[name] = strToU8(fixed)
   }
   return zipSync(files)
@@ -255,7 +304,7 @@ function nativeBox(editor: Editor, shape: TextShape | TLImageShape | VectorShape
   return { x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate }
 }
 
-async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, opacity: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
+async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, opacity: number, ctx: CanvasRenderingContext2D | null, paints: VectorPaints) {
   if (s.rotation && s.type !== TEXT) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
@@ -303,8 +352,11 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     if (simple && (p.fillType === 'solid' || nativeRamp(editor, s as VectorShape))) {
       const ramp = p.fillType === 'linear'
       // A gradient changes only the fill. Keep the same geometry as a solid shape.
-      const objectName = ramp ? 'Gradient ' + (ramps.size + 1) : undefined
-      if (objectName) ramps.set(objectName, p)
+      const stroke = p.stroke ? p.strokeWidth : 0
+      const outside = p.strokeAlign === 'outside'
+      const aligned = stroke && (p.strokeAlign === 'inside' || (outside && p.fill && alphaOf(p.fill) > 0))
+      const objectName = ramp || aligned ? (ramp ? 'Gradient ' : 'Outline ') + (paints.size + 1) : undefined
+      if (objectName) paints.set(objectName, p)
       const fill = ramp ? p.stops[0].color : p.fill
       // PptxGenJS expects inches and computes the DrawingML adjustment itself.
       const radius = p.kind === 'rect' ? Math.max(0, Math.min(p.radius, p.w / 2, p.h / 2)) : 0
@@ -313,7 +365,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
         ...nativeBox(editor, s as VectorShape, at, k),
         ...(objectName ? { objectName } : {}),
         ...(fill ? { fill: { color: hex(fill), transparency: transparency(fill, opacity) } } : { fill: { type: 'none' } as never }),
-        ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: p.strokeWidth * k * PT_PER_IN } } : {}),
+        ...(stroke ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: stroke * (outside ? 2 : 1) * k * PT_PER_IN } } : {}),
         ...(radius ? { rectRadius: radius * k } : {}),
       })
     }
@@ -324,7 +376,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
 export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boolean, scale: number, name: string) {
   const ctx = editable && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
   if (ctx) await document.fonts?.ready
-  const ramps: Gradients = new Map()
+  const paints: VectorPaints = new Map()
   const groups = slidesOf(editor, ids)
   const first = boundsOf(editor, groups[0])
   const slideH = SLIDE_W * first.h / first.w
@@ -380,9 +432,9 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
           continue
         }
       }
-      await addObject(editor, pptx, slide, s, place(bounds), k, scale, opacity, ctx, ramps)
+      await addObject(editor, pptx, slide, s, place(bounds), k, scale, opacity, ctx, paints)
     }
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
-  download(new Blob([finishSlides(data, ramps) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
+  download(new Blob([finishSlides(data, paints) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
 }
