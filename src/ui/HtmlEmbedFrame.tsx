@@ -343,7 +343,13 @@ function inlineBarrier(element: PageElement, link = true) {
     if (style) {
       const values = new Map<string, string>()
       const important = new Set<string>()
-      for (const part of style.toLowerCase().split(';')) {
+      // A CSS comment can separate tokens. Semicolons inside quoted text
+      // must not introduce declarations such as opacity:0.
+      const declarations = style.toLowerCase().replace(
+        /"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|\/\*[\s\S]*?(?:\*\/|$)/g,
+        token => token.startsWith('/') ? ' ' : '?',
+      )
+      for (const part of declarations.split(';')) {
         const match = /^\s*(display|visibility|pointer-events|opacity|content-visibility)\s*:\s*([+\w.%-]+)\s*(!\s*important)?\s*$/.exec(part)
         if (!match) continue
         const [, key, value, priority] = match

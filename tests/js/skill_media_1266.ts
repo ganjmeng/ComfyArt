@@ -59,6 +59,8 @@ async function main() {
     assert.equal(check(link), 1)
     assert.equal(check('<div style="opacity: 0% !important; opacity: 1">' + link + '</div>'), undefined)
     assert.equal(check('<div style="opacity: 0; opacity: .8">' + link + '</div>'), 1)
+    assert.equal(check('<div style="opacity:0/* intro */">' + link + '</div>'), undefined)
+    assert.equal(check(`<div style="--example: '; opacity:0;'; /* label */ opacity:1">` + link + '</div>'), 1)
     assert.equal(check('<div style="pointer-events: none">' + link + '</div>'), undefined)
     assert.equal(check(link.replace('<a ', '<a style="pointer-events:none;pointer-events:auto" ')), 1)
     for (const html of [link + link, link.replace('/join?', '/map?'), '<template>' + link + '</template>',
@@ -181,7 +183,7 @@ async function main() {
   assert.equal(checkCompact(transparent), undefined)
   assert.equal(checkCompact(transparent + navLink), 3)
   assert.equal(checkPageNavigation(navPage(wideNav + smallNav +
-    '<div style="content-visibility:hidden">' + navTarget + '</div>'), requiredNavigation), undefined)
+    '<div style="content-visibility:/* fold */hidden">' + navTarget + '</div>'), requiredNavigation), undefined)
   assert.equal(checkCompact(blocked + navLink), 3)
   assert.throws(() => checkCompact('<div aria-disabled="true">' + navLink + '</div>'), /enabled/)
   assert.equal(checkCompact('<div style="pointer-events:none">' +
