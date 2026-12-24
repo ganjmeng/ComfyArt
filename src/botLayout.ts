@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
+import { Box, Mat, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { fitDelivery } from './fitDelivery'
@@ -205,18 +205,24 @@ function nameOf(editor: Editor, shape: TLShape): string {
 
 // Compare the measured box in frame coordinates. Transform the original
 // corners through groups, without enclosing them in a box at each rotation.
-function textBoxOverhang(editor: Editor, shape: TextShape, frame: TLFrameShape) {
+function textBoxInFrame(editor: Editor, shape: TextShape, frame: TLFrameShape) {
   const { w, h } = shape.props
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 1) return undefined // not measured yet
-  let corners = editor.getShapeLocalTransform(shape).applyToPoints(new Box(0, 0, w, h).corners)
+  let transform = editor.getShapeLocalTransform(shape)
   let parentId = shape.parentId
   while (parentId !== frame.id) {
     const group = editor.getShape(parentId as TLShapeId)
     if (group?.type !== 'group') return undefined // Don't cross another clipping frame.
-    corners = editor.getShapeLocalTransform(group).applyToPoints(corners)
+    transform = Mat.Compose(editor.getShapeLocalTransform(group), transform)
     parentId = group.parentId
   }
-  const box = Box.FromPoints(corners)
+  return { transform, corners: transform.applyToPoints(new Box(0, 0, w, h).corners), w, h }
+}
+
+function textBoxOverhang(editor: Editor, shape: TextShape, frame: TLFrameShape) {
+  const measured = textBoxInFrame(editor, shape, frame)
+  if (!measured) return undefined
+  const box = Box.FromPoints(measured.corners)
   return {
     left: -box.minX, top: -box.minY,
     right: box.maxX - frame.props.w, bottom: box.maxY - frame.props.h,
@@ -659,6 +665,31 @@ function overlapsBox(box: Box, width: number, height: number) {
   return box.maxX > 1e-6 && box.maxY > 1e-6 && box.x < width - 1e-6 && box.y < height - 1e-6
 }
 
+// Collect once per export, independent of z-order. Compare on both sets of
+// local axes so rotated boxes can share page bounds without actually touching.
+function labelOverlapCheck(editor: Editor, frame: TLFrameShape) {
+  type Label = { inverse: Mat; corners: Box['corners']; w: number; h: number }
+  const boxes = new Map<TLShapeId, Label>()
+  for (const id of editor.getShapeAndDescendantIds([frame.id])) {
+    const layer = editor.getShape(id)
+    if (layer?.type !== TEXT || isLayerHidden(editor, layer)) continue
+    const { rich, text } = layer.props
+    if (!(rich ? richText.plainOf(rich) : text).trim()) continue
+    const box = textBoxInFrame(editor, layer, frame)
+    if (box) boxes.set(id, { inverse: box.transform.clone().invert(), corners: box.corners, w: box.w, h: box.h })
+  }
+  const intersects = (a: Label, b: Label) =>
+    overlapsBox(Box.FromPoints(a.inverse.applyToPoints(b.corners)), a.w, a.h)
+  return (id: TLShapeId) => {
+    const box = boxes.get(id)
+    if (!box) return false
+    for (const other of boxes.values()) {
+      if (box !== other && intersects(box, other) && intersects(other, box)) return true
+    }
+    return false
+  }
+}
+
 // Test both rectangles' local axes so rotation and mere edge contact do not
 // create spurious intersections. An image box says nothing about pixel alpha.
 function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, siblings: readonly TLShapeId[], frame: TLFrameShape,
@@ -688,20 +719,8 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
   let foreground = false
   let panel = false
   let detailCovered = false
-  let label = false
-  // Text collides in either stacking order. Panels and images still have to be on top.
-  for (let i = shape.type === TEXT ? 0 : at + 1; i < siblings.length; i++) {
-    if (i === at) continue
+  for (let i = at + 1; i < siblings.length; i++) {
     const layer = editor.getShape(siblings[i])
-    if (shape.type === TEXT && layer?.type === TEXT) {
-      if (!label && layer.props.h > 1 && layer.opacity > 0 && !editor.isShapeHidden(layer) &&
-          (layer.props.rich ? richText.plainOf(layer.props.rich) : layer.props.text).trim()) {
-        const matrix = editor.getShapeLocalTransform(layer)
-        label = intersects(matrix, layer.props.w, layer.props.h, matrix.clone().invert().applyToPoints(corners))
-      }
-      continue
-    }
-    if (i < at) continue
     // A label or a second photo can overlap a protected product feature.
     // Ignore text boxes awaiting measurement and do not infer pixel coverage.
     if (!foreground && (shape.type === TEXT || detail) &&
@@ -732,7 +751,7 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
     }
   }
   if (detailCovered) return 'detail'
-  if (foreground || panel || label) return detail ? 'detail_overlap' : { image: foreground, panel, label }
+  if (foreground || panel) return detail ? 'detail_overlap' : { image: foreground, panel }
 }
 
 function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShape, siblings: readonly TLShapeId[]) {
@@ -818,6 +837,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     // separately, including unmeasured labels and opacity inherited from groups.
     const visibility: Record<string, number[]> = {}
     const inspected = new Set<TLShapeId>()
+    let overlapsLabel: ReturnType<typeof labelOverlapCheck> | undefined
     let hiddenImage = false
     let detail: ReturnType<typeof checkExportDetail> | undefined
     let imageObstruction: ReturnType<typeof boxObstruction>
@@ -834,11 +854,14 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         if (edges) requiredOverflows.push({ index, ...edges })
       }
       // Sibling paint checks still need the frame's own stacking context.
-      if (isHidden || shape.parentId !== frame.id) return
-      const obstruction = boxObstruction(editor, shape, siblings, frame)
+      if (isHidden) return
+      const direct = shape.parentId === frame.id
+      const obstruction = direct ? boxObstruction(editor, shape, siblings, frame) : undefined
       if (obstruction === 'covered') return flag('covered')
+      overlapsLabel ??= labelOverlapCheck(editor, frame)
+      if (overlapsLabel(shape.id)) flag('label_overlaps')
+      if (!direct) return
       if (typeof obstruction === 'object') {
-        if (obstruction.label) flag('label_overlaps')
         if (obstruction.panel) flag('panel_overlaps')
         if (obstruction.image) return flag('image_overlaps')
       }

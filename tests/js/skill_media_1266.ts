@@ -645,7 +645,29 @@ async function main() {
   band.x = 96
   assert.deepEqual(await groupedGap(), { id: note.id, side: 'right', gap_px: 7 })
   assert.equal(await groupedExport(), undefined)
-  shapes.delete(band.id)
+  // An inner quarter turn followed by an outer translation puts the first
+  // label at x=8..10, y=20..24. The second label can move with its own group.
+  const outer = { ...band, x: 10, y: 20 }
+  const turn = { ...band, id: 'shape:turn', parentId: outer.id, x: 0, y: 0 }
+  const side = { ...band, id: 'shape:side', x: 9, y: 21, opacity: 1 }
+  const left = { ...time, parentId: turn.id, x: 0, y: 0, props: { ...time.props, w: 4, h: 2 } }
+  const right = { ...left, id: 'shape:right', parentId: side.id, props: { ...left.props, text: 'AM', w: 2 } }
+  const parts = [outer, turn, side, left, right]
+  for (const layer of parts) shapes.set(layer.id, layer)
+  const nested = { ...preview, getShapeAndDescendantIds: () => new Set(parts.map(s => s.id)),
+    getShapeAncestors: (id: string) => id === right.id ? [side] : [outer, turn],
+    getShapeLocalTransform: (s: typeof band) => s.id === turn.id ? Mat.Rotate(Math.PI / 2) : Mat.Translate(s.x, s.y),
+  } as unknown as Editor
+  const collisions = async () => (await LAYOUT_HANDLERS.export_artboard(nested, {
+    id: frame.id, width: 200, height: 200, required_text: [right.props.text, left.props.text],
+  }, () => {}, '') as any).required_text_label_overlaps
+  assert.deepEqual(await collisions(), [0, 1])
+  side.x = 10
+  assert.equal(await collisions(), undefined)
+  side.x = 9
+  side.opacity = 0
+  assert.equal(await collisions(), undefined)
+  for (const layer of parts) shapes.delete(layer.id)
   shapes.set(note.id, time)
   assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
   assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_low_contrast, [0])
