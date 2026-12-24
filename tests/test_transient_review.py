@@ -348,3 +348,28 @@ def test_detail_sheet_fits_wide_and_tall_copy_in_order(width, height, cols):
         x, y = (i % cols) * width, (i // cols) * (height + 20)
         assert sheet.getpixel((x, y)) == sheet.getpixel((x + width - 1, y + height - 1)) == (20 * i, 180, 64)
         assert sheet.crop((x, y + height, x + width, y + height + 20)).getbbox()
+
+
+async def test_loop_scan_ignores_stronger_motion_outside_the_caption(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    path = fresh_user_dir / "output" / "caption.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frames = [Image.new("RGB", (96, 64)) for _ in range(4)]
+    for i, frame in enumerate(frames):
+        frame.paste((i, 0, 0), (0, 0, 1, 1))
+        if i in (3, 0):
+            frame.paste("white", (12, 8, 36, 24))
+            frame.paste((0, 0, 128), (51, 16, 55, 19))
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=100, loop=0)
+    args = {"url": "/api/view?filename=caption.png&type=output", "loop_boundary": True,
+            "crop": {"x": 43, "y": 13, "width": 32, "height": 24}}
+    whole = await view(args)
+    assert whole["seam_held_reversal"]["score"] == 255
+    assert "loop_scan_px" not in whole
+    focused = await view({**args, "scan_crop": True})
+    assert focused["loop_scan_px"] == [43, 13, 75, 37]
+    assert focused["seam_held_reversal"] == {"box_px": [51, 16, 55, 19], "score": 128}
+    assert focused["_images"] == whole["_images"]
+    assert focused["frames_at_s"] == whole["frames_at_s"]

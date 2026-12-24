@@ -722,23 +722,30 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     return frames, float(elapsed / 1000), candidate, animation
 
 
-def loop_reversals(frames: list[tuple[float, Image.Image]]) -> dict:
+def _loop_cell(area, col, row):
+    """Map the scan grid to display coordinates without copying all four frames."""
+    left, top, right, bottom = area
+    w, h = right - left, bottom - top
+    return [left + col * w // 8, top + row * h // 8,
+            left + (col + 1) * w // 8, top + (row + 1) * h // 8]
+
+
+def loop_reversals(frames: list[tuple[float, Image.Image]], *, scan_box=None) -> dict:
     """Check the two frames skipped by the interior scan, assuming cyclic playback."""
     if len(frames) != 4 or len({im.size for _, im in frames}) != 1:
         return {}
-    w, h = frames[0][1].size
-    if min(w, h) < 8:
+    area = scan_box or (0, 0, *frames[0][1].size)
+    if min(area[2] - area[0], area[3] - area[1]) < 8:
         return {}
     # A flash changes both sides equally, so cut - max(before, after) can be zero.
     # Boundary order is penultimate, last, first, second. No further decoding.
-    previews = [_transient_preview(im, None).convert("RGB") for _, im in frames]
+    previews = [_transient_preview(im, scan_box).convert("RGB") for _, im in frames]
     last = _reversal(*previews[:3])
     first = _reversal(*previews[1:])
     edge, (score, x, y) = ("first", first) if first[0] > last[0] else ("last", last)
 
     def region(strength, col, row):
-        return {"score": strength, "box_px": [
-            col * w // 8, row * h // 8, (col + 1) * w // 8, (row + 1) * h // 8]}
+        return {"score": strength, "box_px": _loop_cell(area, col, row)}
 
     result = {}
     if score:
@@ -753,12 +760,12 @@ def loop_reversal(frames: list[tuple[float, Image.Image]]) -> dict | None:
     return loop_reversals(frames).get("seam_reversal")
 
 
-def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False) -> dict | None:
+def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False, scan_box=None) -> dict | None:
     """Locate a local change at the cut above both neighboring transitions, without grading motion."""
     if len(frames) != 4 or len({im.size for _, im in frames}) != 1:
         return None
-    w, h = frames[0][1].size
-    if min(w, h) < 8:
+    area = scan_box or (0, 0, *frames[0][1].size)
+    if min(area[2] - area[0], area[3] - area[1]) < 8:
         return None
     # A hue jump can have zero luma contrast. Compare each chroma channel
     # against its own neighbors, keeping the original L measurement separate.
@@ -766,7 +773,7 @@ def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False
     largest, region = 0.0, None
     for row in range(8):
         for col in range(8):
-            box = (col * w // 8, row * h // 8, (col + 1) * w // 8, (row + 1) * h // 8)
+            box = _loop_cell(area, col, row)
             # Convert one cell at a time rather than holding four extra full-size frames.
             cells = [im.crop(box).convert(mode) for _, im in frames]
             changes = [ImageStat.Stat(ImageChops.difference(a, b)).mean for a, b in zip(cells, cells[1:])]
@@ -775,7 +782,7 @@ def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False
                 excess = cut - max(before, after)
                 if excess > largest:
                     largest = excess
-                    region = {"box_px": list(box), "source_px": [w, h],
+                    region = {"box_px": box, "source_px": list(frames[0][1].size),
                               "before": round(before, 3), "cut": round(cut, 3), "after": round(after, 3)}
                     if chroma:
                         region["channel"] = cells[0].getbands()[band]

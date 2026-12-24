@@ -61,9 +61,11 @@ async def _view_video(args: dict) -> dict:
         options = {"matte": args["matte"]} if "matte" in args else {}
         return await asyncio.to_thread(_review_poster, path, box, **options)
     scan = args.get("scan_crop", False)
-    if not isinstance(scan, bool) or (scan and (args.get("transient") is not True or not box)):
-        raise ValueError("scan_crop requires transient=true and a crop")
     boundary = args.get("loop_boundary") is True
+    if not isinstance(scan, bool) or (scan and (not box or not (boundary or args.get("transient") is True))):
+        raise ValueError("scan_crop requires transient=true or loop_boundary=true and a crop")
+    if scan and min(box[2] - box[0], box[3] - box[1]) < 8:
+        raise ValueError("scan_crop requires a crop of at least 8x8")
     if args.get("transient") is True:
         if boundary or any(key in args for key in ("start", "end", "frames", "at_s")):
             raise ValueError("use transient only with url and optional crop, scan_crop and matte")
@@ -121,11 +123,14 @@ async def _view_video(args: dict) -> dict:
         result["crop_px"] = box
     if boundary:
         result["loop_cut_after"] = len(frames) // 2
-        if region := await asyncio.to_thread(loop_change, frames):
+        area = box if scan else None
+        if area:
+            result["loop_scan_px"] = area
+        if region := await asyncio.to_thread(loop_change, frames, scan_box=area):
             result["loop_change"] = region
-        if color := await asyncio.to_thread(loop_change, frames, chroma=True):
+        if color := await asyncio.to_thread(loop_change, frames, chroma=True, scan_box=area):
             result["loop_color_change"] = color
-        result.update(await asyncio.to_thread(loop_reversals, frames))
+        result.update(await asyncio.to_thread(loop_reversals, frames, scan_box=area))
     return result
 
 
@@ -199,7 +204,9 @@ TOOLS: dict[str, dict] = {
             "when constant. Optional crop selects the same detail before resizing, in those pixels from "
             "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
             "Cropped sheets can adjust the column count for detail. Read left to right, then top to bottom. "
-            "Loop measurements use full frames and can fall outside the crop. "
+            "Loop changes and reversals use full frames unless loop_boundary=true with a crop of at least 8x8 "
+            "and scan_crop=true. Then loop_scan_px confirms the scan, box_px stays in display coordinates "
+            "and seam_hold_min_ms still compares whole frames. "
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},

@@ -265,6 +265,8 @@ AGENT_GUIDE = (
     "If duration_estimated is true, leave picture length unverified. "
     "If sound is required in the video, flag audio_streams=0 as missing embedded audio. "
     "A track can be silent. Leave audibility, content and sync unverified without listening. "
+    "If motion hides a local glitch at the cut, repeat loop_boundary=true with crop and scan_crop=true. "
+    "Verify loop_scan_px matches crop_px. Timing and whole-frame holds do not change. "
     "Check seam_reversal.box_px for a one-frame flash at a loop boundary. "
     "For seam_held_reversal, compare the same box in the last two and first two frames. "
     "Check brief changes to lettering even when the cut itself is steady. Verify loop intent. "
