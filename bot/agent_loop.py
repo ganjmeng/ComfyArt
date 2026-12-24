@@ -775,7 +775,7 @@ def _page_receipt(content):
     result = _parse_json(content) or {}
     sid = result.get("id")
     if ("error" in result or result.get("status") not in (None, "ok", "success")
-            or result.get("success") is False or result.get("ok") is False
+            or result.get("success") is False or result.get("ok") is False or result.get("cancelled")
             or not isinstance(sid, str) or not re.fullmatch(r"shape:[a-zA-Z0-9_-]{1,128}", sid)):
         return {"omitted": "Placement unconfirmed. Inspect the canvas before retrying."}
     pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified",
@@ -814,7 +814,7 @@ def _page_history(content):
 
 
 def _page_followup(messages: list[dict], lang: str) -> str:
-    """Use only a complete trailing placement batch, including after a checkpoint restore."""
+    """Allow parallel reads, but only confirmed placements can supply review flags."""
     start = len(messages)
     while start and messages[start - 1].get("role") == "tool":
         start -= 1
@@ -823,18 +823,27 @@ def _page_followup(messages: list[dict], lang: str) -> str:
     calls = messages[start - 1].get("tool_calls") or []
     if not isinstance(calls, list) or len(calls) != len(messages) - start:
         return ""
+    requested, placements = set(), set()
     for call in calls:
         fn = call.get("function") if isinstance(call, dict) else None
-        if not isinstance(fn, dict) or fn.get("name") != "place_html":
+        if not isinstance(fn, dict):
             return ""
-    requested = [call.get("id") for call in calls]
+        uid = call.get("id")
+        if not isinstance(uid, str) or not uid.strip() or uid in requested:
+            return ""
+        requested.add(uid)
+        if fn.get("name") == "place_html":
+            placements.add(uid)
+        elif fn.get("name") not in ("get_canvas", "view_canvas") and _skill_action(fn) != "read":
+            return ""
     replies = [m.get("tool_call_id") for m in messages[start:]]
-    if (not all(isinstance(uid, str) and uid.strip() for uid in requested + replies)
-            or len(set(requested)) != len(calls) or set(requested) != set(replies)):
+    if not placements or not all(isinstance(uid, str) for uid in replies) or set(replies) != requested:
         return ""
 
     flags = set()
     for message in messages[start:]:
+        if message["tool_call_id"] not in placements:
+            continue
         receipt = _page_receipt(message.get("content"))
         if "id" in receipt:
             flags.update(receipt)
@@ -860,6 +869,9 @@ def _page_followup(messages: list[dict], lang: str) -> str:
                       "Recheck controls and destinations at each width. Distinguish static checks from interaction. ")
     if not checks:
         return ""
+    if placements != requested:
+        checks.append("并行读取可能早于放置。核对当前页面后再判断。" if zh else
+                      "Parallel reads may predate placement. Check the current page before judging it. ")
     return "".join(checks) + (
         "网页已放置。保留已批准版本，不重复放置同一稿或付费重做。只做获准的检查，无法确认时如实说明，遵循指定回复格式。" if zh else
         "Preserve approved versions. Do not duplicate unchanged pages or start paid work. Only perform authorized checks. "

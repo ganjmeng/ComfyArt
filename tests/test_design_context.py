@@ -762,6 +762,27 @@ def test_only_the_latest_complete_page_batch_can_prompt_a_review():
         assert not _page_followup(history, "en")
 
 
+def test_page_followup_uses_only_confirmed_placements_among_parallel_reads():
+    from ComfyArt.bot.agent_loop import _page_followup
+
+    page, placed = step("p", "place_html", {}, {"id": "shape:site", "time_review": {"row_count": 1, "rows": [2]}})
+    for name in ("skill", "get_canvas", "view_canvas"):
+        args = {"action": "read"} if name == "skill" else {}
+        read, preview = step("r", name, args, {"id": "shape:private", "actions_unverified": "private"})
+        batch = {**page, "tool_calls": page["tool_calls"] + read["tool_calls"]}
+        hint = _page_followup([batch, placed, preview], "en")
+        assert "flagged rows" in hint and "Parallel reads" in hint and "controls" not in hint and "private" not in hint
+        assert _page_followup([batch, preview, placed], "en") == hint
+        assert not _page_followup([batch, placed, {**preview, "tool_call_id": "other"}], "en")
+        for status in ({"ok": False}, {"cancelled": True}):
+            failed = {**placed, "content": json.dumps({**json.loads(placed["content"]), **status})}
+            assert not _page_followup([batch, failed, preview], "en")
+    for name in ("skill", "update_shapes"):
+        write, done = step("w", name, {"action": "install"}, {})
+        batch = {**page, "tool_calls": page["tool_calls"] + write["tool_calls"]}
+        assert not _page_followup([batch, placed, done], "en")
+
+
 def test_table_reading_targets_survive_compression_without_copy():
     from ComfyArt.bot.agent_loop import _page_followup, _page_receipt
 
