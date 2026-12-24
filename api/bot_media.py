@@ -12,7 +12,7 @@ from fractions import Fraction
 from statistics import median
 
 import av
-from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps, ImageStat
 
 from ._common import view_path
 
@@ -429,15 +429,20 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     profile = im.info.get("icc_profile")
     transform = _animation_transform(profile) if profile else None
 
+    # Keep seek, disposal and poster clearing in encoded coordinates. Apply EXIF
+    # only to completed frames, before scanning or cropping in display pixels.
+    oriented = im.format in ("PNG", "WEBP") and im.getexif().get(274, 1) in range(2, 9)
+
     # Transform before compositing. The matte is already sRGB and must not be
     # converted with the artwork. Never alter Pillow's inter-frame canvas.
     def visible():
-        if transform is None and im.mode == "RGB" and "transparency" not in im.info:
-            return im.copy()
-        rgba = im if im.mode == "RGBA" else im.convert("RGBA")
+        source = ImageOps.exif_transpose(im) if oriented else im
+        if transform is None and source.mode == "RGB" and "transparency" not in source.info:
+            return source if oriented else source.copy()
+        rgba = source if source.mode == "RGBA" else source.convert("RGBA")
         if transform is not None:
             rgba = transform.apply(rgba)
-        frame = Image.new("RGB", im.size, matte)
+        frame = Image.new("RGB", source.size, matte)
         frame.paste(rgba, mask=rgba.getchannel("A"))
         return frame
 
@@ -497,7 +502,6 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
             raise ValueError("transient requires at least three frames")
         score, x, y, last = best
         indices = [last - 2, last - 1, last]
-        candidate = _transient_report(n, im.size, score, x, y, scan_box, runs.report(Fraction(elapsed, 1000)))
     elif boundary:
         split = min(2, n - 1)
         indices = [*range(max(split, n - 2), n), *range(split)]
@@ -512,6 +516,9 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         im.load()
         selected[i] = visible()
     frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
+    if transient:
+        candidate = _transient_report(n, frames[0][1].size, score, x, y, scan_box,
+                                      runs.report(Fraction(elapsed, 1000)))
     animation = {"cycle_frames": n, "preview_matte": matte}
     if profile:
         animation["preview_icc"] = "converted_to_srgb" if transform is not None else "unapplied"
@@ -531,7 +538,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
             cut = len(frames) // 2
             last, first_frame = frames[cut - 1][1], frames[cut][1]
             # Bound temporary RGB comparisons even on a 4K canvas.
-            w, h = size
+            w, h = last.size
             tiles = ((x, y, min(x + 512, w), min(y + 512, h))
                      for y in range(0, h, 512) for x in range(0, w, 512))
             if all(last.crop(box).tobytes() == first_frame.crop(box).tobytes() for box in tiles):

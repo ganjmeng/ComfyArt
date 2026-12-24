@@ -246,3 +246,23 @@ def test_animation_converts_profile_before_matte(tmp_path, ext):
     assert info["preview_icc"] == "converted_to_srgb"
     assert frames[0][1].getpixel((0, 0)) == pytest.approx((15, 35, 126), abs=1)
     assert frames[1][1].getpixel((0, 0)) == pytest.approx((220, 50, 20), abs=1)
+
+
+@pytest.mark.parametrize("ext", ["png", "webp"])
+def test_animation_review_uses_display_coordinates(tmp_path, ext):
+    from ComfyArt.api.bot_media import animated_image
+
+    # The bottom right of the file appears at bottom left after a clockwise turn.
+    path = tmp_path / f"sign.{ext}"
+    base = Image.new("RGBA", (80, 48))
+    flash = base.copy()
+    flash.paste("black", (64, 32, 80, 48))
+    exif = Image.Exif()
+    exif[274] = 6
+    base.save(path, save_all=True, append_images=[flash, base], exif=exif.tobytes(),
+              duration=120, loop=0, lossless=True)
+    frames, _, report, _ = animated_image(path, transient=True, scan_box=[0, 64, 16, 80])
+    assert [at for at, _ in frames] == [0, .12, .24]
+    assert [frame.size for _, frame in frames] == [(48, 80)] * 3
+    assert [frame.getpixel((8, 72))[0] for _, frame in frames] == [229, 0, 229]
+    assert report["score"] > 0 and report["scan_px"] == [0, 64, 16, 80]
