@@ -563,6 +563,13 @@ def test_unnamed_exports_fill_each_size_once_per_request():
     for separator in (" or ", " instead of "):
         assert not agent_loop._check_delivery(goal.replace(" and ", separator), blocks, canvas_export_revisions=live).passed
 
+    pair = "Export a 1080x1080 PNG and a 1080x1080 PNG."
+    pending = agent_loop._check_delivery(pair, blocks, canvas_export_revisions=live)
+    assert not pending.passed and agent_loop._missing_export_sizes(pair, pending) == "2. 1080×1080"
+    batch = "请导出两张 1080×1080 PNG 和一张 2048×1152 PNG。"
+    pending = agent_loop._check_delivery(batch, blocks, canvas_export_revisions=live)
+    assert pending.missing == 1 and agent_loop._missing_export_sizes(batch, pending) == "2. 1080×1080"
+
     triple = "请导出三张 PNG，尺寸为 1080×1080、2048×1152 和 1080×1080。"
     pending = agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live)
     assert pending.placed_ids == [square["id"], FRAME]
@@ -570,6 +577,9 @@ def test_unnamed_exports_fill_each_size_once_per_request():
     extra = {**square, "id": "shape:extra"}
     blocks += export_blocks({**CURRENT_RECEIPT, **extra}, request=extra, call="extra")
     live[extra["id"]] = live[square["id"]]
+    assert agent_loop._check_delivery(pair, blocks, canvas_export_revisions=live).passed
+    assert agent_loop._check_delivery(batch, blocks, canvas_export_revisions=live).placed_ids == [
+        square["id"], extra["id"], FRAME]
     result = agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live)
     assert result.passed and result.placed_ids == [square["id"], FRAME, extra["id"]]
     live[square["id"]] = ArtboardState((1080, 1080), "c" * 64)

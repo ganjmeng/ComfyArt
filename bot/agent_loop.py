@@ -1533,6 +1533,38 @@ def _export_targets(text: str) -> str:
     return text[:match.start()].rstrip(" \t") + text[match.end():]
 
 
+def _itemized_png_sizes(clause: str) -> list[tuple[int, int]]:
+    """Each list item must specify its own PNG, dimensions and optional quantity."""
+    parts = re.split(r"[,，、]\s*(?:and\b)?|\band\b|&|和|[与與]|以及|及", clause, flags=re.I)
+    if len(parts) < 2:
+        return []
+    sizes = []
+    implicit = False
+    for part in parts:
+        match = sc_mod._EXPORT_DIMENSIONS.search(part)
+        if not match or not re.fullmatch(r"\s*(?:px|像素)?\s*的?\s*pngs?", part[match.end():].rstrip(), re.I):
+            return []
+        prefix = part[:match.start()].strip()
+        if not prefix or prefix.lower() in ("a", "an"):
+            if part.rstrip().lower().endswith("pngs"):
+                return []
+            implicit = implicit or not prefix
+            count = 1
+        else:
+            quantity = sc_mod._PNG_COUNT.fullmatch(prefix + " PNG")
+            if not quantity or prefix.lower() == "several":
+                return []
+            count = sc_mod._num((quantity[1] or quantity[2]).replace("兩", "两"))
+            if not 1 <= count <= 999:
+                return []
+        size = int(match[1]), int(match[2])
+        if min(size) < 1:
+            return []
+        sizes.extend([size] * count)
+    # A repeated bare measurement might only restate the same target.
+    return [] if implicit and len(set(sizes)) != len(parts) else sizes
+
+
 def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int]]:
     """Match one list of unnamed sizes. Preserve ordered or reviewed bindings."""
     clauses = sc_mod._export_clauses(sc_mod._delivery_scope(text))
@@ -1546,6 +1578,8 @@ def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int
     items = list(sc_mod._EXPORT_DIMENSIONS.finditer(clause))
     if len(items) < 2:
         return []
+    if listed := _itemized_png_sizes(clause):
+        return listed if len(listed) >= goal.count else []
     if counts:
         if set(counts) != {goal.count} or len(items) != goal.count:
             return []
@@ -1751,10 +1785,17 @@ def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfChe
         # For unnamed boards the base check already retains every eligible
         # receipt. Count distinct current frames, never calls or generated images.
         check.goal.count = max(check.goal.count, _separate_png_count(text))
-    if check.artboard_exports or check.text_replacements:
+    if check.text_replacements:
         return check
     sizes = _requested_export_sizes(text, check.goal)
     if not sizes:
+        return check
+    if len(set(sizes)) == 1:
+        # The base check already filtered these receipts. Sum explicit items
+        # instead of taking the largest quantity in the list.
+        check.goal.count = len(sizes)
+        return check
+    if check.artboard_exports:
         return check
 
     # Verify each candidate with the same receipt, placement and live-revision
