@@ -338,6 +338,18 @@ function publicDestination(value: unknown) {
 const alphaValue = /^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?%?$/i
 const cssWide = /^(?:initial|inherit|unset|revert|revert-layer)$/
 
+// Track only literal inline sizes. A percentage or em on a zero-size
+// parent still resolves to zero. Do not treat invalid declarations as resets.
+function fontSizeEffect(value: string) {
+  if (/^(?:inherit|unset|larger|smaller)$/.test(value)) return 'relative'
+  if (/^(?:initial|xx?-small|small|medium|large|x{1,3}-large)$/.test(value)) return 'reset'
+  const size = /^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(px|pt|pc|in|cm|mm|q|em|rem|%|vw|vh|vmin|vmax)?$/.exec(value)
+  if (!size) return
+  const n = Number(size[1])
+  if (n === 0) return 'zero'
+  if (n > 0 && size[2]) return size[2] === 'em' || size[2] === '%' ? 'relative' : 'reset'
+}
+
 // Source evidence only. A media query or a scripted menu can change the
 // computed style. Withhold confirmation on a suspect route, keeping the page.
 function inlineStyles(style: string) {
@@ -350,15 +362,17 @@ function inlineStyles(style: string) {
     token => token.startsWith('/') ? ' ' : '?',
   )
   for (const part of declarations.split(';')) {
-    const match = /^\s*(display|visibility|pointer-events|opacity|content-visibility)\s*:\s*([+\w.%-]+)\s*(!\s*important)?\s*$/.exec(part)
+    const match = /^\s*(display|visibility|pointer-events|opacity|content-visibility|font-size)\s*:\s*([+\w.%-]+)\s*(!\s*important)?\s*$/.exec(part)
     if (!match) continue
     const [, key, value, priority] = match
     if (key === 'opacity' && !alphaValue.test(value) && !cssWide.test(value)) continue
     if (key === 'visibility' && !/^(?:visible|hidden|collapse)$/.test(value) && !cssWide.test(value)) continue
     if (key === 'content-visibility' && !/^(?:visible|hidden|auto)$/.test(value) && !cssWide.test(value)) continue
+    const effect = key === 'font-size' ? fontSizeEffect(value) : value
+    if (!effect) continue
     if (priority) important.add(key)
     else if (important.has(key)) continue
-    values.set(key, value)
+    values.set(key, effect)
   }
   return values
 }
@@ -404,30 +418,45 @@ function inlineBarrier(element: PageElement, link = true,
   if (unpainted) return 'paint'
 }
 
+function inheritsZeroSize(link: PageElement) {
+  let parent = link.parentNode
+  while (parent && 'tagName' in parent) {
+    const style = parent.attrs.find(a => !a.namespace && a.name === 'style')?.value
+    if (style && /font-size/i.test(style)) {
+      const size = inlineStyles(style).get('font-size')
+      if (size === 'zero' || size === 'reset') return size === 'zero'
+    }
+    parent = parent.parentNode
+  }
+  return false
+}
+
 // A named anchor may still render as an empty button. Walk its labels once,
 // separately from accessible-name resolution (which can use hidden references).
 function linkBarrier(link: PageElement) {
   const barrier = inlineBarrier(link)
   if (barrier) return barrier
-  const pending = [{ node: link, blocked: false, invisible: false }]
+  const pending = [{ node: link, blocked: false, invisible: false, zeroSize: inheritsZeroSize(link) }]
   let obscured = false
   while (pending.length) {
-    const { node, blocked, invisible } = pending.pop()!
+    const { node, blocked, invisible, zeroSize } = pending.pop()!
     const style = node.attrs.find(a => !a.namespace && a.name === 'style')?.value
     const values = style ? inlineStyles(style) : undefined
     const suppressed = blocked || values?.get('display') === 'none' || unpaintedContent(node, values)
     const visibility = values?.get('visibility')
     const hidden = visibility === 'hidden' || visibility === 'collapse'
       || (invisible && visibility !== 'visible' && visibility !== 'initial')
+    const size = values?.get('font-size')
+    const zero = size === 'zero' || (zeroSize && size !== 'reset')
     const imageLabel = node.tagName === 'img' && node.attrs.some(a => a.name === 'alt' && named(a.value))
     if (imageLabel || node.childNodes.some(child => 'value' in child && named(child.value))) {
-      if (!suppressed && !hidden) return
+      if (!suppressed && !hidden && (imageLabel || !zero)) return
       obscured = true
     }
     for (const child of node.childNodes) {
       if (!('tagName' in child) || hidingAttribute(child, child)
         || ['script', 'style', 'template', 'noscript', 'title', 'desc', 'metadata'].includes(child.tagName)) continue
-      pending.push({ node: child, blocked: suppressed, invisible: hidden })
+      pending.push({ node: child, blocked: suppressed, invisible: hidden, zeroSize: zero })
     }
   }
   if (obscured) return 'paint'

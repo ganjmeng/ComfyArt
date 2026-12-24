@@ -64,6 +64,8 @@ async function main() {
     assert.equal(check('<div style="opacity: 0; opacity: .8">' + link + '</div>'), 1)
     assert.equal(check('<div style="opacity:0/* intro */">' + link + '</div>'), undefined)
     assert.equal(check(`<div style="--example: '; opacity:0;'; /* label */ opacity:1">` + link + '</div>'), 1)
+    assert.equal(check('<div style="font-size:0">' + link + '</div>'), undefined)
+    assert.equal(check(link.replace('Join', '<span style="font-size:0!important;font-size:14px">Join</span>')), undefined)
     assert.equal(check('<div style="pointer-events: none">' + link + '</div>'), undefined)
     assert.equal(check(link.replace('<a ', '<a style="pointer-events:none;pointer-events:auto" ')), 1)
     for (const html of [link + link, link.replace('/join?', '/map?'), '<template>' + link + '</template>',
@@ -194,6 +196,10 @@ async function main() {
   const blocked = compactLink('style="pointer-events:none"', 'Details')
   assert.equal(checkCompact(blocked), undefined)
   assert.equal(checkCompact(compactLink('', '<span style="opacity:0">Details</span>')), undefined)
+  const smallType = (size: string) => compactLink('style="font-size:0"', '<span style="font-size:' + size + '">Details</span>')
+  assert.equal(checkCompact(smallType('125%')), undefined)
+  assert.equal(checkCompact(smallType('1rem')), 2)
+  assert.equal(checkCompact(compactLink('aria-label="Details" style="font-size:0"')), 2)
   const transparent = '<svg opacity="0">' + compactLink('style="opacity:1"', '<text>Details</text>') + '</svg>'
   assert.equal(checkCompact(transparent), undefined)
   assert.equal(checkCompact(transparent + navLink), 3)
