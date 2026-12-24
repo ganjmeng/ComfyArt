@@ -814,6 +814,28 @@ def test_identical_png_warning_tracks_latest_receipt_per_board(saved_export_png)
     assert agent_loop._duplicate_png(agent_loop._check_delivery(prompt, history), {FRAME})
 
 
+def test_flat_export_hint_requires_decoded_pixels(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    def followup(digest):
+        obs = SimpleNamespace(result=json.dumps({**receipt, "sha256": digest, "uniform": True}))
+        return agent_loop._export_followup([obs], "en")
+
+    path, receipt = saved_export_png(color="#EFE4D2")
+    size = LIVE[FRAME].size
+    _, solid = canvas.verified_artboard_png(receipt["url"], size)
+    assert "single color" in followup(solid)
+    assert "single color" not in followup("e" * 64)
+    with Image.open(path) as source:
+        art = source.convert("RGBA")
+    # Even a single alpha change in the last strip breaks uniformity.
+    art.putpixel((art.width - 1, art.height - 1), (*art.getpixel((0, 0))[:3], 0))
+    art.save(path)
+    _, edited = canvas.verified_artboard_png(receipt["url"], size)
+    assert "single color" not in followup(edited)
+
+
 def test_required_copy_overflow_requests_visual_check():
     from types import SimpleNamespace
 

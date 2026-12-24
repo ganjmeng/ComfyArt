@@ -1709,8 +1709,14 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
     hidden = layout = covered = image_overlap = low_contrast = False
     outside_image = covered_image = covered_detail = False
+    uniform = False
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
+        digest = receipt.get("sha256")
+        if isinstance(digest, str) and not uniform:
+            from ..api.mcp_tools.canvas import uniform_artboard_png
+
+            uniform = uniform_artboard_png(digest)
         for prefix in ("required_text", "row_text"):
             covers = receipt.get(f"{prefix}_covered")
             covered |= isinstance(covers, list) and bool(covers)
@@ -1727,6 +1733,13 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
         overflows = receipt.get("required_text_overflows")
         layout |= (isinstance(overflows, list) and bool(overflows)) or any(type(n) is int and n > 0 for n in counts)
+    if uniform:
+        warning += ("本批至少一张 PNG 只有一种颜色。保留有意制作的纯色色卡。若需要文字或主体，"
+                    "在允许查看时用 view_canvas 核对图层是否可见。无法确认时说明，不要擅改已批准版本或付费重做。\n"
+                    if lang == "zh" else
+                    "A verified PNG is a single color. Keep intentional swatches. If text or a subject is expected, "
+                    "check visibility with view_canvas if allowed. Disclose uncertainty. Preserve approved "
+                    "versions and do not start paid work.\n")
     if hidden:
         warning += ("导出回执提示必需的文字或图片图层隐藏或完全透明。检查对应图层和父组。"
                     if lang == "zh" else
@@ -1763,9 +1776,9 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                 "Distinguish intentional layout from missing, clipped or obscured content. Disclose uncertainty. "
                 "Preserve approved versions. Only fix confirmed defects when authorized, then recheck and re-export "
                 "changed boards only. Check all deliverables and follow the requested reply format.")
-    if warning:
+    if duplicate:
         return warning.rstrip()
-    return ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
+    return warning + ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
             "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
             "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
             "无需再调用 get_canvas 或重复导出同一版本。分开交付时，继续导出其余已准备好的画板。应用会核对画板修订。"

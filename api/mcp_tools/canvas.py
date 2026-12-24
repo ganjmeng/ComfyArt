@@ -3568,26 +3568,34 @@ def _fully_transparent(image: Image.Image) -> bool:
 
 # Preview, selection and delivery often reread the same PNG. Only reuse
 # successful decodes in this process, never a digest supplied by a receipt.
-_DECODED_ARTBOARDS: dict[str, bytes | None] = {}
+_DECODED_ARTBOARDS: dict[str, tuple[bytes | None, bool]] = {}
 _DECODE_LOCK = Lock()
 
 
 def artboard_pixel_keys() -> dict[str, bytes | None]:
     """Process-local hints only. The file digest still verifies each delivery."""
     with _DECODE_LOCK:
-        return _DECODED_ARTBOARDS.copy()
+        return {digest: entry[0] for digest, entry in _DECODED_ARTBOARDS.items()}
 
 
-def _pixel_key(image: Image.Image, depth: int) -> bytes | None:
+def uniform_artboard_png(digest: str) -> bool:
+    """Only a verified local decode can trigger a single-color review."""
+    with _DECODE_LOCK:
+        return _DECODED_ARTBOARDS.get(digest, (None, False))[1]
+
+
+def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool]:
     # Compare exact visible samples only. Avoid truncating high-depth data or
     # equating images with different color spaces or display orientation.
     if depth > 8 or image.width * image.height > 4096 * 4096:
-        return None
+        return None, False
     if "icc_profile" in image.info or "exif" in image.info:
-        return None
+        return None, False
     color = tuple(image.info.get(k) for k in ("srgb", "gamma", "chromaticity"))
     key = hashlib.sha256(repr((image.size, color)).encode())
     # Limit temporary RGBA buffers to a strip instead of copying a second board.
+    uniform = True
+    reference = None
     rows = max(1, 262144 // image.width)
     for y in range(0, image.height, rows):
         strip = image.crop((0, y, image.width, min(image.height, y + rows)))
@@ -3596,8 +3604,14 @@ def _pixel_key(image: Image.Image, depth: int) -> bytes | None:
         alpha = strip.getchannel("A")
         if alpha.getextrema()[0] == 0:
             strip.paste(0, mask=alpha.point([255] + [0] * 255))
+        if uniform:
+            # Compare every strip with the same RGBA sample. Alpha alone
+            # can carry an entire mark even when all RGB values are equal.
+            if reference is None:
+                reference = tuple((v, v) for v in strip.getpixel((0, 0)))
+            uniform = strip.getextrema() == reference
         key.update(strip.tobytes())
-    return key.digest()
+    return key.digest(), uniform
 
 
 def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:
@@ -3629,7 +3643,8 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
             with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
                 image.load()
                 invisible = _fully_transparent(image)
-                pixels = None if invisible else _pixel_key(image, data[24])
+                if not invisible:
+                    pixels = _pixel_summary(image, data[24])
         except (OSError, SyntaxError, ValueError, zlib.error, Image.DecompressionBombError) as e:
             raise ValueError("exported artboard PNG pixels could not be decoded") from e
         if invisible:
