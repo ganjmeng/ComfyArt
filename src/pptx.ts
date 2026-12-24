@@ -135,8 +135,8 @@ type Gradients = Map<string, VectorShape['props']>
 
 function nativeRamp(editor: Editor, s: VectorShape) {
   const p = s.props
-  if (p.kind !== 'rect' || p.fillType !== 'linear' || p.radius || (p.stroke && p.strokeWidth)
-    || p.blend !== 'normal' || p.dash !== 'solid' || p.angle % 90 !== 0 || p.stops.length < 2) return false
+  if (p.fillType !== 'linear' || (p.stroke && p.strokeWidth)
+    || p.angle % 90 !== 0 || p.stops.length < 2) return false
   if ([s, ...editor.getShapeAncestors(s.id)].some(a => a.rotation || a.opacity < 1)) return false
   return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stop.color))
 }
@@ -287,20 +287,20 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
   }
   if (s.type === VECTOR) {
     const p = (s as VectorShape).props
-    if (nativeRamp(editor, s as VectorShape)) {
-      const objectName = 'Gradient ' + (ramps.size + 1)
-      ramps.set(objectName, p)
-      return slide.addShape(pptx.ShapeType.rect, {
-        ...at, objectName, fill: { color: hex(p.stops[0].color) }, line: { type: 'none' },
-      })
-    }
-    if ((p.kind === 'rect' || p.kind === 'ellipse') && p.fillType === 'solid' && p.dash === 'solid' && p.blend === 'normal') {
+    const simple = (p.kind === 'rect' || p.kind === 'ellipse') && p.dash === 'solid' && p.blend === 'normal'
+    if (simple && (p.fillType === 'solid' || nativeRamp(editor, s as VectorShape))) {
+      const ramp = p.fillType === 'linear'
+      // A gradient changes only the fill. Keep the same geometry as a solid shape.
+      const objectName = ramp ? 'Gradient ' + (ramps.size + 1) : undefined
+      if (objectName) ramps.set(objectName, p)
+      const fill = ramp ? p.stops[0].color : p.fill
       // PptxGenJS expects inches and computes the DrawingML adjustment itself.
       const radius = p.kind === 'rect' ? Math.max(0, Math.min(p.radius, p.w / 2, p.h / 2)) : 0
       const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
         ...nativeBox(editor, s as VectorShape, at, k),
-        ...(p.fill ? { fill: { color: hex(p.fill), transparency: transparency(p.fill, opacity) } } : { fill: { type: 'none' } as never }),
+        ...(objectName ? { objectName } : {}),
+        ...(fill ? { fill: { color: hex(fill), transparency: transparency(fill, opacity) } } : { fill: { type: 'none' } as never }),
         ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: p.strokeWidth * k * PT_PER_IN } } : {}),
         ...(radius ? { rectRadius: radius * k } : {}),
       })

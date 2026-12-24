@@ -302,8 +302,14 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
         for name, (angle, stops) in zip(slides, expected):
             slide = ET.fromstring(deck.read(name))
             shapes = slide.findall(".//p:sp/p:spPr", ns)
-            assert len(shapes) == 1, f"{name} should contain one editable rectangle"
-            shape = shapes[0]
+            assert len(shapes) == 2
+            shape, extra = shapes
+            geom = extra.find("a:prstGeom", ns)
+            assert geom.get("prst") == ("roundRect" if angle == 0 else "ellipse")
+            if angle == 0:
+                assert geom.find("a:avLst/a:gd", ns).get("fmla") == "val 25000"
+            assert int(extra.find("a:gradFill/a:lin", ns).get("ang")) == angle + 10800000
+            assert extra.find("a:solidFill", ns) is None
             assert shape.find("a:prstGeom", ns).get("prst") == "rect"
             fill = shape.find("a:gradFill", ns)
             assert fill is not None

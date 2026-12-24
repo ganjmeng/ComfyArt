@@ -30,6 +30,8 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
   'shape:g1': { type: 'frame', x: 0, y: 2600, w: 400, h: 300 },
   'shape:g2': { type: 'frame', x: 0, y: 3000, w: 400, h: 300 },
+  'shape:badge': { type: 'ca-vector', x: 240, y: 2620, w: 120, h: 60 },
+  'shape:orb': { type: 'ca-vector', x: 240, y: 3020, w: 100, h: 120 },
   'shape:horizontal': { type: 'ca-vector', x: 20, y: 2620, w: 200, h: 150 },
   'shape:radial': { type: 'ca-vector', x: 40, y: 2720, w: 200, h: 150 },
   'shape:vertical': { type: 'ca-vector', x: 20, y: 3020, w: 200, h: 150 },
@@ -52,6 +54,8 @@ const props: Record<string, Record<string, unknown>> = {
   'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '#11223380', strokeWidth: 2, radius: 0, w: 200, h: 100 },
 }
 Object.assign(props, {
+  'shape:badge': { ...gradient, radius: 15, angle: 180, stops: opaqueStops },
+  'shape:orb': { ...gradient, kind: 'ellipse', angle: -90, stops: opaqueStops },
   'shape:horizontal': { ...gradient, angle: 0, stops: opaqueStops },
   'shape:radial': { ...gradient, angle: 0, fillType: 'radial', stops: opaqueStops },
   'shape:vertical': { ...gradient, angle: 90, stops: [
@@ -64,8 +68,8 @@ Object.assign(props, {
 const children: Record<string, string[]> = {
   'shape:f3': ['shape:t1', 'shape:r1', 'shape:t2'],
   'shape:f4': ['shape:bleed', 'shape:pill'],
-  'shape:g1': ['shape:horizontal', 'shape:radial', 'shape:rotated-parent'],
-  'shape:g2': ['shape:vertical', 'shape:diagonal', 'shape:translucent'],
+  'shape:g1': ['shape:horizontal', 'shape:badge', 'shape:radial', 'shape:rotated-parent'],
+  'shape:g2': ['shape:vertical', 'shape:orb', 'shape:diagonal', 'shape:translucent'],
 }
 const fills: Record<string, string> = { 'shape:f3': '#172a46', 'shape:f4': '#defabc' }
 const toImageCalls: unknown[] = []
