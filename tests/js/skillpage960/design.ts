@@ -83,7 +83,7 @@ const end = '## 9. Anti-patterns\r\nNever tint photographs.'
 const long = [
   '## Tone', '🎨'.repeat(3200), '~~~~md', '## Example', '~~~~',
   ...Array.from({ length: 14 }, (_, i) => '## ' + '"'.repeat(66) + i),
-  end, '```md', '## Example', '```', '<!--', '## Example', '-->',
+  end, '```md', '## Example', '```', '<!--', '## Example', '-->', '<aside hidden>', '## Example', '</aside>',
 ].join('\r\n')
 const other = await install({ [path]: long, ...Object.fromEntries(Array.from({ length: 230 }, (_, i) => [`references/${i}.md`, 'x'])) })
 const page = await other()
@@ -405,7 +405,9 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   const role = '![cut] <a href="other.png"><IMG alt="[ink](other.png) `other.png` <!--" src="a%20b.png"></a> [grid](grid.png)'
   const tail = 'Avoid [<img\r\n  src="a b.png">](other.png) glare.'
   const retired = ['<!-- <img src="other.png">', '![old](other.png) `other.png`', '[cut]: other.png', '```', '-->'].join('\r\n')
-  const guide = [retired, role, '`<img src="other.png">`', tail, '[cut]: cut.png'].join('\r\n')
+  const archive = ['<div hidden>', '![draft](other.png) `other.png` <img src="other.png">',
+    '[cut]: other.png', '</div><img hidden src="other.png">'].join('\r\n')
+  const guide = [retired, archive, role, '`<img src="other.png">`', tail, '[cut]: cut.png'].join('\r\n')
   const read = await install({
     'notes/mood.md': lead + guide,
     'notes/cut.png': 'cut', 'notes/a b.png': 'ink', 'notes/grid.png': 'grid', 'notes/other.png': 'decoy',
@@ -415,6 +417,7 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   const first = lead.length + guide.indexOf(role)
   assert.deepEqual(page.image_line_offsets, [first, first, first])
   assert.equal((await read({ path: 'notes/mood.md', find_text: '![old]' })).image_paths, undefined)
+  assert.equal((await read({ path: 'notes/mood.md', find_text: '![draft]' })).image_paths, undefined)
   assert.deepEqual(page.image_repeat_lines, { 1: [lead.length + guide.indexOf(tail)] })
 }
 

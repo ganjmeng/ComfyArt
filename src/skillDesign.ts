@@ -80,7 +80,9 @@ export function designReview(source: string | undefined, files: string[]) {
 
   // Keep both the opening direction and final exclusions in document order.
   const sections: { heading: string, offset: number }[] = []
+  const ignored = inertMarkup.test(source) ? galleryImages(source).ignored : undefined
   for (const { line, offset } of markdownProse(source)) {
+    if (ignored?.[offset]) continue
     const match = /^##[ \t]+([^\r\n]{1,72})$/.exec(line.trimEnd())
     if (!match) continue
     sections.push({ heading: match[1], offset })
@@ -193,11 +195,14 @@ function referenceLabel(label: string) {
   return label.trim().replace(/[ \t]+/g, ' ').toLowerCase()
 }
 
+const inertMarkup = /<(?:pre|code|template|noscript|script|style)(?=[\s/>])|\shidden(?=[\s=/>])/i
+
 // Preview grids often wrap a thumbnail in a link to a different asset.
 // Parse inertly and key by source position: table recovery can reorder nodes.
 function galleryImages(source: string) {
-  const images = new Map<number, { src: string; end: number }>()
-  if (!imageTag.test(source)) return images
+  const images = new Map<number, string>()
+  const ignored = new Uint8Array(imageTag.test(source) || inertMarkup.test(source) ? source.length : 0)
+  if (!ignored.length) return { images, ignored }
   // An unclosed example such as <pre> in a Markdown code block must not
   // swallow the rest of the gallery. Preserve offsets across skipped spans.
   const prose: string[] = []
@@ -208,47 +213,55 @@ function galleryImages(source: string) {
     prose.push(' '.repeat(at - cursor), text)
     cursor = at + text.length
   }
-  const pending: DefaultTreeAdapterTypes.Node[] = [parseFragment(prose.join(''), { sourceCodeLocationInfo: true })]
+  prose.push(' '.repeat(source.length - cursor))
+  const root = parseFragment(prose.join(''), { sourceCodeLocationInfo: true })
+  const pending: [DefaultTreeAdapterTypes.Node, boolean][] = [[root, false]]
   while (pending.length) {
-    const node = pending.pop()!
+    const [node, parentHidden] = pending.pop()!
+    let hidden = parentHidden
     if ('tagName' in node) {
-      if (['pre', 'code', 'template', 'noscript'].includes(node.tagName)) continue
-      if (node.tagName === 'img' && node.namespaceURI === html.NS.HTML) {
+      const loc = node.sourceCodeLocation
+      hidden ||= ['pre', 'code', 'template', 'noscript', 'script', 'style'].includes(node.tagName)
+        || node.attrs.some(attr => !attr.namespace && attr.name === 'hidden')
+      // Mask individual text nodes, not whole containers. HTML table
+      // recovery can move a visible sibling inside the same source span.
+      if (loc?.startTag) ignored.fill(1, loc.startOffset, loc.startTag.endOffset)
+      if (node.tagName === 'template' && loc) ignored.fill(1, loc.startOffset, loc.endOffset)
+      if (!hidden && node.tagName === 'img' && node.namespaceURI === html.NS.HTML) {
         const src = node.attrs.find(attr => !attr.namespace && attr.name === 'src')?.value.trim()
-        const loc = node.sourceCodeLocation
-        if (loc) images.set(loc.startOffset, { src: src ?? '', end: loc.endOffset })
+        if (loc && src) images.set(loc.startOffset, src)
       }
+    } else if (hidden && node.nodeName === '#text' && node.sourceCodeLocation) {
+      ignored.fill(1, node.sourceCodeLocation.startOffset, node.sourceCodeLocation.endOffset)
     }
-    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push([child, hidden])
   }
-  return images
+  return { images, ignored }
 }
 
 function* localImageLinks(source: string) {
+  const { images, ignored } = galleryImages(source)
   const references = new Map<string, string>()
   if (source.includes('![') && source.includes(']:')) {
-    for (const { text, whole } of imageSpans(source)) {
+    for (const { text, whole, offset } of imageSpans(source)) {
       const match = whole && definition.exec(text)
-      if (!match) continue
+      if (!match || ignored[offset + text.indexOf('[')]) continue
       const label = referenceLabel(match[1])
       if (label && !references.has(label)) references.set(label, match[2] ?? match[3])
     }
   }
-  const gallery = galleryImages(source)
-  let tagEnd = 0
   for (const { offset, start, text, literal, whole } of imageSpans(source)) {
     if (literal) {
-      if (offset + start >= tagEnd) yield { target: text, offset }
+      if (!ignored[offset + start]) yield { target: text, offset }
       continue
     }
     if (whole && definition.test(text)) continue
     for (const match of text.matchAll(link)) {
       const [token, angle, bare, alt, label, tag] = match
       const at = offset + start + match.index
-      if (at < tagEnd) continue
-      const image = tag ? gallery.get(at + token.length - tag.length) : undefined
-      if (image) tagEnd = image.end // Markdown in alt text is not another image.
-      const target = tag ? image?.src : angle ?? bare ?? references.get(referenceLabel(label || alt))
+      if (!tag && ignored[at]) continue
+      const target = tag ? images.get(at + token.length - tag.length)
+        : angle ?? bare ?? references.get(referenceLabel(label || alt))
       if (!target || target.length > 768) continue
       try {
         yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset }
