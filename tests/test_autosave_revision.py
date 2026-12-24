@@ -28,6 +28,7 @@ def test_autosave_revision(case):
             (path / "wsErrors.ts").write_text("export const wsBodyError = (_, fallback) => fallback")
         else:
             (path / "projects.ts").write_text("""
+                export const checkProjectSnapshot = () => { throw new Error("unexpected restore") }
                 export const duplicateProject = () => { throw new Error("unexpected copy") }
                 export const openProject = () => { throw new Error("unexpected navigation") }
                 export const coversOf = () => []

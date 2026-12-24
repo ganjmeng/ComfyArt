@@ -764,6 +764,7 @@
   "generate.tiltUp": "上摇",
   "generate.turbo": "极速",
   "historyDialog.canvasHistory": "画布历史",
+  "historyDialog.changedDuringRestore": "画布有新修改，已取消恢复并保留当前内容。",
   "historyDialog.elements": "{0} 个元素",
   "historyDialog.noCanvasHistoryYet": "暂无画布历史",
   "historyDialog.restore": "恢复",

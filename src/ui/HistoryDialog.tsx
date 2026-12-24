@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { atom, getSnapshot, loadSnapshot, useValue, type Editor } from 'tldraw'
+import { useEffect, useRef, useState } from 'react'
+import { atom, useValue, type Editor } from 'tldraw'
 
-import { listVersions, loadVersion, saveVersion, type Version } from '../history'
+import { listVersions, restoreVersion, type Version } from '../history'
 import { errorText } from '../jobs'
 import { confirmAtom } from './Confirm'
 import { Modal } from './Modal'
@@ -13,28 +13,38 @@ export function HistoryDialog({ editor, projectId, onError }: { editor: Editor; 
   const open = useValue(historyAtom)
   const [versions, setVersions] = useState<Version[] | null>(null)
 
+  const session = useRef(0)
   useEffect(() => {
     if (!open) return
+    const token = ++session.current
     setVersions(null)
-    void listVersions(projectId).then(setVersions)
-  }, [open, projectId])
+    void listVersions(projectId).then(
+      rows => { if (session.current === token) setVersions(rows) },
+      e => { if (session.current === token) onError(errorText(e)) },
+    )
+    return () => { session.current++ }
+  }, [open, projectId, editor, onError])
 
   if (!open) return null
   const close = () => historyAtom.set(false)
-  const restore = (v: Version) => confirmAtom.set({
-    title: t('historyDialog.restoreThisVersion'),
-    desc: t('historyDialog.theCurrentCanvasWillBe'),
-    ok: t('historyDialog.restore'),
-    run: async () => {
-      try {
-        await saveVersion(projectId, getSnapshot(editor.store), editor.getCurrentPageShapeIds().size)
-        loadSnapshot(editor.store, await loadVersion(projectId, v.time))
-        close()
-      } catch (e) {
-        onError(errorText(e))
-      }
-    },
-  })
+  const restore = (v: Version) => {
+    const token = session.current
+    const epoch = historyAtom.lastChangedEpoch
+    const active = () => session.current === token && historyAtom.get() &&
+      historyAtom.lastChangedEpoch === epoch && !editor.isDisposed
+    confirmAtom.set({
+      title: t('historyDialog.restoreThisVersion'),
+      desc: t('historyDialog.theCurrentCanvasWillBe'),
+      ok: t('historyDialog.restore'),
+      run: async () => {
+        try {
+          if (await restoreVersion(editor, projectId, v.time, active) && active()) close()
+        } catch (e) {
+          if (active()) onError(errorText(e))
+        }
+      },
+    })
+  }
 
   return (
     <Modal title={t('historyDialog.canvasHistory')} onClose={close}>

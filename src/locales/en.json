@@ -764,6 +764,7 @@
   "generate.tiltUp": "Tilt Up",
   "generate.turbo": "Turbo",
   "historyDialog.canvasHistory": "Canvas History",
+  "historyDialog.changedDuringRestore": "The canvas changed during restore. Your latest edits were kept.",
   "historyDialog.elements": "{0} elements",
   "historyDialog.noCanvasHistoryYet": "No canvas history yet",
   "historyDialog.restore": "Restore",
