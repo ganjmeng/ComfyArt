@@ -872,15 +872,23 @@ class _OfflineActions(HTMLParser):
         super().__init__()
         self.controls = []
         self.targets = {}
-        self.anchors = set()
+        self.anchors = {}
+        # Track only the outermost barrier and nesting of the same tag.
+        self.barrier = None
+        self.depth = 0
         self.templates = 0
         self.dialog_form = False
 
     def handle_endtag(self, tag):
         if tag == "template":
             self.templates = max(0, self.templates - 1)
-        elif not self.templates and tag == "form":
-            self.dialog_form = False
+        elif not self.templates:
+            if tag == self.barrier:
+                self.depth -= 1
+                if not self.depth:
+                    self.barrier = None
+            if tag == "form":
+                self.dialog_form = False
 
     def handle_starttag(self, tag, attrs):
         if tag == "template":
@@ -888,16 +896,27 @@ class _OfflineActions(HTMLParser):
         if self.templates:
             return
         a = {k: v or "" for k, v in attrs}
+        # A fragment scroll does not open a popover or modal. Native commands
+        # still resolve by element type. Browsers can reveal until-found content.
+        hidden = "hidden" in a and a["hidden"].lower() != "until-found"
+        blocked = hidden or "popover" in a or (tag == "dialog" and "open" not in a)
+        if tag == self.barrier:
+            self.depth += 1
+        elif not self.barrier and blocked and tag not in {
+                "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+                "meta", "param", "source", "track", "wbr"}:
+            self.barrier, self.depth = tag, 1
+        visible = not (blocked or self.barrier)
         if key := a.get("id"):
             # Ambiguous ids need inspection even if the first match works.
-            kinds = {"fragment"}
+            kinds = {"fragment"} if visible else set()
             if tag == "dialog":
                 kinds.add("dialog")
             if "popover" in a:
                 kinds.add("popover")
             self.targets[key] = set() if key in self.targets else kinds
         if tag == "a" and a.get("name"):
-            self.anchors.add(a["name"])
+            self.anchors.setdefault(a["name"], visible)
         if tag == "form":
             self.dialog_form = a.get("method", "").lower() == "dialog"
             return
@@ -943,9 +962,15 @@ class _OfflineActions(HTMLParser):
         for (line, column), reason, key in self.controls:
             if reason == "fragment":
                 decoded = unquote(key)
-                if decoded.lower() == "top" or any(
-                        self.targets.get(k) or (k not in self.targets and k in self.anchors)
-                        for k in (key, decoded)):
+                reachable = decoded.lower() == "top"
+                for candidate in (key, decoded):
+                    if candidate in self.targets:
+                        reachable = "fragment" in self.targets[candidate]
+                        break
+                    if candidate in self.anchors:
+                        reachable = self.anchors[candidate]
+                        break
+                if reachable:
                     continue
                 reason = "check_fragment_target"
             elif key is not None:

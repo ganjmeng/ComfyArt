@@ -1804,6 +1804,22 @@ def test_offline_action_targets_resolve_after_the_full_page():
     assert "private" not in json.dumps(review)
 
 
+def test_offline_fragment_cannot_open_a_hidden_destination():
+    source = (
+        '<a href="#pass">Pass</a><a href="#fee">Fee</a><a href="#map">Map</a>\n'
+        '<dialog id="pass"><section><a name="fee"></a></section></dialog>'
+        '<section hidden><section></section><p id="map"></p></section>'
+        '<a href="#room">Room</a><aside popover id="room"></aside>\n'
+        '<button command="show-modal" commandfor="pass">Pass</button>'
+        '<button popovertarget="room">Room</button><img hidden>'
+        '<a href="#info">Info</a><dialog open><p id="info"></p></dialog>'
+        '<a href="#hours">Hours</a><div hidden="until-found" id="hours"></div>')
+    report = canvas._offline_action_review(source)
+    assert report["count"] == 4
+    assert [(item["line"], item["reason"]) for item in report["examples"]] == [
+        (1, "check_fragment_target")] * 3 + [(2, "check_fragment_target")]
+
+
 def test_copy_review_carries_only_bounded_disclosure_hints():
     from ComfyArt.bot.agent_loop import _page_history
     from ComfyArt.bot.local_llm import _html_review_note
