@@ -746,6 +746,11 @@ def _confirmed_font_sizes(width, result):
             return False
         if any(type(v) not in (int, float) or not 0 < v < math.inf for v in sizes.values()):
             return False
+        if "single_line_shortfall_px" in hit:
+            gaps = hit["single_line_shortfall_px"]
+            if (not isinstance(gaps, dict) or not gaps or not gaps.keys() <= sizes.keys()
+                    or any(type(v) not in (int, float) or not 0 <= v < math.inf for v in gaps.values())):
+                return False
         if "nearest_edge" in hit:
             edge = hit["nearest_edge"]
             if (not isinstance(edge, dict) or edge.keys() != {"id", "side", "gap_px"}
@@ -3044,7 +3049,10 @@ SPECS: dict[str, dict] = {
          "preview_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "Scale each frame to this width. With required_text, text_coverage.font_px lists the minimum "
              "nominal size across exact layers per term, null if none. With find_text, text_hits.font_px "
-             "gives the minimum matched size per layer id. Optional nearest_edge gives the smallest signed gap_px, "
+             "gives the minimum matched size per layer id. Optional single_line_shortfall_px maps measured "
+             "non-hidden fixed-width plain text IDs to extra pixels needed for the entire label on one line "
+             "at preview width. Zero means estimated fit, omitted means unverified. "
+             "Optional nearest_edge gives the smallest signed gap_px, "
              "side and id among measured matches in the frame, including groups but not nested frames. Negative means overhang. "
              "nearest_edge always skips hidden and zero-opacity layers (including inherited opacity). "
              "It does not detect occlusion. Omitted for missing geometry or limited space. Check view_canvas at this thumbnail_width."},
@@ -3550,6 +3558,8 @@ SPECS: dict[str, dict] = {
              "of measured direct text boxes fully behind one opaque, solid hex-filled rectangular sibling "
              "with square corners and normal blend. required_text_panel_overlaps flags other boxes partially "
              "intersected by such panels. Check the glyphs visually, as only whitespace may be affected. "
+             "required_text_wrap_risk flags non-hidden fixed-width plain labels estimated to need wrapping "
+             "when measured height cannot hold two lines. Check the final words and digits. "
              "required_text_label_overlaps flags intersections between nonempty measured text boxes on "
              "this board, including across groups but not nested frames. Ignores hidden and zero-opacity "
              "layers. Check flagged indices visually for overlapping letters. "
@@ -3567,7 +3577,8 @@ SPECS: dict[str, dict] = {
              "either expected_csv or expected_rows as get_canvas. Repeat row_direction and match_row_order if used. Returns rows_checked and optional "
              "text_box_overlap_count with up to 8 example pairs in text_box_overlaps. "
              "text_box_overflow_count and text_box_overflows flag boxes extending outside the artboard. "
-             "row_text_hidden, row_text_covered, row_text_label_overlaps, row_text_panel_overlaps, row_text_image_overlaps and "
+             "row_text_hidden, row_text_covered, row_text_wrap_risk, row_text_label_overlaps, "
+             "row_text_panel_overlaps, row_text_image_overlaps and "
              "row_text_low_contrast follow the required_text checks "
              "using zero-based positions in required_rows.ids. Layers also in required_text report there only. "
              "Inspect flagged cells visually even when values match. Unselected layers remain unchecked."},

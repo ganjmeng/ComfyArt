@@ -665,6 +665,29 @@ function overlapsBox(box: Box, width: number, height: number) {
   return box.maxX > 1e-6 && box.maxY > 1e-6 && box.x < width - 1e-6 && box.y < height - 1e-6
 }
 
+// Measure the full label, never just the search term. A fixed box can
+// still wrap after an edit, font change or export to a different renderer.
+function singleLineCheck() {
+  let ctx: CanvasRenderingContext2D | null | undefined
+  return ({ props: p }: TextShape) => {
+    if (p.autoSize !== false || p.rich || p.transform !== 'none' || !p.font ||
+        !(p.w > 0 && p.h > 1 && p.size > 0 && p.weight > 0) || !Number.isFinite(p.letter) ||
+        /[\r\n\t\u2028\u2029]/.test(p.text) || typeof document === 'undefined') return
+    try {
+      if (ctx === undefined) ctx = document.createElement('canvas').getContext('2d')
+      if (!ctx || (p.letter && !('letterSpacing' in ctx))) return
+      const font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
+      if (document.fonts && !document.fonts.check(font, p.text)) return
+      ctx.font = font
+      if ('letterSpacing' in ctx) ctx.letterSpacing = `${p.letter}px`
+      const width = ctx.measureText(p.text).width
+      if (Number.isFinite(width) && width > 0) return Math.max(0, width - p.w)
+    } catch {
+      // An unsupported font or missing measurement must not block search or export.
+    }
+  }
+}
+
 // Collect once per export, independent of z-order. Compare on both sets of
 // local axes so rotated boxes can share page bounds without actually touching.
 function labelOverlapCheck(editor: Editor, frame: TLFrameShape) {
@@ -837,6 +860,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     // separately, including unmeasured labels and opacity inherited from groups.
     const visibility: Record<string, number[]> = {}
     const inspected = new Set<TLShapeId>()
+    const shortfall = singleLineCheck()
     let overlapsLabel: ReturnType<typeof labelOverlapCheck> | undefined
     let hiddenImage = false
     let detail: ReturnType<typeof checkExportDetail> | undefined
@@ -855,6 +879,8 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       }
       // Sibling paint checks still need the frame's own stacking context.
       if (isHidden) return
+      const { h, line, size } = shape.props
+      if (h < Math.floor(2 * line * size) && (shortfall(shape) ?? 0) > 0) flag('wrap_risk')
       const direct = shape.parentId === frame.id
       const obstruction = direct ? boxObstruction(editor, shape, siblings, frame) : undefined
       if (obstruction === 'covered') return flag('covered')
@@ -1134,9 +1160,11 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
     return result
   }
   function scan(matches: (shape: TLShape) => boolean) {
+    const shortfall = singleLineCheck()
     const hits = ids.map((id: unknown) => {
       const frame = frameOnPage(id)
       const fontPx: Record<string, number> = {}
+      const missing: Record<string, number> = {}
       let nearest: { id: TLShapeId; side: string; gap_px: number } | undefined
       const layers = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
         const shape = editor.getShape(child)
@@ -1147,6 +1175,8 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
           // Keep hidden matches for copy audits, but don't let an unused
           // variant steer a thumbnail review away from the printed label.
           if (edges && (excludeHidden || !isLayerHidden(editor, shape))) {
+            const extra = shortfall(shape)
+            if (extra !== undefined) missing[child] = Number((extra * width / frame.props.w).toPrecision(4))
             for (const [side, over] of Object.entries(edges)) {
               const gap = -over * width / frame.props.w
               if (Number.isFinite(gap) && (!nearest || gap < nearest.gap_px)) {
@@ -1159,14 +1189,16 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
       })
       if (nearest) nearest.gap_px = Number(nearest.gap_px.toPrecision(4))
       return { frame: frame.id, ids: layers, ...(width !== undefined ? { font_px: fontPx } : {}),
+        ...(Object.keys(missing).length && { single_line_shortfall_px: missing }),
         ...(nearest && { nearest_edge: nearest }) }
     })
     const result = image === undefined
       ? { page: page.id, text_hits: hits, ...filterInfo, ...(width !== undefined ? { preview_width: width } : {}) }
       : { page: page.id, skill_image: image, image_hits: hits }
-    // Don't make a previously complete font search fail because of optional geometry.
+    // Drop optional widths before the existing edge and font checks.
     if (width !== undefined && !textPageFits(result)) {
-      for (const hit of hits) delete hit.nearest_edge
+      for (const hit of hits) delete hit.single_line_shortfall_px
+      if (!textPageFits(result)) for (const hit of hits) delete hit.nearest_edge
     }
     if (!textPageFits(result)) throw new CanvasInputError('Search fewer frames or use a more specific reference')
     return result

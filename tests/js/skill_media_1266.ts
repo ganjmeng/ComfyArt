@@ -688,7 +688,12 @@ async function main() {
   shapes.set(frame.id, { ...frame, meta: { style } })
   Object.assign(globalThis, { document: { documentElement: { dataset: { theme: 'light' } },
     createElement: () => ({
-      getContext: () => ({ beginPath() {}, roundRect() {}, fill() {}, drawImage() {} }),
+      getContext: () => ({ beginPath() {}, roundRect() {}, fill() {}, drawImage() {},
+        letterSpacing: '0px',
+        measureText(text: string) {
+          return { width: text === note.props.text ? (this.letterSpacing === '1px' ? 90 : 80) : 40 }
+        },
+      }),
       toBlob: (done: BlobCallback) => done(new Blob(['fixture'])),
     }) } })
   try {
@@ -697,6 +702,22 @@ async function main() {
     const read = async (selection: object) => await LAYOUT_HANDLERS.export_artboard(onBoard,
       { id: frame.id, width: 200, height: 200, ...selection }, () => {}, '') as any
     assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    // The query matches part of the label. Measure all of it at the requested scale.
+    const fixed = { ...time, props: { ...time.props, font: 'Arial', weight: 400, line: 1.2,
+      transform: 'none', autoSize: false, letter: 1 } }
+    shapes.set(time.id, fixed)
+    const widths = async (preview_width: number) => (await LAYOUT_HANDLERS.get_canvas(onBoard,
+      { ...search, preview_width }, () => {}, '') as any).text_hits[0].single_line_shortfall_px
+    assert.deepEqual(await widths(100), { [time.id]: 5 })
+    assert.deepEqual(await widths(200), { [time.id]: 10 })
+    assert.deepEqual((await read(exactText)).required_text_wrap_risk, [0])
+    fixed.props.h = 36
+    assert.equal((await read(exactText)).required_text_wrap_risk, undefined)
+    fixed.props.letter = 0
+    assert.deepEqual(await widths(100), { [time.id]: 0 })
+    fixed.props.autoSize = true
+    assert.equal(await widths(100), undefined)
+    shapes.set(time.id, time)
     // White text fades when the pale panel sits above the dark one.
     const shade = { ...panel, id: 'shape:shade', opacity: .5, props: { ...panel.props, fill: '#000' } }
     shapes.set(shade.id, shade)
