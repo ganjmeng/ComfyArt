@@ -536,6 +536,28 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.equal(hits.content, undefined)
 }
 
+// Search by an image's own alt text before applying the twelve-image limit.
+{
+  const path = 'notes/collection.md'
+  const other = Array.from({ length: 12 }, (_, i) => 'tile' + i + '.png')
+  const lead = '🎨 Edition\r\n'
+  const row = 'Palette ' + other.map((p, i) => '![shade ' + i + '](' + p + ')').join(' ')
+    + " <IMG ALT = '茶 &amp; copper' src='tea%20tin.png'><img hidden alt=retired src='tile0.png'>"
+    + ' <img alt="unavailable" src="missing.png">'
+  const read = await install({
+    [path]: lead + row,
+    ...Object.fromEntries([...other, 'tea tin.png'].map(p => ['notes/' + p, p])),
+  })
+  assert.deepEqual((await read({ path, find_text: 'shade 7' })).image_paths, ['notes/tile7.png'])
+  const found = await read({ path, find_text: 'copper' })
+  assert.deepEqual(found.image_paths, ['notes/tea tin.png'])
+  assert.deepEqual(found.image_line_offsets, [lead.length])
+  assert.deepEqual((await read({ path, find_text: 'Palette' })).image_paths, other.map(p => 'notes/' + p))
+  for (const find_text of ['retired', 'unavailable']) {
+    assert.equal((await read({ path, find_text })).image_paths, undefined)
+  }
+}
+
 // Different labels for the same sample can change what may be reused.
 {
   const path = 'notes/board.md'
