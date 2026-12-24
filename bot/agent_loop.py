@@ -959,37 +959,37 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
+def _complete_file(reads):
+    """Check one file in read order. Offsets are JavaScript UTF-16 units."""
+    offset, total = 0, None
+    for _, _, requested, data in reversed(reads):
+        text = data.get("content")
+        if ("error" in data or "omitted" in data or requested != offset
+                or not isinstance(text, str) or not text):
+            return False
+        if "offset" not in data:
+            return len(reads) == 1 and not data.keys() & {"has_more", "next_offset", "total_chars"}
+        if total is None:
+            total = data.get("total_chars")
+        if (type(data.get("total_chars")) is not int or data["total_chars"] != total
+                or type(data["offset"]) is not int or data["offset"] != offset):
+            return False
+        offset += len(text.encode("utf-16-le", errors="surrogatepass")) // 2
+        more = offset < total
+        if (offset > total or data.get("has_more") is not more
+                or (more and type(data.get("next_offset")) is not int)
+                or data.get("next_offset") != (offset if more else None)):
+            return False
+    return offset == total
+
+
 def _complete_data_reads(pages, folded, image_tokens):
-    """Only retain a complete file, in read order. Offsets are JS UTF-16 units."""
     for reads in pages.values():
-        offset, total, cost = 0, None, 0
-        indices = []
-        for index, group, requested, data in reversed(reads):
-            text = data.get("content")
-            if ("error" in data or "omitted" in data or requested != offset
-                    or not isinstance(text, str) or not text):
-                break
-            if "offset" not in data:
-                if offset or len(reads) != 1 or any(k in data for k in ("has_more", "next_offset", "total_chars")):
-                    break
-            else:
-                if total is None:
-                    total = data.get("total_chars")
-                if (type(data.get("total_chars")) is not int or data["total_chars"] != total
-                        or type(data["offset"]) is not int or data["offset"] != offset):
-                    break
-                offset += len(text.encode("utf-16-le", errors="surrogatepass")) // 2
-                more = offset < total
-                if (offset > total or data.get("has_more") is not more
-                        or (more and type(data.get("next_offset")) is not int)
-                        or data.get("next_offset") != (offset if more else None)):
-                    break
-            if index < folded:
-                indices.append(index)
-                cost += messages_tokens(group, image_tokens)
-        else:
-            if indices and (total is None or offset == total):
-                yield indices, cost
+        if not _complete_file(reads):
+            continue
+        older = [(index, group) for index, group, _, _ in reversed(reads) if index < folded]
+        if older:
+            yield [i for i, _ in older], sum(messages_tokens(group, image_tokens) for _, group in older)
 
 
 def _indexed_guide(data):
@@ -1080,12 +1080,10 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                     bucket = guides if path.lower().endswith(".md") else files
                     bucket.setdefault(path, []).append((index, group, offset, data))
                     continue
-                # A parallel read can carry the brief and its visual examples
-                # together. Admit only whole, unpaged Markdown beside the brief.
-                # Paged files still need the separate continuity check above.
-                if (len(calls) == 1 or not path.lower().endswith(".md") or offset
-                        or data.keys() & {"offset", "total_chars", "next_offset", "has_more"}
-                        or not data.get("content") or not _indexed_guide(data)):
+                # Retain a parallel brief and its source values as one tool turn.
+                # Never splice in a page from a different exchange.
+                if (len(calls) == 1 or not _complete_file([(index, group, offset, data)])
+                        or (path.lower().endswith(".md") and not _indexed_guide(data))):
                     continue
             if "error" in data or "omitted" in data or data.get("offset", 0) != offset:
                 continue

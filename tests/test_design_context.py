@@ -389,6 +389,25 @@ def test_changed_design_invalidates_cached_and_folded_pages():
     assert _design_reads(groups, 2, "poster", 4000, 800) == {1}
 
 
+def test_parallel_brief_and_menu_survive_together_only_with_complete_prices():
+    args = {"action": "read", "id": "market"}
+    brief = step("layout", "skill", {**args, "path": "DESIGN.md"},
+                 {"id": "market", "path": "DESIGN.md", "content": "Align prices right."})
+    text = "name,price\n🍋,4.75"
+    data = {"id": "market", "path": "menu.csv", "content": text, "offset": 0,
+            "total_chars": len(text) + 1, "has_more": False, "next_offset": None}
+    menu = step("prices", "skill", {**args, "path": "menu.csv"}, data)
+    batch = [{"role": "assistant", "tool_calls": brief[0]["tool_calls"] + menu[0]["tool_calls"]},
+             brief[1], menu[1]]
+    room = messages_tokens(batch)
+    assert _design_reads([batch], 1, "market", room, 1024) == {0}
+    assert not _design_reads([batch], 1, "market", room - 1, 1024)
+    assert _design_reads([batch, menu], 2, "market", room * 2, 1024) == {1}
+    for change in ({"content": text[:-1]}, {"has_more": True}, {"id": "market-2"}):
+        reply = {**menu[1], "content": json.dumps({**data, **change})}
+        assert not _design_reads([[*batch[:-1], reply]], 1, "market", room * 2, 1024)
+
+
 def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
     source = ["item,amount\n🍵,1", "2.50\nFig,Market"]
     split = len(source[0].encode("utf-16-le")) // 2
