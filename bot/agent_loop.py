@@ -975,14 +975,20 @@ def _answer_records(answers, cap=_SUMMARY_CAP):
         yield core, line, size
 
 
-def _fit_option_reasons(core: str, full: str, budget: int) -> str:
+def _fit_option_reasons(core: str, full: str, budget: int, *, selected: bool) -> str:
     """Keep complete edits to the chosen direction before feedback on alternatives."""
-    if core == full or text_tokens(full + "\n") <= budget:
+    if core == full:
         return full
     original = _parse_json(full.removeprefix(_ASK_ANSWER_LINE)) or {}
     reasons = original.get("option_reasons")
     if not isinstance(reasons, list) or not reasons:
         return core
+
+    if not all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in reasons):
+        return core
+    can_restore = not selected or all(r.get("selected") is True for r in reasons)
+    if can_restore and text_tokens(full + "\n") <= budget:
+        return full
 
     record = _parse_json(core.removeprefix(_ASK_ANSWER_LINE))
     if not record:
@@ -990,17 +996,23 @@ def _fit_option_reasons(core: str, full: str, budget: int) -> str:
     # Retain the original option order and never turn a truncated instruction
     # into a different request. The omission marker survives subsequent folds.
     record["option_reasons_partial"] = True
-    kept = set()
+    kept = {r["id"]: r for r in record.get("option_reasons", [])}
     best = core
-    for selected in (True, False):
-        for i, reason in enumerate(reasons):
-            if not isinstance(reason, dict) or reason.get("selected") is not selected:
-                continue
-            record["option_reasons"] = [r for j, r in enumerate(reasons) if j == i or j in kept]
+    for reason in reasons:
+        if reason.get("selected") is not selected:
+            continue
+        variants = [reason]
+        if selected and "label" in reason:
+            # The chosen ID binds the edit even without repeating a long label.
+            variants.append({k: v for k, v in reason.items() if k != "label"})
+        for variant in variants:
+            kept[reason["id"]] = variant
+            record["option_reasons"] = [kept[r["id"]] for r in reasons if r["id"] in kept]
             candidate = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
             if text_tokens(candidate + "\n") <= budget:
-                kept.add(i)
                 best = candidate
+                break
+            del kept[reason["id"]]
     return best
 
 
@@ -1032,14 +1044,19 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
             if line in retained and size - retained[line][1] <= cap:
                 cap -= size - retained[line][1]
                 retained[line] = (core, size)
-    answer_lines = []
-    for _, full, _ in records:
-        if full not in retained:
-            continue
-        core, size = retained[full]
-        line = _fit_option_reasons(core, full, size + cap)
-        answer_lines.append(line)
-        cap -= text_tokens(line + "\n") - size
+    # Reserve chosen edits across all cards before spending any room on
+    # rejected alternatives, even when the latter were discussed more recently.
+    for selected in (True, False):
+        for _, full, _ in records:
+            if full not in retained:
+                continue
+            core, size = retained[full]
+            line = _fit_option_reasons(core, full, size + cap, selected=selected)
+            if line != core:
+                cost = text_tokens(line + "\n")
+                retained[full] = (line, cost)
+                cap -= cost - size
+    answer_lines = [retained[full][0] for _, full, _ in records if full in retained]
     kept = []
     # Give newly folded results room even after the previous summary filled its budget.
     for line in reversed(lines):

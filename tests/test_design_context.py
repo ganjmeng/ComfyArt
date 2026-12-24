@@ -359,6 +359,28 @@ def test_compact_card_keeps_the_selected_edit_through_a_second_fold():
         summary = _summarize([], previous=({"content": "Earlier steps\n" + summary},), cap=165)
 
 
+def test_earlier_route_edit_survives_feedback_on_a_rejected_style():
+    from ComfyArt.bot.agent_loop import _ASK_ANSWER_LINE, _summarize
+
+    def card(key, reasons, label="Reeds"):
+        options = [{"id": "A", "label": label}, {"id": "B", "label": "Ribbon"}]
+        return step(key, "ask_user", {"questions": [
+            {"id": key, "options": options, "collect_option_reasons": True},
+        ]}, {"status": "answered", "answers": {key: {"selected": ["A"], "option_reasons": reasons}}})
+
+    edit = "Meet at Gate 6. Gate 8 is closed."
+    style = card("style", {"B": "The ribbon distracts from the egret."})
+    for label, cap in [("Reeds", 90), ("Ink reeds " * 16, 135)]:
+        summary = _summarize([card("route", {"A": edit}, label), style], cap=cap)
+        for _ in range(2):
+            route, look = [json.loads(line.removeprefix(_ASK_ANSWER_LINE))
+                           for line in summary.splitlines() if line.startswith(_ASK_ANSWER_LINE)]
+            assert route["selected"] == [{"id": "A", "label": label}]
+            assert route["option_reasons"][0]["reason"] == edit
+            assert look["question_id"] == "style" and "option_reasons" not in look
+            summary = _summarize([], previous=({"content": "Earlier steps\n" + summary},), cap=cap)
+
+
 def test_oversized_option_label_keeps_id_and_user_copy():
     from ComfyArt.bot.agent_loop import _summarize, _ASK_ANSWER_LINE
 
