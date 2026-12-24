@@ -1143,8 +1143,41 @@ def _quantity_review(data: list[list[str]]) -> dict:
         marker = prefix.search(" ".join(before.split()))
         return (marker.lastgroup or "") if marker else ""
 
-    def measurements(text: str) -> list[tuple[str, ...]]:
+    # Only interpret complete, isolated scalar fields. Unknown prose is
+    # different from a bare measurement and cannot establish an axis.
+    names = {
+        "height": ("height", "high", "hauteur", "高度", "高"),
+        "width": ("width", "wide", "largeur", "宽度", "宽"),
+        "depth": ("depth", "deep", "profondeur", "深度", "深"),
+        "length": ("length", "long", "longueur", "长度", "长"),
+        "diameter": ("diameter", "diamètre", "直径", "ø", "⌀"),
+        "radius": ("radius", "rayon", "半径"),
+    }
+    axes = {word: role for role, words in names.items() for word in words}
+    boundary = re.compile(r"[,;|/·。\n]")
+    modifier = re.compile(
+        r"^(?:(maximum|minimum|max\.?|min\.?) |(最大|最小))(.+)$|^(.+?) (maximale?|minimale?)$"
+    )
+
+    def scalar(match: re.Match, bound: str) -> tuple[str, str | None]:
+        left = boundary.split(match.string[max(0, match.start() - 64):match.start()])[-1]
+        right = boundary.split(match.string[match.end():match.end() + 64], 1)[0]
+        left = " ".join(left.casefold().split()).strip(" :")
+        if bound:
+            left = prefix.sub("", left).strip(" :")
+        label = (left + " " + right.casefold()).strip(" :")
+        if not label:
+            return bound, ""
+        if not bound and (parts := modifier.fullmatch(label)):
+            marker, chinese, name, french, suffix = parts.groups()
+            role = axes.get(name or french)
+            if role:
+                return ("le" if (marker or chinese or suffix).startswith(("max", "最大")) else "ge"), role
+        return bound, axes.get(label)
+
+    def measurements(text: str):
         values = []
+        labelled = {}
 
         # Whole specs can move in translation. Their axes must stay in order.
         def take_dimensions(match: re.Match) -> str:
@@ -1158,15 +1191,27 @@ def _quantity_review(data: list[list[str]]) -> dict:
             start, first, op, end, last = match.groups()
             # Keep both endpoints and their relation together when translations reorder specs.
             kind = "tolerance" if op == "±" else "range" if op else "single"
-            values.append((kind, limit(match), _review_decimal(start) if start else "",
+            bound = limit(match)
+            if not op and last in ("mm", "cm"):
+                bound, role = scalar(match, bound)
+                labelled.setdefault((_review_decimal(end), last, bound), []).append(role)
+            values.append((kind, bound, _review_decimal(start) if start else "",
                            "".join((first or last).split()).replace("ml", "mL"),
                            _review_decimal(end), "".join(last.split()).replace("ml", "mL")))
-        return sorted(values)
+        return sorted(values), labelled
 
     rows = []
     for index, row in enumerate(data, 1):
-        source = measurements(row[1])
-        if any(measurements(cell) != source for cell in row[2:]):
+        cells = [measurements(cell) for cell in row[1:]]
+        # Unknown prose applies only to its own size. Compare repeated
+        # labels as a group so translations can move complete specs.
+        bindings = {}
+        for _, labels in cells:
+            for size, roles in labels.items():
+                if None not in roles:
+                    bindings.setdefault(size, set()).add(tuple(sorted(roles)))
+        if (any(len(group) > 1 for group in bindings.values())
+                or any(values != cells[0][0] for values, _ in cells[1:])):
             rows.append(index)
     return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
 
@@ -3209,7 +3254,8 @@ SPECS: dict[str, dict] = {
              "different_billing_periods flags an unmatched day/week/month/year rate next to a price. "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
-             "including % and ‰, leading limits such as ≤ or ≥ and ordered 2D/3D dimensions in mm or cm, "
+             "including % and ‰, leading limits such as ≤ or ≥, selected scalar labels in English, French "
+             "or Chinese and ordered 2D/3D dimensions in mm or cm, "
              "no conversion). Optional time_review gives row_count and up to 8 one-based CSV data row "
              "numbers where clocks differ in value, count, order or explicit entry/start/end labels "
              "(H:MM or H h MM, selected English, French and Chinese labels, no zone conversion). "

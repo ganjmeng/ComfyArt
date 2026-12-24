@@ -1302,6 +1302,18 @@ def test_quantity_review_checks_localized_proportions():
     ]) == {"row_count": 4, "rows": [1, 2, 3, 4]}
 
 
+def test_quantity_review_keeps_labels_with_scalar_dimensions():
+    assert canvas._quantity_review([
+        ["reorder", "高度 18 mm，宽度 24 mm", "Width 24 mm, height 18 mm"],
+        ["swap", "Height 18 mm, width 24 mm", "Hauteur 24 mm, largeur 18 mm"],
+        ["lost", "Diamètre 3 cm / socle 7 cm", "3 cm / 底座 7 cm"],
+        ["added", "4 cm，宽度 9 cm", "Diamètre 4 cm, largeur 9 cm"],
+        ["bound", "Hauteur maximale 5 cm, diamètre minimal 5 cm", "Minimum diameter 5 cm, maximum height 5 cm"],
+        ["limits", "Maximum height 5 cm, minimum diameter 5 cm", "最大直径 5 cm，最小高度 5 cm"],
+        ["unknown", "Base 12 cm", "Socle 12 cm"],
+    ]) == {"row_count": 4, "rows": [2, 3, 4, 6]}
+
+
 def test_quantity_review_preserves_dimension_groups():
     assert canvas._quantity_review([
         ["case", "36 × 27 × 8 cm", "38 x 27 x 8 cm"],
