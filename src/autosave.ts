@@ -11,6 +11,10 @@ const SAVE_DELAY = 800
 
 export const saveStateAtom = atom<{ state: SaveState; error?: string; time?: number }>('save state', { state: 'pending' })  // #305: never green until a real persist
 
+// An unmounted editor may still have a PUT in flight. Serialize writes for
+// the same project across mounts, without delaying unrelated projects.
+const writes = new Map<string, Promise<void>>()
+
 let current: {
   id: string; editor: Editor; save: () => Promise<void>; canSave: () => boolean; copying?: boolean
 } | null = null
@@ -48,18 +52,17 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
   let timer = 0
   let changed = 0
   let revision = 0
-  let running: Promise<void> | null = null
   const save = async () => {
     clearTimeout(timer)
     timer = 0
     if (!canSave()) return
-    while (running) await running
+    while (writes.has(id)) await writes.get(id)
     if (current?.save !== save || !canSave()) return
     const savingRevision = revision
     const snapshot = getSnapshot(editor.store)
     const count = editor.store.query.records('shape').get().length
     saveStateAtom.set({ state: 'saving' })
-    running = saveProject(id, snapshot, editor.getDocumentSettings().name, coversOf(editor.store.allRecords()))
+    const running = saveProject(id, snapshot, editor.getDocumentSettings().name, coversOf(editor.store.allRecords()))
       .then(() => {
         if (current?.save !== save) return
         // A later edit already marked the document pending. Its own save must
@@ -71,7 +74,8 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
       .catch((e) => {
         if (current?.save === save) saveStateAtom.set({ state: 'error', error: errorText(e) })
       })
-      .finally(() => { running = null })
+      .finally(() => { writes.delete(id) })
+    writes.set(id, running)
     await running
   }
   const due = () => {

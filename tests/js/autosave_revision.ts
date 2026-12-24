@@ -39,4 +39,24 @@ assert.equal(snapshots[1].document.store['shape:credits'].props.name, 'credits')
 assert.equal(saveStateAtom.get().state, 'saved')
 assert.equal(mayClose(), true)
 saver.stop()
+
+// A write already sent by a previous mount can finish after the editor reopens.
+const slow = Promise.withResolvers<void>()
+const writes: string[] = []
+globalThis.write = async (_, snapshot) => {
+  const name = snapshot.document.store['shape:cover'].props.name
+  if (name === 'cover') await slow.promise
+  writes.push(name)
+}
+const previous = startAutosave(editor, 'spring', () => true, () => {})
+const oldWrite = previous.save()
+previous.stop()
+const reopened = startAutosave(editor, 'spring', () => true, () => {})
+const cover = store.get('shape:cover')
+store.put([{ ...cover, props: { ...cover.props, name: 'Final cover' } }])
+const latest = reopened.save()
+slow.resolve()
+await Promise.all([oldWrite, latest])
+assert.deepEqual(writes, ['cover', 'Final cover'])
+reopened.stop()
 process.exit(0)
