@@ -911,6 +911,36 @@ def _page_history(content):
     return _PAGE_LINE + json.dumps(receipt, separators=(",", ":"))
 
 
+def _page_preview_followup(batch: list[dict], lang: str) -> str:
+    """Only inspect the live dispatch slice, never a saved transcript or user turn."""
+    from .local_llm import _tool_image_parts, _TOOL_IMAGES_PREFIX
+
+    calls = batch[0].get("tool_calls") if batch else None
+    if not isinstance(calls, list) or len(batch) <= len(calls) + 1:
+        return ""
+    # The provider appends each preview immediately after its own tool reply.
+    # Keep the actual replies for the normal ID, status and review checks.
+    replies = [batch[0]]
+    index = 1
+    for position, call in enumerate(calls, 1):
+        if index >= len(batch) or batch[index].get("role") != "tool":
+            return ""
+        reply = batch[index]
+        if not isinstance(call, dict) or call.get("id") != reply.get("tool_call_id"):
+            return ""
+        replies.append(reply)
+        index += 1
+        if index < len(batch) and (parts := _tool_image_parts(batch[index])):
+            fn = call.get("function")
+            label = f"{_TOOL_IMAGES_PREFIX}view_canvas (call {position} of {len(calls)}):"
+            if (not isinstance(fn, dict) or fn.get("name") != "view_canvas" or parts[0].get("text") != label
+                    or len(parts) not in (2, 3) or not all(isinstance(p, dict) and p.get("type") == "image_url"
+                                                          for p in parts[1:])):
+                return ""
+            index += 1
+    return _page_followup(replies, lang) if index == len(batch) else ""
+
+
 def _page_followup(messages: list[dict], lang: str) -> str:
     """Allow parallel reads, but only confirmed placements can supply review flags."""
     start = len(messages)
@@ -2823,6 +2853,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
     export_batch = None
+    preview_hint = ""
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -2877,7 +2908,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                              if ctx.lang == "zh" else
                              f"\nSizes without export receipts in brief order. Check same-size page content separately.\n{missing}")
             elif has_system and review_tools:
-                hint = download_hint or _page_followup(request_messages, ctx.lang)
+                hint = download_hint or preview_hint or _page_followup(request_messages, ctx.lang)
             if hint:
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
                 system = request_messages[0]
@@ -2888,6 +2919,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
             export_batch = None
+            preview_hint = ""
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -3109,6 +3141,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
             if obs and len(tool_calls) == len(obs) and all(o.tool == "export_artboard" for o in obs):
                 export_batch = _export_review_batch(obs, ctx.blocks[b_before:])
+            elif any(o.tool == "place_html" for o in obs):
+                # Capture the one-shot cue before compression or screenshot pruning.
+                preview_hint = _page_preview_followup(messages[n_before - 1:], ctx.lang)
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:

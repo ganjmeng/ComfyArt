@@ -902,6 +902,28 @@ def test_page_followup_uses_only_confirmed_placements_among_parallel_reads():
         assert not _page_followup([batch, placed, done], "en")
 
 
+def test_live_page_review_with_interleaved_canvas_pixels():
+    from ComfyArt.bot.agent_loop import _page_followup, _page_preview_followup
+
+    page, placed = step("p", "place_html", {}, {"id": "shape:site", "actions_unverified": True,
+                                               "disclosure_review": True})
+    read, preview = step("r", "view_canvas", {}, {"id": "shape:other", "copy_unverified": True})
+    for first in (True, False):
+        calls = (read, page) if first else (page, read)
+        batch = {**page, "tool_calls": [item["tool_calls"][0] for item in calls]}
+        pixels = {"role": "user", "content": [
+            {"type": "text", "text": f"Images returned by view_canvas (call {1 if first else 2} of 2):"},
+            {"type": "image_url", "image_url": {"url": "private"}}]}
+        live = [batch, preview, pixels, placed] if first else [batch, placed, preview, pixels]
+        hint = _page_preview_followup(live, "en")
+        assert "hidden" in hint and "controls" in hint and "Parallel reads" in hint
+        assert "private" not in hint and "unverified copy" not in hint
+        assert not _page_followup(live, "en")  # Never infer attachment provenance on resume.
+        assert not _page_preview_followup([*live, pixels], "en")
+        assert not _page_preview_followup([batch, placed, pixels, preview], "en")
+        assert not _page_preview_followup([batch, placed, placed, pixels], "en")
+
+
 def test_table_reading_targets_survive_compression_without_copy():
     from ComfyArt.bot.agent_loop import _page_followup, _page_receipt
 
