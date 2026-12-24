@@ -465,7 +465,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
     # A later message can reuse an upload alias without changing the canvas.
     if isinstance(ids, list) and any(isinstance(i, str) and i.startswith("loose:") for i in ids):
         return ""
-    if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
+    if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args or "tile_background" in args)
             and args.get("contact_sheet") is not True):
         return ""
     if isinstance(args, dict) and "check_palette" in args:
@@ -474,15 +474,17 @@ def _view_canvas_key(name: str, args: dict) -> str:
         return "palette:" + hashlib.sha256(payload.encode()).hexdigest()
     thumb = None
     if isinstance(args, dict):
-        from ..api.mcp_tools.canvas import thumbnail_request
+        from ..api.mcp_tools.canvas import _tile_background, thumbnail_request
         try:
             thumb = thumbnail_request(args)
+            background = _tile_background(args)
         except ValueError:
             return ""
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
         if type(limit) is not int or set(args) - {
-            "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "thumbnail_grayscale", "thumbnail_only",
+            "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "tile_background",
+            "thumbnail_grayscale", "thumbnail_only",
         }:
             return ""
         key = [ids, min(limit, 2048)]
@@ -490,6 +492,8 @@ def _view_canvas_key(name: str, args: dict) -> str:
             key.append(args["tile_crops"])
         if "tile_width" in args:
             key.append({"tile_width": args["tile_width"]})
+        if background:
+            key.append({"tile_background": background})
         return "sheet:" + json.dumps(key, sort_keys=True, separators=(",", ":"))
     if isinstance(args, dict) and "crop" in args:
         return "crop:" + json.dumps(

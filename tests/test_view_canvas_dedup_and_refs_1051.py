@@ -1802,6 +1802,13 @@ async def test_bundled_reference_sheet_checks_each_source_before_selection(monke
     assert [t["height"] for t in result["tiles"]] == [16, 48]
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
         assert [sheet.getpixel((t["x"], t["y"])) for t in result["tiles"]] == [(0, 0, 255), (255, 0, 0)]
+    from ComfyArt.bot.agent_loop import _matches_bundle_preview
+
+    proof = {**args, "tile_background": "#AbCdEf"}
+    tinted = await view(proof)
+    assert _matches_bundle_preview(proof, tinted, "coral")
+    assert not _matches_bundle_preview(args, tinted, "coral")
+    assert not _matches_bundle_preview(proof, result, "coral")
     for fault in ("alias", "png"):
         with pytest.raises(ValueError, match="skill image|tile size"):
             await view(args)
@@ -1849,3 +1856,47 @@ def test_palette_cache_separates_swatches_without_logging_them():
     assert key != _view_canvas_key("view_canvas", dict(args, check_palette=["#123456"]))
     assert key != _view_canvas_key("view_canvas", dict(args, max_px=720))
     assert not _view_canvas_key("view_canvas", dict(args, ids=["loose:1"]))
+
+
+async def test_sheet_background_changes_preview_not_source_comparison(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    ids = ["shape:a", "shape:b"]
+    box = dict(x=0, y=0, width=3, height=1)
+    args = dict(ids=ids, contact_sheet=True, tile_crops=[box, box])
+    dark = {**args, "tile_background": "#0000FF"}
+    view = canvas._relay("view_canvas")
+    calls = []
+
+    async def render(action, options, *_, **kwargs):
+        assert "tile_background" not in options
+        sid = options["ids"][0]
+        calls.append(sid)
+        im = Image.new("RGBA", (3, 1), (0, 0, 255, 0 if sid == ids[0] else 255))
+        im.putpixel((1, 0), (255, 0, 0, 128))
+        im.putpixel((2, 0), (255, 255, 255, 255))
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        return dict(id=sid, crop=box, source_width=3, source_height=1,
+                    png=base64.b64encode(buf.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    for bad in ({"tile_background": "blue"}, {"tile_background": None}, {"contact_sheet": False}):
+        with pytest.raises(ValueError, match="tile_background"):
+            await view({**dark, **bad})
+        assert not _view_canvas_key("view_canvas", {**dark, **bad})
+    assert not calls
+    key = _view_canvas_key("view_canvas", dark)
+    assert key and key != _view_canvas_key("view_canvas", args)
+    assert key == _view_canvas_key("view_canvas", {**dark, "tile_background": "#0000ff"})
+    assert key != _view_canvas_key("view_canvas", {**dark, "tile_background": "#ffffff"})
+    result = await view(dark)
+    assert result["tile_background"] == "#0000ff"
+    assert result["tiles"][1]["pixels_match_first"] is False
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        assert sheet.getpixel((0, 0)) == (229, 229, 229)
+        for tile in result["tiles"]:
+            row = [sheet.getpixel((tile["x"] + i, tile["y"])) for i in range(3)]
+            assert row == [(0, 0, 255), (128, 0, 127), (255, 255, 255)]

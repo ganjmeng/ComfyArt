@@ -218,7 +218,7 @@ def _preview_srgb(rgba: Image.Image, mode: str) -> Image.Image:
     return rgb
 
 
-def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
+def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, background=None):
     images = []
     baseline = None
     matches = {}
@@ -251,6 +251,10 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
                 elif baseline is not None and tile.size == baseline[0]:
                     matches[i] = _crop_digest(image, tile) == baseline[1]
             tile = _preview_srgb(tile, image.mode)
+            if background:
+                # Composite on the chosen background before shrinking. Keep gutters neutral
+                # and compare source pixels independently above.
+                tile = Image.alpha_composite(Image.new("RGBA", tile.size, background), tile)
             if tile.size != target:
                 tile = tile.resize(target, Image.Resampling.LANCZOS)
             images.append(tile)
@@ -282,6 +286,7 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
     return {"width": sheet.width, "height": sheet.height, "tiles": tiles,
+            **({"tile_background": background} if background else {}),
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
@@ -403,10 +408,19 @@ def _skill_image_ref(ref):
             and all(isinstance(v, str) and v.strip() for v in ref.values()))
 
 
+def _tile_background(args):
+    if "tile_background" not in args:
+        return None
+    color = args["tile_background"]
+    if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
+        raise ValueError("Use tile_background #RRGGBB on a contact sheet")
+    return color.lower()
+
+
 def _sheet_sources(args):
     if "skill_images" in args:
         refs = args["skill_images"]
-        if (set(args) - {"skill_images", "max_px", "tile_width"}
+        if (set(args) - {"skill_images", "max_px", "tile_width", "tile_background"}
                 or not isinstance(refs, list) or not 2 <= len(refs) <= 6
                 or not all(_skill_image_ref(r) for r in refs)
                 or len({(r["id"], r["path"]) for r in refs}) != len(refs)):
@@ -422,7 +436,7 @@ def _sheet_sources(args):
     # is rendered, and send its local URL to that single editor command only.
     upload = (ids[0] if isinstance(ids, list) and ids and "tile_crops" in args
               and isinstance(ids[0], str) and re.fullmatch(r"loose:[0-9]+", ids[0]) else None)
-    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width", "skill_image"} or not isinstance(ids, list)
+    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width", "skill_image", "tile_background"} or not isinstance(ids, list)
             or not 2 <= len(ids) + int(ref is not None) <= 6
             or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in (ids[1:] if upload else ids))
             or ("tile_crops" not in args and len(set(ids)) != len(ids))):
@@ -433,6 +447,7 @@ def _sheet_sources(args):
 
 
 async def _contact_sheet(args, timeout):
+    background = _tile_background(args)
     ids, refs, upload = _sheet_sources(args)
     crops = args.get("tile_crops")
     if "tile_crops" in args:
@@ -514,7 +529,7 @@ async def _contact_sheet(args, timeout):
         previews.append((shape_id, reply["png"]))
         tile_info.append(info)
     return await asyncio.to_thread(
-        _compose_sheet, previews, columns, side, sizes or confirmed_sizes, tile_info, whole_width,
+        _compose_sheet, previews, columns, side, sizes or confirmed_sizes, tile_info, whole_width, background,
     )
 
 
@@ -1970,6 +1985,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 args.pop(thumbnail.field)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
+        if action == "view_canvas" and "tile_background" in args:
+            raise ValueError("tile_background requires contact_sheet=true")
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
@@ -3259,6 +3276,9 @@ SPECS: dict[str, dict] = {
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop. max_px at least 128."},
+         "tile_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
+             "With contact_sheet=true, preview transparent tiles on the intended #RRGGBB background. "
+             "Use with tile_width to check small marks together. Does not change source pixel comparisons."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "On a contact sheet, preview each whole shape or tile_crops region at this exact pixel width. Preserves aspect ratio. "
              "No enlargement. Include 4px per cell within max_px (1568 cap for the built-in planner, 2048 externally)."},

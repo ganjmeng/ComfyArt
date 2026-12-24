@@ -613,7 +613,7 @@ def _bundle_preview(fn):
 
 
 def _matches_bundle_preview(args, data, active_skill):
-    from ..api.mcp_tools.canvas import _preview_size, _sheet_sources, _skill_image_ref, _tile_source
+    from ..api.mcp_tools.canvas import _preview_size, _sheet_sources, _skill_image_ref, _tile_background, _tile_source
 
     if "error" in data or "omitted" in data:
         return False
@@ -621,6 +621,8 @@ def _matches_bundle_preview(args, data, active_skill):
         if args.get("contact_sheet") is not True:
             return False
         try:
+            if data.get("tile_background") != _tile_background(args):
+                return False
             _, refs, _ = _sheet_sources({k: v for k, v in args.items() if k != "contact_sheet"})
         except ValueError:
             return False
