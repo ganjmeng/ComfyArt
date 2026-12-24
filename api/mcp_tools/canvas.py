@@ -3017,7 +3017,8 @@ SPECS: dict[str, dict] = {
              "nominal size across exact layers per term, null if none. With find_text, text_hits.font_px "
              "gives the minimum matched size per layer id. Optional nearest_edge gives the smallest signed gap_px, "
              "side and id among measured matches in the frame, including groups but not nested frames. Negative means overhang. "
-             "Omitted for missing geometry or limited space. Inspect actual readability with view_canvas at this thumbnail_width."},
+             "Only nearest_edge skips hidden and zero-opacity layers (including inherited opacity). "
+             "It does not detect occlusion. Omitted for missing geometry or limited space. Check view_canvas at this thumbnail_width."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
              "Compare their entire plain text including whitespace and line breaks, ignoring styling. "

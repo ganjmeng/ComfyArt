@@ -230,6 +230,11 @@ function textBoxOverflow(editor: Editor, shape: TextShape, frame: TLFrameShape) 
   return edges.length ? Object.fromEntries(edges.map(([edge, px]) => [edge, Math.round(px)])) : undefined
 }
 
+function isLayerHidden(editor: Editor, shape: TLShape) {
+  return editor.isShapeHidden(shape) || shape.opacity === 0 ||
+    editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
+}
+
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
   const x = Math.round(b.x)
@@ -804,13 +809,11 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     let hiddenImage = false
     let detail: ReturnType<typeof checkExportDetail> | undefined
     let imageObstruction: ReturnType<typeof boxObstruction>
-    const hidden = (shape: TLShape) => editor.isShapeHidden(shape) || shape.opacity === 0 ||
-      editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
     const inspectText = (shape: TextShape, index: number, prefix: 'required_text' | 'row_text') => {
       if (inspected.has(shape.id)) return
       inspected.add(shape.id)
       const flag = (kind: string) => { (visibility[`${prefix}_${kind}`] ??= []).push(index) }
-      const isHidden = hidden(shape)
+      const isHidden = isLayerHidden(editor, shape)
       if (isHidden) flag('hidden')
       if (!(shape.props.h > 1)) return
       // Row overflow was measured during the revision-bound row check.
@@ -868,7 +871,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
           throw new CanvasInputError(`Expected exactly one ${key} layer. Check the artboard and image source.`)
         }
         const layer = shapeOf(editor, matches[0])
-        hiddenImage = hidden(layer)
+        hiddenImage = isLayerHidden(editor, layer)
         detail = args.keep_visible === undefined ? undefined
           : checkExportDetail(editor, frame, layer.id, args.keep_visible)
         if (!hiddenImage && layer.type === 'image' && layer.parentId === frame.id) {
@@ -1100,7 +1103,9 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
         if (width !== undefined && shape.type === TEXT) {
           fontPx[child] = previewFont(shape, query, frame)
           const edges = textBoxOverhang(editor, shape, frame)
-          if (edges) {
+          // Keep hidden matches for copy audits, but don't let an unused
+          // variant steer a thumbnail review away from the printed label.
+          if (edges && !isLayerHidden(editor, shape)) {
             for (const [side, over] of Object.entries(edges)) {
               const gap = -over * width / frame.props.w
               if (Number.isFinite(gap) && (!nearest || gap < nearest.gap_px)) {

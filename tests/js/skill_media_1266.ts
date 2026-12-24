@@ -462,6 +462,14 @@ async function main() {
   const late = { ...margin, id: 'shape:late', x: 44 }
   shapes.set(late.id, late)
   assert.deepEqual(await closest(), { id: late.id, side: 'right', gap_px: -2 })
+  // An off-board draft must remain searchable without winning the edge check.
+  shapes.set(late.id, { ...late, opacity: 0, props: { ...late.props, size: 10 } })
+  const visible = (await read({ preview_width: 100 }) as any).text_hits[0]
+  assert.deepEqual(visible.ids, [note.id, late.id])
+  assert.deepEqual(visible.font_px, { [note.id]: 7.5, [late.id]: 5 })
+  assert.deepEqual(visible.nearest_edge, { id: note.id, side: 'right', gap_px: 3 })
+  shapes.set(note.id, { ...margin, opacity: 0 })
+  assert.equal(await closest(), undefined)
   shapes.delete(late.id)
   shapes.set(note.id, note)
 
