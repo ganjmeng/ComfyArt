@@ -15,7 +15,7 @@ from html.parser import HTMLParser
 from itertools import islice, zip_longest
 from pathlib import Path
 from typing import NamedTuple
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from PIL import Image, ImageFilter
 
@@ -818,8 +818,9 @@ class _OfflineActions(HTMLParser):
 
     def __init__(self):
         super().__init__()
-        self.examples = []
-        self.count = 0
+        self.controls = []
+        self.targets = {}
+        self.anchors = set()
         self.templates = 0
         self.dialog_form = False
 
@@ -835,6 +836,16 @@ class _OfflineActions(HTMLParser):
         if self.templates:
             return
         a = {k: v or "" for k, v in attrs}
+        if key := a.get("id"):
+            # Ambiguous ids need inspection even if the first match works.
+            kinds = {"fragment"}
+            if tag == "dialog":
+                kinds.add("dialog")
+            if "popover" in a:
+                kinds.add("popover")
+            self.targets[key] = set() if key in self.targets else kinds
+        if tag == "a" and a.get("name"):
+            self.anchors.add(a["name"])
         if tag == "form":
             self.dialog_form = a.get("method", "").lower() == "dialog"
             return
@@ -845,8 +856,14 @@ class _OfflineActions(HTMLParser):
             if ("disabled" in a or kind == "reset"
                     or (tag == "input" and kind not in ("button", "submit", "image"))):
                 return
-            if a.get("popovertarget") or (a.get("commandfor") and a.get("command", "").lower() in {
-                    "show-modal", "close", "request-close", "show-popover", "hide-popover", "toggle-popover"}):
+            command = a.get("command", "").lower()
+            if tag == "button" and a.get("commandfor") and command in {
+                    "show-modal", "close", "request-close", "show-popover", "hide-popover", "toggle-popover"}:
+                mode = "popover" if command.endswith("-popover") else "dialog"
+                self.controls.append((self.getpos(), mode, a["commandfor"]))
+                return
+            if a.get("popovertarget"):
+                self.controls.append((self.getpos(), "popover", a["popovertarget"]))
                 return
             if (kind != "button" and (a.get("formmethod", "").lower() == "dialog"
                     or (self.dialog_form and "formmethod" not in a and "form" not in a))):
@@ -856,6 +873,8 @@ class _OfflineActions(HTMLParser):
             href = a.get("href", a.get("xlink:href", ""))
             href = href.strip().replace("\t", "").replace("\n", "").replace("\r", "")
             if href not in ("", "#") and not href.lower().startswith("javascript:"):
+                if href.startswith("#") and ":~:" not in href:
+                    self.controls.append((self.getpos(), "fragment", href[1:]))
                 return
             reason = "script_or_placeholder_link"
         elif tag not in ("summary", "label", "select", "textarea") and (
@@ -863,10 +882,29 @@ class _OfflineActions(HTMLParser):
             reason = "check_native_action"
         else:
             return
-        self.count += 1
-        if len(self.examples) < 8:
-            line, column = self.getpos()
-            self.examples.append({"line": line, "column": column + 1, "reason": reason})
+        self.controls.append((self.getpos(), reason, None))
+
+    def review(self):
+        # Resolve forward references after parsing. Only locations and fixed
+        # reason codes may leave the scanner, never authored ids or URLs.
+        count, examples = 0, []
+        for (line, column), reason, key in self.controls:
+            if reason == "fragment":
+                decoded = unquote(key)
+                if decoded.lower() == "top" or any(
+                        self.targets.get(k) or (k not in self.targets and k in self.anchors)
+                        for k in (key, decoded)):
+                    continue
+                reason = "check_fragment_target"
+            elif key is not None:
+                if reason in self.targets.get(key, ()):
+                    continue
+                reason = "check_" + reason + "_target"
+            count += 1
+            if len(examples) < 8:
+                examples.append({"line": line, "column": column + 1, "reason": reason})
+        if count:
+            return {"count": count, "examples": examples}
 
 
 def _offline_action_review(source):
@@ -879,8 +917,7 @@ def _offline_action_review(source):
     except (AssertionError, ValueError):
         # A source diagnostic must not turn an existing placement into a failed tool call.
         return {"scan": "unavailable"}
-    if scanner.count:
-        return {"count": scanner.count, "examples": scanner.examples}
+    return scanner.review()
 
 
 def _currency_review(data: list[list[str]]) -> dict:
@@ -3114,7 +3151,8 @@ SPECS: dict[str, dict] = {
              'in order using one <img data-skill-image="1" alt="..."> per entry, starting at 1. '
              "Include an explicit head. Omit src, srcset and picture. Inline CSS only. Scripts, forms and "
              "external resources are blocked. Returns embedded_images count. actions_unverified flags possible "
-             "inactive controls with up to 8 examples (1-based source line and column) or an unavailable scan. "
+             "inactive controls and unresolved fragment, dialog or popover targets with up to 8 examples "
+             "(1-based source line and column) or an unavailable scan. "
              "Source hints only. Verify visibility, native targets and actual behavior separately."},
          "table_ids": {**_NAV_IDS, "description":
              "With expected_csv, list each HTML table id (one responsive table or separate layouts). "

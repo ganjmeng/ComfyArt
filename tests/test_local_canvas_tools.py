@@ -1722,6 +1722,23 @@ async def test_offline_page_flags_inactive_controls_without_replaying_source(mon
         '<div id="info" popover>Here</div><template><button>Later</button></template>')
 
 
+def test_offline_action_targets_resolve_after_the_full_page():
+    source = (
+        '<a href="#%E5%8F%B0">Desk</a><a href="#hours">Hours</a>\n'
+        '<button commandfor="terms" command="show-modal">Terms</button>\n'
+        '<a href="#private">Book</a>\n'
+        '<button popovertarget="fee">Fee</button>\n'
+        '<button commandfor="hours" command="show-modal">Open</button>\n'
+        '<template><dialog id="private"></dialog><a href="#none">Later</a></template>'
+        '<p id="台">Desk 2</p><a name="hours">10–16</a>'
+        '<dialog id="terms">At the desk</dialog><aside id="fee">Free</aside>')
+    review = canvas._offline_action_review(source)
+    assert review["count"] == 3
+    assert [(p["line"], p["reason"]) for p in review["examples"]] == [
+        (3, "check_fragment_target"), (4, "check_popover_target"), (5, "check_dialog_target")]
+    assert "private" not in json.dumps(review)
+
+
 def test_copy_review_carries_only_bounded_disclosure_hints():
     from ComfyArt.bot.agent_loop import _page_history
     from ComfyArt.bot.local_llm import _html_review_note
