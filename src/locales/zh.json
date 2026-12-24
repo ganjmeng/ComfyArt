@@ -101,6 +101,7 @@
   "agentSetup.title": "本机第三方 Agent",
   "agentSetup.viewGuide": "查看教程",
   "app.createFailed": "项目创建失败，你的提问已经放回对话框，可以直接重新发送。",
+  "app.loadFailed": "画布加载失败，未启动自动保存。请重新打开项目。",
   "app.expandChat": "展开对话区",
   "app.page": "页面",
   "app.refresh": "刷新",

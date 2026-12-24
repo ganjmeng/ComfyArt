@@ -17,14 +17,14 @@ const writes = new Map<string, Promise<void | string>>()
 
 // Waiting only at save time is too late: a remounted editor could already
 // have read an older document and overwrite the last edit on its next save.
-export async function loadEditorProject(id: string, active: () => boolean, onError: (message: string) => void) {
+export async function loadEditorProject(id: string, active: () => boolean, onError: (message: string) => void, creating = false) {
   let failure: string | void = undefined
   while (writes.has(id)) {
     failure = await writes.get(id)
     if (!active()) return null
   }
   if (failure) onError(failure)
-  return loadProject(id)
+  return loadProject(id, { creating })
 }
 
 let current: {

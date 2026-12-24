@@ -13,15 +13,45 @@ export interface ProjectEntry { id: string; name: string; updated: number; cover
 const url = (id: string, rest = '') => `/comfyart/projects/${encodeURIComponent(id)}${rest}`
 const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-export async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
-  const res = await api(path, init)
-  if (res.status === 404) return null
+async function readBody<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(wsBodyError(body, t('err.requestFailed', res.status)))
   return body as T
 }
 
-export const loadProject = (id: string) => call<TLEditorSnapshot>(url(id))
+export async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const res = await api(path, init)
+  return res.status === 404 ? null : readBody<T>(res)
+}
+
+export async function loadProject(id: string, editor?: { creating: boolean }): Promise<TLEditorSnapshot | null> {
+  const res = await api(url(id))
+  if (res.status === 404) {
+    if (editor && !editor.creating) throw new Error(t('home.projectNotFound'))
+    return null
+  }
+  const snapshot = await readBody<TLEditorSnapshot & Partial<TLEditorSnapshot['document']>>(res)
+  if (editor) {
+    // loadSnapshot accepts partial state, even {}. Never arm autosave on a
+    // missing document. A blank project still has a document and a page.
+    if (!snapshot || typeof snapshot !== 'object' || 'error' in snapshot ||
+      ('ok' in snapshot && snapshot.ok === false) || ('success' in snapshot && snapshot.success === false)) {
+      throw new Error(t('app.loadFailed'))
+    }
+    // Older projects store the StoreSnapshot directly, without session state.
+    const document = 'store' in snapshot ? snapshot : snapshot.document
+    const records = document?.store
+    if (!document?.schema || !records || typeof records !== 'object' || Array.isArray(records)) {
+      throw new Error(t('app.loadFailed'))
+    }
+    const entries = Object.values(records)
+    if (!entries.some(r => r?.typeName === 'document' && records[r.id] === r)
+      || !entries.some(r => r?.typeName === 'page' && records[r.id] === r)) {
+      throw new Error(t('app.loadFailed'))
+    }
+  }
+  return snapshot
+}
 
 // A 2xx alone can also be an empty response or an error envelope.
 function confirmsProject(entry: ProjectEntry | null, id: string): boolean {

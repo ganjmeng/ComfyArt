@@ -183,7 +183,8 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
     let stopAutosave = () => { }
     let stopReferenceDraft = () => { }
     const stopBot = startBot(id, () => staleRef.current)
-    Promise.all([loadEditorProject(id, () => alive, setError), loadLibrary()])
+    const creating = new URL(location.href).searchParams.has(NEW_PARAM)
+    Promise.all([loadEditorProject(id, () => alive, setError, creating), loadLibrary()])
       .then(([snap]) => {
         if (!alive) return
         if (snap) {
