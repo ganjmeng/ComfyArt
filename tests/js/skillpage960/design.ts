@@ -16,6 +16,21 @@ async function install(files: Record<string, string>) {
   }
 }
 
+// YAML examples must not define the artwork or tasks in the Markdown body.
+{
+  const header = '---\r\nsample: |\r\n  [Proof](proof.md)\r\n  [pack]: proof.png\r\n  - [ ] Proof 100\r\n---\r\n'
+  const path = 'notes/film.md'
+  const read = await install({
+    [path]: header + '![Film][pack] [Spec](final.md)\n\n[pack]: final.png',
+    'notes/proof.md': 'old', 'notes/final.md': 'new',
+    'notes/proof.png': 'proof', 'notes/final.png': 'final',
+    'release.md': header + '- [ ] Verify ISO 400',
+  })
+  assert.deepEqual((await read({ path })).guide_line_offsets, { 'notes/final.md': header.length })
+  assert.deepEqual((await read({ path, find_text: 'Film' })).image_paths, ['notes/final.png'])
+  assert.equal((await read({ path: 'release.md' })).first_unchecked_offset, header.length)
+}
+
 const chainHead = '📗\r\n'
 const chain = await install({
   'SKILL.md': chainHead + '[Print](print/style.md)\n[Missing](absent.md)',

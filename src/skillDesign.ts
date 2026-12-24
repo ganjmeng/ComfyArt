@@ -165,7 +165,8 @@ function* markdownProse(source: string, yaml?: (start: number, end: number) => v
   let fence = ''
   const hasComments = source.includes('<!--')
   let resume = 0
-  const front = yaml && /^\uFEFF?---(?:\r\n?|\n)[\s\S]*?(?:\r\n?|\n)---(?=[\r\n]|$)/.exec(source)
+  // Front matter is metadata even for readers that do not index YAML tokens.
+  const front = /^\uFEFF?---(?:\r\n?|\n)[\s\S]*?(?:\r\n?|\n)---(?=[\r\n]|$)/.exec(source)
   if (front && /^[\w-]+:(?:[ \t]|$)/m.test(front[0])) {
     resume = front[0].length
     yaml?.(0, resume)
