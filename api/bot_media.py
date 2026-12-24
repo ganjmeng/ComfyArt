@@ -653,7 +653,14 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         starts.append(elapsed)
         delay = im.info.get("duration", 0)
         # Chromium displays delays up to 10ms for 100ms. APNG also allows fractional ms.
-        elapsed += 100 if delay <= 10 else Fraction(str(delay))
+        if delay <= 10:
+            elapsed += 100
+        elif apng:
+            # fcTL stores seconds with a uint16 denominator. Recover that ratio
+            # from Pillow's float milliseconds before summing (e.g. 3/30 = 0.1 s).
+            elapsed += (Fraction(delay) / 1000).limit_denominator(65535) * 1000
+        else:
+            elapsed += Fraction(str(delay))
         if transient:
             previews.append(_transient_preview(visible(frame), scan_box))
             if index == 0 and repeats:

@@ -324,3 +324,29 @@ def test_indexed_apng_blends_colors_after_rewind(tmp_path):
     assert [im.getpixel((16, 8)) for _, im in frames] == [(20, 40, 80), (132, 78, 55), (87, 139, 119)]
     sparse, _, _, _ = animated_image(path, at_s=[.2])
     assert sparse[0][1].tobytes() == frames[-1][1].tobytes()
+
+
+def test_apng_fractional_frame_boundaries(tmp_path):
+    from struct import pack
+    from zlib import compress, crc32
+
+    from ComfyArt.api.bot_media import animated_image
+
+    # Pillow's writer rounds duration to integer ms. Encode 1/30 s directly.
+    def chunk(tag, payload):
+        return pack(">I", len(payload)) + tag + payload + pack(">I", crc32(tag + payload))
+
+    data = bytearray(b"\x89PNG\r\n\x1a\n")
+    data += chunk(b"IHDR", pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+    data += chunk(b"acTL", pack(">II", 6, 0))
+    for i in range(6):
+        data += chunk(b"fcTL", pack(">IIIIIHHBB", max(0, 2 * i - 1), 1, 1, 0, 0, 1, 30, 0, 0))
+        pixels = compress(bytes([0, i * 30, 0, 0]))
+        data += chunk(b"fdAT", pack(">I", 2 * i) + pixels) if i else chunk(b"IDAT", pixels)
+    path = tmp_path / "clock.png"
+    path.write_bytes(data + chunk(b"IEND", b""))
+
+    frames, _, _, _ = animated_image(path, at_s=[.099999999, .1, .100000001])
+    assert [im.getpixel((0, 0))[0] for _, im in frames] == [60, 90, 90]
+    with pytest.raises(ValueError, match="before the end"):
+        animated_image(path, at_s=[.2])
