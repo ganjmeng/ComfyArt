@@ -550,7 +550,7 @@ def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
         return False
 
 
-def _thumbnail_readback(args: dict, reply: dict, image: str):
+def _thumbnail_readback(args: dict, reply: dict, image: str, source: str):
     """Compare the planner's rendition at the requested scale, never the full export."""
     from PIL import Image
 
@@ -573,11 +573,27 @@ def _thumbnail_readback(args: dict, reply: dict, image: str):
         data = base64.b64decode(image.split(",", 1)[1], validate=True)
         with Image.open(io.BytesIO(data), formats=["JPEG"]) as rendered:
             if rendered.size == size:
-                # Keep four digests, never the decoded planner image, between edits.
+                # Keep only per-quadrant digests between edits.
                 w, h = size
                 x, y = w // 2, h // 2
                 boxes = ((0, 0, x, y), (x, 0, w, y), (0, y, x, h), (x, y, w, h))
-                return size, tuple(hashlib.sha256(rendered.crop(box).tobytes()).digest() for box in boxes)
+
+                def quadrants(frame):
+                    return tuple(hashlib.sha256(frame.crop(box).tobytes()).digest() for box in boxes)
+
+                jpeg = quadrants(rendered)
+                original = None
+                if source.startswith("data:image/png;base64,"):
+                    raw = base64.b64decode(source.split(",", 1)[1], validate=True)
+                    with Image.open(io.BytesIO(raw), formats=["PNG"]) as png:
+                        if (png.size == size and not png.is_animated and not png.info.get("icc_profile")
+                                and png.mode in ("RGB", "RGBA", "L", "LA")):
+                            # Match planner_jpeg's neutral paper. Invisible RGB is not an edit.
+                            rgba = png.convert("RGBA")
+                            paper = Image.new("RGB", size, "#e5e5e5")
+                            paper.paste(rgba, mask=rgba)
+                            original = quadrants(paper)
+                return size, jpeg, original
     except (ValueError, OSError):
         pass
     return None
@@ -3505,20 +3521,28 @@ class LocalLlmProvider(AgentProvider):
         previews = [planner_image_url(u, canvas_preview=_tool_base(name) == "view_canvas") for u in images]
         if (crop_baselines is not None and successful_tool and view_key.startswith("thumb:")
                 and args.get("thumbnail_only") is True and len(previews) == 1 and (reply := _json_obj(result_text))):
-            sample = await asyncio.to_thread(_thumbnail_readback, args, reply, previews[0])
+            sample = await asyncio.to_thread(_thumbnail_readback, args, reply, previews[0], images[0])
             if sample is not None:
-                size, digest = sample
+                size, digest, original = sample
                 # Unlike the reference crop, compare each revision with the immediately preceding read.
                 key = (view_key, size)
                 previous = crop_baselines.get(key)
                 crop_baselines[key] = digest
                 reply["thumbnail_pixels"] = "baseline" if previous is None else (
                     "unchanged" if previous == digest else "changed")
-                if previous is not None and previous != digest:
+
+                def changed(before, after):
                     regions = ("top_left", "top_right", "bottom_left", "bottom_right")
-                    reply["thumbnail_changed_regions"] = [
-                        region for region, old, new in zip(regions, previous, digest) if old != new
-                    ]
+                    return [r for r, old, new in zip(regions, before, after) if old != new]
+
+                if previous is not None and previous != digest:
+                    reply["thumbnail_changed_regions"] = changed(previous, digest)
+                prior = crop_baselines.get(("png", key))
+                crop_baselines[("png", key)] = original
+                if previous is not None and prior is not None and original is not None:
+                    areas = changed(prior, original)
+                    if areas != reply.get("thumbnail_changed_regions", []):
+                        reply["thumbnail_png_changed_regions"] = areas
                 result_text = json.dumps(reply, ensure_ascii=False)
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if previews:

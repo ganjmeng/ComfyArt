@@ -1499,12 +1499,16 @@ async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkey
     args = dict(ids=["shape:a"], thumbnail_only=True, thumbnail_width=96)
     baselines, viewed = {}, set()
     color, level, width = "red", 0, 95
+    dot = None
 
     async def render(session, endpoint, name, options):
         if name != "view_canvas":
             return "{}", []
         png = io.BytesIO()
-        Image.new("RGB", (96, 64), color).save(png, "PNG", compress_level=level)
+        frame = Image.new("RGB", (96, 64), color)
+        if dot:
+            frame.putpixel((71, 46), dot)
+        frame.save(png, "PNG", compress_level=level)
         thumbnail = dict(width=width, height=64)
         if options.get("thumbnail_grayscale"):
             thumbnail["grayscale"] = True
@@ -1516,12 +1520,14 @@ async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkey
     async def emit(event):
         pass
 
-    async def call(name="view_canvas", **options):
+    async def call(name="view_canvas", *, png_regions=None, **options):
         item = dict(name=name, args=options, id="tc", skill_key="", cached=False)
         out = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
                                        done=[], lang="en", skill_cache={}, llm_model="test",
                                        viewed_canvas=viewed, crop_baselines=baselines)
-        return json.loads(out[0]["content"]).get("thumbnail_pixels"), out[1:]
+        latest = json.loads(out[0]["content"])
+        assert latest.get("thumbnail_png_changed_regions") == png_regions
+        return latest.get("thumbnail_pixels"), out[1:]
 
     assert (await call(**args))[0] is None and not baselines
     await call("update_shapes")
@@ -1537,6 +1543,12 @@ async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkey
     await call("update_shapes")
     level = 9
     assert await call(**args) == ("unchanged", changed_image)
+    # The one-level blue edit disappears in the planner JPEG.
+    await call("update_shapes")
+    dot = (0, 0, 254)
+    assert await call(**args, png_regions=["bottom_right"]) == ("unchanged", changed_image)
+    await call("update_shapes")
+    await call(**args)
 
 
 @pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
