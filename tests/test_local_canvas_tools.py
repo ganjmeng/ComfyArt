@@ -67,7 +67,7 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     get_canvas = canvas.TOOLS["get_canvas"]["handler"]
     assert await get_canvas({}) == {**scene, "text_box_overlaps": [["shape:a", "shape:b"]]}
     for change in ({"frame": "shape:g"}, {"x": 110}, {"y": 60}, {"height": 1},
-                   {"name": " "}, {"type": "geo"}, {"frame": None}):
+                   {"name": " "}, {"type": "geo"}, {"frame": None}, {"hidden": True}):
         shapes[1] = {**first, "id": "shape:b", **change}
         assert await get_canvas({}) == scene
     shapes[:] = [{**first, "id": f"shape:{i}"} for i in range(6)]
@@ -85,6 +85,11 @@ def test_canvas_pagination_drops_cross_page_overlap_hints():
     page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
     assert page["shapes"] == shapes[:1] and page["next_offset"] == 1
     assert "text_box_overlaps" not in page
+
+    shapes[0].update(hidden=True, name="x" * TOOL_RESULT_CAP)
+    raw = json.dumps({"page": "page:1", "shapes": shapes})
+    page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
+    assert page["shapes"] == [{"id": "shape:a", "hidden": True, "details_omitted": True}, shapes[1]]
 
 
 # --- vectorize_image ---------------------------------------------------------------------------------

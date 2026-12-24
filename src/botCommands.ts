@@ -7,7 +7,7 @@ import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
-import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { CanvasInputError, LAYOUT_HANDLERS, isLayerHidden, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -334,8 +334,7 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
         const { shapes, placed, unmatched } = shapesWithSrc(editor, r.srcs, r.outputIds)
         // Placement is independent of visibility. Recheck on every poll so that
         // hiding a group or restoring an output doesn't change the job record.
-        const hidden = shapes.filter(shape => editor.isShapeHidden(shape) || shape.opacity === 0 ||
-          editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0))
+        const hidden = shapes.filter(shape => isLayerHidden(editor, shape))
         const deliveredSize = unmatched.length ? undefined : deliveredImageSize(editor, r.srcs, shapes)
         return {
           id, status: 'done', placed: placed.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,

@@ -164,6 +164,7 @@ function describe(editor: Editor, shape: TLShape) {
       right: image.flipX ? 1 - crop.topLeft.x : crop.bottomRight.x,
       bottom: image.flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
     } } : {}),
+    ...(isLayerHidden(editor, shape) ? { hidden: true } : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
@@ -178,6 +179,13 @@ function pageOf(editor: Editor, page: unknown) {
   const found = editor.getPages().find((p) => p.id === page || p.name === page)
   if (!found) throw new Error(`no page ${JSON.stringify(page)}`)
   return found
+}
+
+// tldraw resolves visibility overrides through ancestors. Opacity is separate.
+// Read both live: users can hide a layer or a whole group between tool calls.
+export function isLayerHidden(editor: Editor, shape: TLShape) {
+  return editor.isShapeHidden(shape) || shape.opacity === 0 ||
+    editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0)
 }
 
 function toPageShapes(editor: Editor, ids: TLShapeId[]) {
