@@ -16,6 +16,14 @@ async function install(files: Record<string, string>) {
   }
 }
 
+const reviewPath = 'review/print.md'
+const examples = ['~~~md', '- [ ] Example', '~~~', '<!--', '- [ ] Hidden', '-->',
+  '<pre>', '- [ ] Code', '</pre>', '- [x] Done', '𠮷'].join('\r\n') + '\r\n'
+const review = await install({ [reviewPath]: examples + '1. [ ] Check the spine.', 'done.md': examples })
+assert.equal((await review({ path: reviewPath, limit: 5 })).first_unchecked_offset, examples.length)
+assert.equal((await review({ path: reviewPath, offset: 5 })).first_unchecked_offset, undefined)
+assert.equal((await review({ path: 'done.md' })).first_unchecked_offset, undefined)
+
 const edition = await install({ 'DESIGN.md': 'Summer rate 150' })
 const firstEdition = await edition({ path: 'DESIGN.md', limit: 7 })
 const secondPage = await edition({ path: 'DESIGN.md', offset: firstEdition.next_offset })

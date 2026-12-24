@@ -7,7 +7,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
-import { designFiles, designReference, designReview, linkedDesignImages, matchingDesignImages, mayReferenceImages, tokenLocations } from './skillDesign'
+import { designFiles, designReference, designReview, firstOpenTask, linkedDesignImages, matchingDesignImages, mayReferenceImages, tokenLocations } from './skillDesign'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { BRAND } from './brand'
 
@@ -1711,7 +1711,16 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const fields: Record<string, unknown> = { ...identity, path }
     const reference = designReference(path)
     if (reference) fields.design_review = reference
-    if (/\.md$/i.test(path)) await indexImages(fields, content, path)
+    if (/\.md$/i.test(path)) {
+      await indexImages(fields, content, path)
+      // Keep the image index and room for prose ahead of optional task metadata.
+      if (!range.offset && !reference && !fields.image_paths) {
+        const offset = firstOpenTask(content)
+        if (offset !== undefined && textPageFits({ ...fields, first_unchecked_offset: offset, content: ' '.repeat(1000) })) {
+          fields.first_unchecked_offset = offset
+        }
+      }
+    }
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && textPageFits(whole)) return whole
     const page = skillReadPage(content, range, withImageLines(fields))

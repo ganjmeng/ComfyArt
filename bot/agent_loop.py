@@ -1187,6 +1187,15 @@ def _complete_file(reads):
 
 def _indexed_guide(data):
     # Require the opening index. A later section may list only a subset of the references.
+    # The reader indexes open Markdown tasks across the source. As with
+    # image guides, keep the original tool replies only after a complete read.
+    offset = data.get("first_unchecked_offset")
+    if type(offset) is int and offset >= 0:
+        total = data.get("total_chars")
+        if total is None:
+            total = len(data["content"].encode("utf-16-le", errors="surrogatepass")) // 2
+        if offset < total:
+            return True
     images = data.get("image_paths")
     return isinstance(images, list) and images and all(isinstance(p, str) and p.strip() for p in images)
 

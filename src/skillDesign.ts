@@ -50,6 +50,17 @@ export function tokenLocations(path: string, source: string) {
   return groups.size ? offsets : undefined
 }
 
+// Index the first open Markdown task in the original document, even when
+// its marker spans read pages. Do not surface example code as a review step.
+export function firstOpenTask(source: string) {
+  if (!source.includes('[ ]')) return
+  const ignored = inertMarkup.test(source) ? galleryImages(source).ignored : undefined
+  for (const { line, offset } of markdownProse(source)) {
+    const item = /^ {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+\[ \][ \t]+\S/.exec(line)
+    if (item && !ignored?.[offset + item[0].indexOf('[')]) return offset
+  }
+}
+
 export function designReference(path: string) {
   if (path === tokens) return { path, guidance: guidance + tokenUse }
   return Object.values(paths).includes(path) ? { path, guidance } : undefined

@@ -12,6 +12,25 @@ def step(uid, name, args, data):
             {"role": "tool", "tool_call_id": uid, "content": json.dumps(data)}]
 
 
+def test_review_tasks_survive_only_as_a_complete_read_of_the_active_skill():
+    path = "review/print.md"
+    args = {"id": "press", "action": "read", "path": path}
+    data = {"id": "press", "path": path, "file_revision": "r1", "total_chars": 17}
+    first = step("start", "skill", args, {
+        **data, "offset": 0, "content": "𠮷\n- [", "has_more": True, "next_offset": 6,
+        "first_unchecked_offset": 3,
+    })
+    last = step("end", "skill", {**args, "offset": 6}, {
+        **data, "offset": 6, "content": " ] Check A.", "has_more": False,
+    })
+    cost = messages_tokens(first + last)
+    groups = [first, last]
+    assert _design_reads(groups, 2, "press", cost, 1024) == {0, 1}
+    assert not _design_reads(groups, 2, "press", cost - 1, 1024)
+    assert not _design_reads(groups, 2, "other", cost, 1024)
+    assert not _design_reads([first], 1, "press", cost, 1024)
+
+
 def test_linked_image_guide_survives_only_as_a_complete_tool_read():
     path = "styles/cut/STYLE.md"
     args = {"id": "paper", "action": "read", "path": path}
