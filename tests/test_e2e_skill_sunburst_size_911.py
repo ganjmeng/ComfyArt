@@ -262,7 +262,11 @@ async def _case(page, mock_ws, lang, skill, refs, size, fw, fh, passes):
         assert await _image_count(page) == 2
         poll = "ids => window.__comfyartE2E.command('wait_generation', { ids, timeout_s: 1 })"
         copied = (await page.evaluate(poll, ids))["result"]["results"][0]
-        assert copied["shapes"] == [original]
+        assert copied["shapes"] == [original] and "hidden_shapes" not in copied
+        await page.evaluate("(id) => { window.__caEditor.updateShape({id, type: 'image', opacity: 0}) }", original)
+        hidden = (await page.evaluate(poll, ids))["result"]["results"][0]
+        assert hidden["placed"] and hidden["hidden_shapes"] == hidden["shapes"] == [original]
+        assert hidden["urls"] == copied["urls"] and hidden["generation_succeeded"]
         await page.evaluate("(id) => { window.__caEditor.deleteShape(id) }", original)
         assert await _image_count(page) == 1
         missing = (await page.evaluate(poll, ids))["result"]["results"][0]

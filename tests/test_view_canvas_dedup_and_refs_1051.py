@@ -325,6 +325,28 @@ def test_image_refs_skip_media_even_when_they_fill_the_first_six_slots():
         assert re.findall(r"shape:\w+", reply.get("refs_hint", "")) == (["shape:cover"] if add_cover else [])
 
 
+def test_hidden_outputs_keep_placement_but_are_not_suggested(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    checked = []
+    monkeypatch.setattr(bot_media, "motion_preview", lambda url: checked.append(url) or False)
+    row = dict(status="done", placed=True, delivered=1, urls=["a.png"], shapes=["shape:a", "shape:b"],
+               delivered_size={"width": 300, "height": 400}, hidden_shapes=["shape:a"])
+
+    def review(**changes):
+        checked.clear()
+        receipt = {"status": "done", "results": [{**row, **changes}]}
+        reply = json.loads(local_llm._append_wait_refs_hint(json.dumps(receipt), review=True))
+        assert reply["results"] == receipt["results"] and "hidden_shapes" in reply["review_hint"]
+        return reply
+
+    visible = review()
+    assert "shape:a" not in visible["refs_hint"] and visible["review_next"]["arguments"] == {"ids": ["shape:b"]}
+    for changes in (dict(hidden_shapes=row["shapes"]), dict(delivered=2, urls=["a.png", "b.mp4"])):
+        reply = review(**changes)
+        assert "refs_hint" not in reply and "review_next" not in reply and not checked
+
+
 def test_canvas_gaps_survive_compaction_without_reviewing_missing_files(monkeypatch):
     from ComfyArt.api import bot_media
 

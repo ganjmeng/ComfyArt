@@ -332,15 +332,22 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) {
         const { shapes, placed, unmatched } = shapesWithSrc(editor, r.srcs, r.outputIds)
+        // Placement is independent of visibility. Recheck on every poll so that
+        // hiding a group or restoring an output doesn't change the job record.
+        const hidden = shapes.filter(shape => editor.isShapeHidden(shape) || shape.opacity === 0 ||
+          editor.getShapeAncestors(shape.id).some(parent => parent.opacity === 0))
         const deliveredSize = unmatched.length ? undefined : deliveredImageSize(editor, r.srcs, shapes)
         return {
           id, status: 'done', placed: placed.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
           ...(unmatched.length ? { unmatched_url_indices: unmatched } : {}),
           urls: r.srcs, shapes: shapes.map((shape) => shape.id),
+          ...(hidden.length ? { hidden_shapes: hidden.map(shape => shape.id) } : {}),
           // URL indices are evidence of a match, not positions in the flattened shape list.
           ...(deliveredSize ? { delivered_size: deliveredSize }
             : r.srcs.length > 1 && placed.length ? { placed_url_indices: placed } : {}),
-          ...(r.notice ? { size_info: r.notice, note: unmatched.length
+          ...(r.notice ? { size_info: r.notice, note: hidden.length
+            ? 'Generation succeeded. Some matched layers are hidden. Check get_canvas before reporting visibility. Do not regenerate.'
+            : unmatched.length
             ? 'Generation succeeded. Some files have no matching canvas layer. Check get_canvas. Do not regenerate.'
             : `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
         }

@@ -530,6 +530,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     if not isinstance(data.get("results"), list):
         return raw
     incomplete = False
+    has_hidden = False
     unbound = False
     needs_match = False
     has_non_image = False
@@ -549,6 +550,14 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         if not targets:
             unbound = True
             continue
+        hidden = item.get("hidden_shapes", [])
+        if hidden:
+            has_hidden = True
+            if not isinstance(hidden, list) or not all(isinstance(s, str) and s in targets for s in hidden):
+                continue
+            targets = [s for s in targets if s not in hidden]
+            if not targets:
+                continue
         # waitResults searches by source. Two canvas copies of one output can
         # hide a missing sibling even when the shape and URL counts agree.
         urls = item.get("urls")
@@ -562,7 +571,9 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             has_non_image = True
         else:
             placed.extend(s for s in targets if s not in placed)
-        if review:
+        # A filtered shape list cannot be zipped to files. With multiple
+        # sources the agent must resolve the visible layer URLs first.
+        if review and not (hidden and len(set(sources)) != 1):
             size = item.get("delivered_size")
             raster = "unmatched_url_indices" not in item and isinstance(size, dict) and all(
                 type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
@@ -577,7 +588,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             if raster:
                 # For mixed rows keep the full contact sheet. A still is not evidence of playback.
                 images.extend(s for s in targets if s not in images)
-    if not incomplete and not placed and not unbound and not needs_match and not has_non_image:
+    if not has_hidden and not incomplete and not placed and not unbound and not needs_match and not has_non_image:
         return raw
 
     # Optional hints must not evict a prompt or split an otherwise usable receipt.
@@ -599,6 +610,13 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "and placement. Do not describe the prompt as observed. If preview fails, say it is unverified. "
         "Do not regenerate for review."
     )
+    if has_hidden:
+        data["review_hint"] += (
+            " hidden_shapes 已匹配但被隐藏或完全透明。用 get_canvas 核对，不作为可见成品或参考图，不要擅自显示或重新生成。"
+            if lang == "zh" else
+            " hidden_shapes are matched but hidden or transparent. Check get_canvas. Do not count them as "
+            "visible, use them as refs, unhide them or regenerate."
+        )
     if incomplete:
         data["review_hint"] += (
             " 生成数与画布匹配数分开报。unmatched_url_indices 是未匹配的文件序号，从 0 起。用 get_canvas 核对，勿重新生成。"
