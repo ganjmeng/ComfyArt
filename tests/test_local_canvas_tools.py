@@ -549,6 +549,33 @@ async def test_vertical_records_bind_labels_to_the_values_below_them(monkeypatch
         await read({**request, "row_direction": "auto"})
 
 
+async def test_edge_aligned_columns_bind_conditions_across_widths(monkeypatch):
+    rows = [["A", "80°C", "90 seconds"], ["B", "95°C", "3 minutes"]]
+    cells = {}
+    for frame in ("left", "right"):
+        for i, row in enumerate(rows):
+            for j, (name, width) in enumerate(zip(row, (15, 68, 140))):
+                sid = f"shape:{frame}{i}{j}"
+                x = 200 * i + (150 - width if frame == "right" else 0) + j % 2
+                cells[sid] = {"id": sid, "type": "ca-text", "name": name, "frame": f"shape:{frame}",
+                              "x": x, "y": j * 30, "width": width, "height": 20}
+
+    async def submit(action, args, *_, **kwargs):
+        assert action == "get_canvas" and set(args) == {"ids"}
+        return {"page": "page:1", "shapes": [cells[sid] for sid in reversed(args["ids"])]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    target = {"ids": list(cells)[6:], "row_direction": "vertical_right"}
+    request = {**target, "compare_rows_to": list(cells)[:6], "source_row_direction": "vertical_left"}
+    assert (await read(request))["matching_rows"] == 2
+    assert (await read({**target, "expected_rows": rows}))["rows_match"]
+    cells["shape:right01"]["name"], cells["shape:right11"]["name"] = "95°C", "80°C"
+    diff = await read(request)
+    assert not diff["rows_match"] and diff["matching_rows"] == 0
+    assert [c["text"] for c in diff["row_differences"][0]["target"]] == ["A", "95°C", "90 seconds"]
+
+
 async def test_compare_rows_across_reflow(monkeypatch):
     cells = [{"id": f"shape:{frame}{i}", "type": "ca-text", "name": name, "frame": f"shape:{frame}",
               "x": x * 120, "y": y * 50, "width": 80, "height": 20}

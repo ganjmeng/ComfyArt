@@ -329,6 +329,8 @@ AGENT_GUIDE = (
     "Confirm grouping visually before edits and recheck from page one. "
     "For centered label-over-value stacks, set row_direction=vertical on review and export. "
     "Keep each label and its time, price or unit in one source row, read down each stack, then left to right. "
+    "For unequal widths aligned by the left or right box edge, use vertical_left or vertical_right instead. "
+    "Check the alignment in text_rows before comparing. Do not choose a direction just to get a match. "
     "If the two layouts differ, use source_row_direction for compare_rows_to and row_direction for target ids. "
     "When the brief specifies a sequence, set match_row_order=true for both review and export. "
     "For export_artboard pass the same ids and expected_csv or expected_rows inside required_rows, "
