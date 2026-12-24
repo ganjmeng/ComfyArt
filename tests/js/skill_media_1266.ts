@@ -487,6 +487,13 @@ async function main() {
     })
   }
   assert.throws(() => typePreview('*'), /view_canvas/)
+  // Print styles can mix units within a phrase and repeat at a smaller size.
+  rich.content[0].content = [span('🚲 low ', '1pc'), span('speed', '10.5pt')]
+  rich.content[1].content = [span('low speed', '3.175mm')]
+  for (const [phrase, px] of [['🚲', 8], ['🚲 low speed', 7], ['low speed', 6]] as const) {
+    const match = (await typePreview(phrase) as any).text_hits[0]
+    assert.equal(match.font_px[note.id], px)
+  }
   shapes.set(note.id, note)
 
   // A local correction keeps the display type and fine print on the same layer.

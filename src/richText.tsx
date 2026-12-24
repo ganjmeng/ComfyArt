@@ -3,6 +3,7 @@ import { Color, FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-s
 import { EditorContent, useEditor, type Editor as RichEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect, type CSSProperties } from 'react'
+import { inlinePixels } from './inlineFontSize'
 import { atom } from 'tldraw'
 
 export type RichDoc = JSONContent
@@ -104,20 +105,6 @@ function markStyle(marks: JSONContent['marks']): CSSProperties {
   return style
 }
 
-function inlineSize(size: CSSProperties['fontSize'], base: number): number {
-  if (size == null) return base
-  if (typeof size === 'number') return size
-  if (typeof size !== 'string') return NaN
-  const match = /^(\d*\.?\d+)(px|em|%)$/i.exec(size.trim())
-  if (!match) return NaN // Context-dependent CSS needs a rendered preview.
-  const value = Number(match[1])
-  switch (match[2].toLowerCase()) {
-    case 'em': return value * base
-    case '%': return value * base / 100
-    default: return value
-  }
-}
-
 // Follow plainOf's UTF-16 offsets and RichView's actual mark precedence.
 // A phrase may cross spans or occur more than once, including overlaps.
 export function matchedFontSize(doc: RichDoc, query: string, base: number): number {
@@ -136,7 +123,7 @@ export function matchedFontSize(doc: RichDoc, query: string, base: number): numb
       if (hit < 0) return smallest
       const length = node.text?.length ?? 0
       if (length && hit < offset + length) {
-        smallest = Math.min(smallest, inlineSize(markStyle(node.marks).fontSize, base))
+        smallest = Math.min(smallest, inlinePixels(markStyle(node.marks).fontSize, base))
       }
       offset += length
     }
