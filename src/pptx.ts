@@ -353,7 +353,9 @@ function nativeBox(editor: Editor, shape: TextShape | TLImageShape | VectorShape
 }
 
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, opacity: number, ctx: CanvasRenderingContext2D | null, paints: VectorPaints) {
-  if (s.rotation && s.type !== TEXT) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
+  // Solid primitives use the full page transform in nativeBox, including their own turn.
+  const solidVector = s.type === VECTOR && (s as VectorShape).props.fillType === 'solid'
+  if (s.rotation && s.type !== TEXT && !solidVector) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
     if (asset?.props.src) {

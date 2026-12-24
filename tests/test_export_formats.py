@@ -200,6 +200,12 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     ids = [n.get("id") for n in square.findall(".//{*}cNvPr")]
     assert len(ids) == len(set(ids))
     group = square.find(f".//{{*}}grpSp/{{*}}grpSpPr/{a}xfrm")
+    # One local turn on the editable ellipse group, never on both paint passes.
+    assert int(group.get("rot")) == 270 * 60000
+    assert all(not int(part.find(f"{a}xfrm").get("rot", "0")) for part in (outline, face))
+    assert [int(group.find(f"{a}ext").get(axis)) for axis in ("cx", "cy")] == [
+        round(px * 13.333 / 800 * EMU) for px in (120, 68)
+    ]
     assert group.find(f"{a}off").attrib == group.find(f"{a}chOff").attrib
     assert group.find(f"{a}ext").attrib == group.find(f"{a}chExt").attrib
     # One raster clipped to the fitted square. No oversize artwork behind white guards.

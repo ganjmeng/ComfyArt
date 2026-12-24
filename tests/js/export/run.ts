@@ -26,7 +26,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:t1': { type: 'ca-text', x: 550, y: 1200, w: 100, h: 400 },
   'shape:t2': { type: 'ca-text', x: 100, y: 1500, w: 400, h: 100 },
   'shape:r1': { type: 'ca-vector', x: 150, y: 1350, w: 100, h: 200 },
-  'shape:ring': { type: 'ca-vector', x: 250, y: 2360, w: 100, h: 100 },
+  'shape:ring': { type: 'ca-vector', x: 266, y: 2350, w: 68, h: 120 },
   'shape:caption': { type: 'ca-text', x: 80, y: 2110, w: 430, h: 100 },
   'shape:pill': { type: 'ca-vector', x: 140, y: 2230, w: 320, h: 80 },
   'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
@@ -63,7 +63,7 @@ const props: Record<string, Record<string, unknown>> = {
       { type: 'paragraph', content: [{ type: 'text', text: 'Start 19:00', marks: [{ type: 'underline' }] }] },
     ] } },
   'shape:pill': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#123456', radius: 90, stroke: '#FFEE88', strokeWidth: 8, strokeAlign: 'inside' },
-  'shape:ring': { kind: 'ellipse', fillType: 'solid', dash: 'solid', blend: 'normal', fill: 'rgb(238 221 204 / 50%)', stroke: '#048', strokeWidth: 8, strokeAlign: 'outside' },
+  'shape:ring': { kind: 'ellipse', w: 120, h: 68, fillType: 'solid', dash: 'solid', blend: 'normal', fill: 'rgb(238 221 204 / 50%)', stroke: '#048', strokeWidth: 8, strokeAlign: 'outside' },
   'shape:bleed': { kind: 'ellipse', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#234567' },
   'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#f00', stroke: 'rgba(17,34,51,0.4)', strokeWidth: 2, radius: 0, w: 200, h: 100 },
 }
@@ -95,9 +95,9 @@ const fills: Record<string, string> = { 'shape:f3': 'rgb(23 42 70)', 'shape:f4':
 const toImageCalls: unknown[] = []
 const editor = {
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
-    rotation: 0, opacity: id === 'shape:veil' ? 0.78125 : id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
-  // The rich title and rectangle inherit opposite quarter turns. Only page bounds swap axes.
-  getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' ? { a: 0, b: -1 }
+    rotation: id === 'shape:ring' ? -Math.PI / 2 : 0, opacity: id === 'shape:veil' ? 0.78125 : id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
+  // The title and rectangle inherit their turns. The ellipse rotates locally.
+  getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' || s.id === 'shape:ring' ? { a: 0, b: -1 }
     : s.id === 'shape:r1' ? { a: 0, b: 1 } : { a: 1, b: 0 },
   getShapeMask: (s: { id: string }) => s.id === 'shape:bleed'
     ? [{ x: 0, y: 1900 }, { x: 600, y: 1900 }, { x: 600, y: 2500 }, { x: 0, y: 2500 }] : undefined,
