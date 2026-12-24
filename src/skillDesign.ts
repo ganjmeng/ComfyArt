@@ -209,20 +209,25 @@ function* imageSpans(source: string, allLines = false) {
   }
 }
 
-// One-line Markdown destinations with an optional title. Resolve references
+// Inline Markdown destinations with an optional title. Resolve references
 // within the current document, in order of use rather than declaration.
 // A bare filename can contain balanced groups (e.g. "ink(2).png").
 // Keep the outer link delimiter distinct from a literal escaped parenthesis.
 const pathChar = String.raw`(?:[^\s<>()\\]|\\[()])`
 const barePath = String.raw`(?:${pathChar}|\(${pathChar}*\))+`
-const destination = String.raw`(?:<([^<>\r\n]{1,768})>|(${barePath}))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
+const imagePath = String.raw`(?:<([^<>\r\n]{1,768})>|(${barePath}))`
+const destination = String.raw`${imagePath}(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
 const definitionHead = String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*`
 const definition = new RegExp(definitionHead + destination + String.raw`[ \t]*$`)
 const wrappedHead = new RegExp(definitionHead + '$')
 const inline = String.raw`\[(?![^\[\]]{0,256}<img(?=[\s/>]|$))[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
 // An explicit destination or label takes precedence over a shortcut with the same alt text.
 const imageReference = String.raw`!\[([^\[\]]{0,256})\](?:\[([^\[\]]{0,256})\]|(?![\[(]))`
-const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference}|(<img)(?=[\s/>]|$))`, 'gi')
+// A formatter may put the image destination on its own line. Only
+// continue after an explicit opener, with no intervening blank line.
+const wrappedImage = String.raw`(!\[[^\[\]]{0,256}\]\([ \t]*$)`
+const wrappedPath = new RegExp(String.raw`^(?:\r\n?|\n)[ \t]*${imagePath}[ \t]*(?:(?:\r\n?|\n)[ \t]*)?\)`)
+const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference}|(<img)(?=[\s/>]|$)|${wrappedImage})`, 'gi')
 
 function referenceLabel(label: string) {
   return label.trim().replace(/[ \t]+/g, ' ').toLowerCase()
@@ -309,14 +314,18 @@ function* localImageLinks(source: string) {
     }
     if (whole && definition.test(text)) continue
     for (const match of text.matchAll(link)) {
-      const [token, angle, bare, alt, label, tag] = match
+      const [token, angle, bare, alt, label, tag, wrapped] = match
       const at = offset + start + match.index
       if (!tag && ignored[at]) continue
       const image = tag ? images.get(at + token.length - tag.length) : undefined
-      const target = tag ? image?.src : angle ?? bare ?? references.get(referenceLabel(label || alt))
+      const end = at + token.length
+      const continuation = wrapped ? wrappedPath.exec(source.slice(end, end + 1024)) : null
+      const target = tag ? image?.src : wrapped ? continuation?.[1] ?? continuation?.[2]
+        : angle ?? bare ?? references.get(referenceLabel(label || alt))
       if (!target || target.length > 768) continue
       try {
-        yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset, tagEnd: image?.end }
+        const tagEnd = continuation ? end + continuation[0].length : image?.end
+        yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset, tagEnd }
       } catch {
         // Ignore only the malformed destination.
       }
@@ -360,7 +369,7 @@ export function matchingDesignImages(source: string, images: Record<string, stri
     // so that fences, hidden elements and reference definitions still apply.
     if ('from' in hits) return offset >= hits.from && offset < hits.to ? offset : undefined
     if (atLines.has(offset)) return offset
-    // A wrapped <img> may put a searchable caption on a later line.
+    // A wrapped image may put searchable text on a later line.
     if (tagEnd !== undefined) return hits.line_offsets.find((start, i) => start > offset && hits.match_offsets[i] < tagEnd)
   }
   const matches = new Map<string, { offset: number; uses: number[] }>()

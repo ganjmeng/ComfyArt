@@ -510,3 +510,22 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.deepEqual(page.image_line_offsets, Array(2).fill(guide.indexOf('![front]')))
   assert.deepEqual(page.image_context_lines, { 0: [guide.indexOf(before)], 1: [guide.indexOf(after)] })
 }
+
+// A formatter can move the destination and closing bracket onto separate lines.
+{
+  const path = 'notes/paper.md'
+  const intro = '材质 🌾\r\n'.repeat(600)
+  const opening = '![approved](\r\n'
+  const content = intro + opening + '  <blue linen.png>\r\n)\r\n![bad](\n  reject.png\n![edge](\nedge.png)'
+  const read = await install({
+    [path]: content, 'notes/blue linen.png': 'blue', 'notes/edge.png': 'edge', 'notes/reject.png': 'reject',
+  })
+  const page = await read({ path })
+  assert.deepEqual(page.image_paths, ['notes/blue linen.png', 'notes/edge.png'])
+  assert.deepEqual(page.image_line_offsets, [intro.length, content.indexOf('![edge]')])
+  const found = await read({ path, find_text: 'blue linen' })
+  assert.deepEqual(found.image_paths, ['notes/blue linen.png'])
+  assert.deepEqual(found.image_line_offsets, [intro.length + opening.length])
+  assert.deepEqual(found.image_context_lines, { 0: [intro.length] })
+  assert.equal((await read({ path, find_text: 'reject.png' })).image_paths, undefined)
+}
