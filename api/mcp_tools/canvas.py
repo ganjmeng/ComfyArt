@@ -3346,7 +3346,8 @@ SPECS: dict[str, dict] = {
          "keep_visible": {**_IMAGE_BOUNDS, "description":
              "With required_upload or required_skill_image, repeat place_image keep_visible normalized original bounds to check "
              "the current crop and frame before export. Requires a direct rectangular image. "
-             "detail_checked confirms geometry only. Inspect the PNG for occlusion and legibility."},
+             "detail_checked confirms geometry only. required_detail_covered flags full coverage of this region by "
+             "one higher opaque solid hex rectangle. Check required_image_covered too. Inspect the rendered PNG."},
          "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
                                      ["ask_id", "question_id"])},
         ["id", "width", "height"], timeout=SLOW_S),

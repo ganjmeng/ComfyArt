@@ -313,8 +313,9 @@ async function main() {
   const next = await skillTool({ action: 'resources', id: second, limit: 1, offset: page.next_offset }) as any
   assert.deepEqual(next.resources, [{ path, kind: 'image' }])
   assert.equal(next.next_offset, null)
-  const alias = await tool('alias', { action: 'read', name: 'identity KIT' })
-  assert.equal(alias.id, first)
+  await measure('alias', () => assert.rejects(
+    skillTool({ action: 'read', name: 'identity KIT' }), /Ambiguous skill name/,
+  ))
   const result = await tool('image', { action: 'read', id: second, path })
   assert.deepEqual([result.source_width, result.source_height], [2, 2])
   assert.deepEqual(result.skill_image, { id: second, path })
@@ -361,7 +362,7 @@ async function main() {
   assert.deepEqual(measuredReads, {
     list: definitions,
     resources: [definition, imageIndex],
-    alias: [...definitions, `${folder(first)}/images.json`],
+    alias: definitions,
     image: [definition, imageIndex],
     text: [definition, imageIndex, `${folder(second)}/files/${textPath}`],
     place: [imageIndex],
@@ -605,6 +606,16 @@ async function main() {
   assert.equal((await inspectImage(secondImage)).required_image_covered, true)
   mask.opacity = 0.5
   assert.equal((await inspectImage(upload)).required_image_covered, undefined)
+  // After cropping, the protected part spans x=14..49 and y=26..86.
+  mask.opacity = 1
+  Object.assign(mask, { x: 14, y: 26 })
+  Object.assign(mask.props, { w: 35, h: 60 })
+  const protectedImage = await inspectImage({ ...secondImage, keep_visible: detail })
+  assert.equal(protectedImage.required_detail_covered, true)
+  assert.equal(protectedImage.required_image_covered, undefined)
+  assert.equal((await inspectImage({ ...upload, keep_visible: detail })).required_detail_covered, true)
+  mask.props.w--
+  assert.equal((await inspectImage({ ...upload, keep_visible: detail })).required_detail_covered, undefined)
   shapes.delete(mask.id)
   await assert.rejects(exportBoard(other, upload), /required_upload/)
   assert.deepEqual(await check(), [0])
@@ -716,9 +727,9 @@ async function main() {
   const originalFiles = skillFiles.get(imageList)!
   skillFiles.set(imageList, JSON.stringify({ [path]: 'https://example.invalid/private.png' }))
   await assert.rejects(skillTool({ action: 'read', id: second, path }), /installed local image/)
-  const preview = async (input: object) => LAYOUT_HANDLERS.view_canvas(editor, input, () => {}, '')
-  await assert.rejects(preview({ skill_image: result.skill_image, ids: [id] }), /alone/)
-  await assert.rejects(preview({ skill_image: result.skill_image }), /installed local image/)
+  const previewSource = async (input: object) => LAYOUT_HANDLERS.view_canvas(editor, input, () => {}, '')
+  await assert.rejects(previewSource({ skill_image: result.skill_image, ids: [id] }), /alone/)
+  await assert.rejects(previewSource({ skill_image: result.skill_image }), /installed local image/)
   await assert.rejects(place(args), /installed local image/)
   assert.equal(requests.length, reads, 'an untrusted stored URL was never resolved')
   skillFiles.set(imageList, originalFiles)

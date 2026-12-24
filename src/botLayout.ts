@@ -622,6 +622,7 @@ function checkExportDetail(editor: Editor, frame: TLFrameShape, id: TLShapeId, d
       p.x <= frame.props.w + 1e-6 && p.y <= frame.props.h + 1e-6)) {
     throw new CanvasInputError('Artboard clips keep_visible. Check image position and rotation before export.')
   }
+  return corners
 }
 
 function overlapsBox(box: Box, width: number, height: number) {
@@ -630,7 +631,8 @@ function overlapsBox(box: Box, width: number, height: number) {
 
 // Test both rectangles' local axes so rotation and mere edge contact do not
 // create spurious intersections. An image box says nothing about pixel alpha.
-function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, siblings: readonly TLShapeId[], frame: TLFrameShape) {
+function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, siblings: readonly TLShapeId[], frame: TLFrameShape,
+  detail?: ReturnType<typeof checkExportDetail>) {
   const at = siblings.indexOf(shape.id)
   const { w, h } = shape.props
   if (at < 0 || !(w > 0 && h > 0)) return
@@ -645,6 +647,7 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
     if (!overlapsBox(Box.FromPoints(local), w, h)) return 'outside'
   }
   let image = false
+  let detailCovered = false
   for (let i = at + 1; i < siblings.length; i++) {
     const layer = editor.getShape(siblings[i])
     if (shape.type === TEXT && !image && layer?.type === 'image' && layer.opacity > 0 && !editor.isShapeHidden(layer)) {
@@ -659,10 +662,15 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
     const p = layer.props
     if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' ||
         !/^#(?:[a-f0-9]{3}f?|[a-f0-9]{6}(?:ff)?)$/i.test(p.fill.trim()) || editor.isShapeHidden(layer)) continue
-    const local = editor.getShapeLocalTransform(layer).clone().invert().applyToPoints(corners)
-    if (local.every(({ x, y }) => x >= -1e-6 && y >= -1e-6 && x <= p.w + 1e-6 && y <= p.h + 1e-6)) return 'covered'
+    const inverse = editor.getShapeLocalTransform(layer).clone().invert()
+    const covers = (points: typeof corners) => inverse.applyToPoints(points).every(({ x, y }) =>
+      x >= -1e-6 && y >= -1e-6 && x <= p.w + 1e-6 && y <= p.h + 1e-6)
+    if (covers(corners)) return 'covered'
+    // A small panel can hide the protected part alone. Keep checking for a
+    // later panel covering the entire image, which takes precedence.
+    if (detail && !detailCovered) detailCovered = covers(detail)
   }
-  return image ? 'image' : undefined
+  return detailCovered ? 'detail' : image ? 'image' : undefined
 }
 
 // WCAG relative luminance for opaque sRGB hex colors. Unknown paint stays
@@ -822,11 +830,10 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         }
         const layer = shapeOf(editor, matches[0])
         hiddenImage = hidden(layer)
+        const detail = args.keep_visible === undefined ? undefined
+          : checkExportDetail(editor, frame, layer.id, args.keep_visible)
         if (!hiddenImage && layer.type === 'image' && layer.parentId === frame.id) {
-          imageObstruction = boxObstruction(editor, layer, siblings, frame)
-        }
-        if (args.keep_visible !== undefined) {
-          checkExportDetail(editor, frame, layer.id, args.keep_visible)
+          imageObstruction = boxObstruction(editor, layer, siblings, frame, detail)
         }
       }
       currentFrame()
@@ -861,6 +868,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       ...(hiddenImage && (upload !== undefined ? { required_upload_hidden: true } : { required_skill_image_hidden: true })),
       ...(imageObstruction === 'outside' && { required_image_outside: true }),
       ...(imageObstruction === 'covered' && { required_image_covered: true }),
+      ...(imageObstruction === 'detail' && { required_detail_covered: true }),
       ...(requiredOverflows.length && { required_text_overflows: requiredOverflows }),
       ...(args.keep_visible !== undefined && { detail_checked: true }),
     }
