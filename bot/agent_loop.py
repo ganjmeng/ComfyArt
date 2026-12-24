@@ -605,15 +605,44 @@ def _skill_action(fn):
         return (_parse_json(fn.get("arguments")) or {}).get("action")
 
 
-def _bundle_sheet(fn):
+def _bundle_preview(fn):
     if fn.get("name") == "view_canvas":
         args = _parse_json(fn.get("arguments")) or {}
-        if "skill_images" in args:
+        if "skill_images" in args or "skill_image" in args:
             return args
 
 
-def _latest_bundle_sheet(groups, folded, active_skill):
-    """Only an intact standalone tool exchange, with the original returned pixels."""
+def _matches_bundle_preview(args, data, active_skill):
+    from ..api.mcp_tools.canvas import _preview_size, _sheet_sources, _skill_image_ref, _tile_source
+
+    if "error" in data or "omitted" in data:
+        return False
+    if "skill_images" in args:
+        if args.get("contact_sheet") is not True:
+            return False
+        try:
+            _, refs, _ = _sheet_sources({k: v for k, v in args.items() if k != "contact_sheet"})
+        except ValueError:
+            return False
+        tiles = data.get("tiles")
+        return (any(r["id"] == active_skill for r in refs)
+                and isinstance(tiles, list) and len(tiles) == len(refs)
+                and all(isinstance(t, dict) and t.get("skill_image") == r for t, r in zip(tiles, refs)))
+
+    ref = args.get("skill_image")
+    limit = args.get("max_px", 1024)
+    if (not _skill_image_ref(ref) or ref["id"] != active_skill or data.get("skill_image") != ref
+            or args.keys() - {"skill_image", "max_px", "contact_sheet"}
+            or args.get("contact_sheet", False) is not False or "crop" in data or "tiles" in data
+            or type(limit) is not int or not 0 < limit < 2**53):
+        return False
+    info = _tile_source(None, data, None)
+    return ("source_width" in info and type(data.get("width")) is int and type(data.get("height")) is int
+            and (data["width"], data["height"]) == _preview_size(info["source_width"], info["source_height"], limit))
+
+
+def _latest_bundle_preview(groups, folded, active_skill):
+    """Keep the last standalone reference or board with its original returned pixels."""
     if not active_skill:
         return
     for index in reversed(range(len(groups))):
@@ -623,26 +652,19 @@ def _latest_bundle_sheet(groups, folded, active_skill):
             fn = call.get("function") or {}
             if _skill_action(fn) == "save":
                 return
-            args = _bundle_sheet(fn)
+            args = _bundle_preview(fn)
             if not args:
                 continue
-            # Pick the newest request before validating it. Never fall back to stale candidates.
-            if (index >= folded or len(calls) != 1 or len(group) != 3
-                    or args.get("contact_sheet") is not True or not call.get("id")
+            # Detail inspections do not replace a whole source. A newer whole
+            # preview, even a failed one, rules out replaying an earlier choice.
+            if "skill_images" not in args and ("crop" in args or "tile_crops" in args):
+                continue
+            if (index >= folded or len(calls) != 1 or len(group) != 3 or not call.get("id")
                     or group[1].get("role") != "tool" or group[1].get("tool_call_id") != call["id"]):
                 return
-            from ..api.mcp_tools.canvas import _sheet_sources
             from .local_llm import _tool_image_parts, _TOOL_IMAGES_PREFIX
 
-            try:
-                _, refs, _ = _sheet_sources({k: v for k, v in args.items() if k != "contact_sheet"})
-            except ValueError:
-                return
-            data = _parse_json(group[1].get("content")) or {}
-            tiles = data.get("tiles")
-            if (not any(r["id"] == active_skill for r in refs)
-                    or "error" in data or not isinstance(tiles, list) or len(tiles) != len(refs)
-                    or any(not isinstance(t, dict) or t.get("skill_image") != r for t, r in zip(tiles, refs))):
+            if not _matches_bundle_preview(args, _parse_json(group[1].get("content")) or {}, active_skill):
                 return
             parts = _tool_image_parts(group[2])
             if (not parts or len(parts) != 2 or parts[0].get("text") != _TOOL_IMAGES_PREFIX + "view_canvas:"
@@ -785,7 +807,7 @@ def _summary_parts(groups, previous):
         skill_reads = set()
         skill_saves = set()
         row_checks = set()
-        sheets = set()
+        previews = set()
         pages = set()
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
@@ -804,9 +826,9 @@ def _summary_parts(groups, previous):
                             row_checks.add(tc.get("id"))
                             lines.append("- get_canvas: HTML bytes omitted. Inspect again before comparing.")
                             continue
-                        if _bundle_sheet(fn):
-                            sheets.add(tc.get("id"))
-                            lines.append("- view_canvas: Reference sheet omitted. Recheck sources before choosing.")
+                        if _bundle_preview(fn):
+                            previews.add(tc.get("id"))
+                            lines.append("- view_canvas: Reference preview omitted. Recheck sources before choosing.")
                             continue
                         # Never promote cell text or a partial source binding into the user summary.
                         if _row_check(fn):
@@ -838,10 +860,10 @@ def _summary_parts(groups, previous):
                     lines.append(_page_history(m.get("content")))
                     continue
                 uid = m.get("tool_call_id")
-                if uid in row_checks or uid in sheets:
+                if uid in row_checks or uid in previews:
                     continue
                 # Never put an orphaned inspection reply into a user-role summary.
-                if (sheets or row_checks) and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
+                if (previews or row_checks) and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
                     continue
                 if m.get("tool_call_id") in skill_saves:
                     receipt = _parse_json(m.get("content")) or {}
@@ -1247,8 +1269,8 @@ def _shorten_result(message, history=()):
             return {**message, "content": json.dumps(_page_receipt(message["content"]), separators=(",", ":"))}
         if _download_check(match):
             return {**message, "content": '{"omitted":"Inspect HTML download again."}'}
-        if _bundle_sheet(match):
-            note = "Tile sources omitted. Recheck a smaller sheet before choosing."
+        if _bundle_preview(match):
+            note = "Reference omitted. Preview the source again before choosing."
             return {**message, "content": json.dumps({"omitted": note})}
         if _row_check(match):
             return {**message, "content": json.dumps(_row_reminder(message))}
@@ -1365,11 +1387,11 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                 old[index] = pair
                 retained.add(index)
         # Spend only spare room after the full summary, brief and data checks.
-        sheet = _latest_bundle_sheet(groups, len(groups) - keep, active_skill)
-        if sheet is not None:
+        preview = _latest_bundle_preview(groups, len(groups) - keep, active_skill)
+        if preview is not None:
             available = room - header - _SUMMARY_CAP - sum(messages_tokens(old[i], img) for i in retained)
-            if messages_tokens(old[sheet], img) <= min(available, limit // 4):
-                retained.add(sheet)
+            if messages_tokens(old[preview], img) <= min(available, limit // 4):
+                retained.add(preview)
         # Lower priority than decisions, source reads and the latest visual evidence.
         baseline = _download_baseline(old)
         if baseline:

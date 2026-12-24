@@ -739,6 +739,18 @@ def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
 
     result = fit()
     assert result[result.index(sheet[0]):][:3] == sheet
+    # A final single-image inspection supersedes the earlier candidate board.
+    ref = {"id": "moon", "path": "marks/final.png"}
+    final = step("final", "view_canvas", {"skill_image": ref, "max_px": 320}, {
+        "skill_image": ref, "source_width": 640, "source_height": 360, "width": 320, "height": 180,
+    })
+    final.append({**sheet[2], "content": [sheet[2]["content"][0],
+                  {"type": "image_url", "image_url": {"url": "data:image/png;base64,ZGVm"}}]})
+    result = fit(final)
+    assert result[result.index(final[0]):][:3] == final and sheet[2] not in result
+    for output in (fit(final[:2]), fit([final[0], sheet[1], final[2]]), fit(final, keep_screenshots=0)):
+        assert final[2] not in output and sheet[2] not in output and "marks/final.png" not in str(output)
+
     wrong = step("wrong", "view_canvas", args, {"tiles": [{"skill_image": r} for r in reversed(refs)]})
     orphan = [wrong[0], {**wrong[1], "tool_call_id": "orphan"}, sheet[2]]
     for output in (fit(keep_screenshots=0), fit([*wrong, sheet[2]]), fit(orphan),
