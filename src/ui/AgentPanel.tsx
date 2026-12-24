@@ -87,6 +87,10 @@ async function resend(editor: Editor, m: BotMessage) {
     skillNoticeAtom.set(t('skillsDialog.notFound', chip.name ?? chip.skill_id))
     return
   }
+  if (chip?.name && !skill) {
+    skillNoticeAtom.set(`${t('bot.skill')} · ${chip.name} — ${t('agentPanel.referenceUnavailable')}`)
+    return
+  }
   const selected = skill && chip?.preset_id ? withPreset(skill, chip.preset_id) : skill
   if (chip?.preset_id && selected?.activePreset !== chip.preset_id) {
     skillNoticeAtom.set(t('agentPanel.presetUnavailable'))

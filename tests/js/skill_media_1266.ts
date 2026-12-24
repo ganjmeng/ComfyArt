@@ -124,6 +124,7 @@ async function main() {
   assert.equal(selected?.images?.[path], JSON.parse(skillFiles.get(imageIndex)!)[path])
   assert.ok(textReads.slice(offset).every(p => p.startsWith(folder(second) + '/')))
   assert.equal(await loadSelectedSkill('missing-id', 'Identity kit'), undefined)
+  assert.equal(await loadSelectedSkill(undefined, 'Identity kit'), undefined)
   await assert.rejects(loadSelectedSkill(first), SyntaxError)
   assert.deepEqual(await skillTool({ action: 'resources', id: second, limit: 1 }), page)
   const canvasCopy = await place({ ...args, skill_image: undefined, id })

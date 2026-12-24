@@ -978,14 +978,16 @@ async function loadSkillDefinitions(folders: Map<string, string[]>, keys?: strin
 }
 
 /** Reopen one selection without loading every installed package's resources.
- * Legacy messages only have a name, so match definitions in catalog order.
+ * Legacy messages only have a name. Require a unique definition.
  * An explicit ID must never fall back to another installation by name. */
 export async function loadSelectedSkill(id?: string, legacyName?: string): Promise<Skill | undefined> {
   if (!id && !legacyName) return
   const folders = await installedSkillFolders()
   if (!id) {
-    const match = (await loadSkillDefinitions(folders)).find(s => s.name === legacyName)
-    if (!match?.custom) return match
+    const matches = (await loadSkillDefinitions(folders)).filter(s => s.name === legacyName)
+    if (matches.length !== 1) return
+    const [match] = matches
+    if (!match.custom) return match
     id = match.id
   }
   const paths = folders.get(id)
