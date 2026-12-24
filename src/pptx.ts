@@ -5,6 +5,7 @@ import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { cssFamily, pptxFontFace, withFontFallback } from './fontName'
 import { t } from './i18n'
+import { inlinePixels } from './inlineFontSize'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
@@ -179,27 +180,6 @@ function displayRuns(parts: string[], transform: string): string[] {
   })
 }
 
-// RichView renders inline sizes relative to the text layer, before slide scaling.
-// Preserve legacy numeric px values. Context-dependent lengths need the canvas.
-function inlinePixels(size: unknown, base: number) {
-  if (typeof size === 'number') return size
-  if (typeof size !== 'string') return NaN
-  const match = /^(\+?\d*\.?\d+)(px|em|%|pt|pc|in|cm|mm|q)?$/i.exec(size.trim())
-  if (!match) return NaN
-  const n = Number(match[1])
-  switch (match[2]?.toLowerCase()) {
-    case 'em': return n * base
-    case '%': return n * base / 100
-    case 'pt': return n * 96 / 72
-    case 'pc': return n * 16
-    case 'in': return n * 96
-    case 'cm': return n * 96 / 2.54
-    case 'mm': return n * 96 / 25.4
-    case 'q': return n * 96 / 101.6
-    default: return n
-  }
-}
-
 function textRuns(doc: RichDoc, k: number, p: TextShape['props'], opacity: number): PptxGenJS.TextProps[] | null {
   const { color: baseColor, decoration, transform } = p
   const paragraphs = doc.content ?? []
@@ -211,7 +191,7 @@ function textRuns(doc: RichDoc, k: number, p: TextShape['props'], opacity: numbe
     return nodes.map((n, j) => {
       const style = n.marks?.find((m) => m.type === 'textStyle')?.attrs ?? {}
       const color = style.color || baseColor
-      const size = style.fontSize ? inlinePixels(style.fontSize, p.size) : undefined
+      const size = style.fontSize ? inlinePixels(style.fontSize, p.size, true) : undefined
       if (size !== undefined && (!Number.isFinite(size) || size <= 0)) needsCanvas = true
       return {
         text: text[j],
@@ -410,7 +390,7 @@ function hasMixedMetrics(p: TextShape['props']) {
         const { fontFamily, fontSize } = mark.attrs ?? {}
         if (fontFamily && cssFamily(fontFamily) !== cssFamily(p.font)) return true
         // Unit conversion (e.g. 6.35mm to 24px) can leave a fractional rounding error.
-        if (fontSize && Math.abs(inlinePixels(fontSize, p.size) - p.size) > 1e-6) return true
+        if (fontSize && Math.abs(inlinePixels(fontSize, p.size, true) - p.size) > 1e-6) return true
       }
     }
   }
