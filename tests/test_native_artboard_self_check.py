@@ -541,6 +541,16 @@ def test_unnamed_exports_fill_each_size_once_per_request():
     live = {**LIVE, square["id"]: ArtboardState((1080, 1080), CURRENT_REVISION)}
     result = agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live)
     assert result.passed and result.placed_ids == [square["id"], FRAME]
+    single = "请导出 2048×1152 的 PNG，并使用 1080×1080 的参考图。"
+    assert agent_loop._check_delivery(single, blocks, canvas_export_revisions=live).placed_ids == [FRAME]
+    assert not agent_loop._check_delivery(single, blocks[2:], canvas_export_revisions=live).passed
+    listed = "Export PNGs at 2048x1152 and 1080x1080 using the 720x900 reference image."
+    pending = agent_loop._check_delivery(listed, blocks[:2], canvas_export_revisions=live)
+    assert agent_loop._missing_export_sizes(listed, pending) == "2. 1080×1080"
+    assert agent_loop._check_delivery(listed, blocks, canvas_export_revisions=live).passed
+    for suffix in (" as JPG.", " and a 720x900 PNG."):
+        extra = listed[:-1] + suffix
+        assert agent_loop._export_targets(extra) == extra
     for listed in ("Export PNGs at 1080x1080 and 2048x1152.", "请导出 PNG，尺寸为 1080×1080 和 2048×1152。"):
         partial = agent_loop._check_delivery(listed, blocks[:2], canvas_export_revisions=live)
         assert partial.missing == 1 and agent_loop._missing_export_sizes(listed, partial) == "1. 1080×1080"

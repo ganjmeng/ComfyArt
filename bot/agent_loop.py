@@ -1374,6 +1374,32 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
 # ---------------------------------------------------------------------------
 
 
+# Only a terminal input phrase. A further action, format or alternative can
+# change what must be delivered. Keep it for the ordinary receipt checks.
+_SIZED_REFERENCE = re.compile(
+    r"(?:(?:[，,]\s*(?:[并並]\s*)?|[并並]\s*)使用\s*"
+    r"|(?:,\s*|\b)(?:using|based on)\s+(?:(?:an?|the)\s+)?)"
+    rf"{sc_mod._EXPORT_DIMENSIONS.pattern}(?:\s*(?:px|像素))?(?:\s*的)?\s*{sc_mod._INPUT_ROLE}"
+    r"(?=[ \t]*(?:[。.!?！？；;\n]|$))", re.I,
+)
+
+
+def _export_targets(text: str) -> str:
+    """Separate a sized reference from an explicit PNG size in the same request."""
+    match = _SIZED_REFERENCE.search(text)
+    if not match or any(m.start() < match.end() and match.start() < m.end()
+                        for m in sc_mod._TEXT_LITERALS.finditer(text)):
+        return text
+    sentence = sc_mod._SENTENCE_END.split(text[:match.start()])[-1]
+    clauses = sc_mod._export_clauses(sentence)
+    if len(clauses) != 1:
+        return text
+    target = sc_mod._CANVAS_REFERENCE.sub(" ", sc_mod._TEXT_LITERALS.sub(" ", clauses[0]))
+    if not re.search(r"(?<![a-z])pngs?(?![a-z0-9])", target, re.I) or not sc_mod._EXPORT_DIMENSIONS.search(target):
+        return text
+    return text[:match.start()].rstrip(" \t") + text[match.end():]
+
+
 def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int]]:
     """Match one list of unnamed sizes. Preserve ordered or reviewed bindings."""
     clauses = sc_mod._export_clauses(sc_mod._delivery_scope(text))
@@ -1560,7 +1586,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
 def _missing_export_sizes(text, check, *, receipts=False):
     if not check.from_native_export or not check.goal or check.text_replacements:
         return ""
-    sizes = _requested_export_sizes(text, check.goal)
+    sizes = _requested_export_sizes(_export_targets(text), check.goal)
     if not sizes:
         return ""
     exports = check.artboard_exports
@@ -1578,6 +1604,7 @@ def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfChe
 
     # A live read is authoritative. If it fails, don't count a deleted draft.
     candidates = remaining_shape_ids(blocks) if canvas_ids is None else canvas_ids
+    text = _export_targets(text or "")
     check = sc_mod.check(text, blocks, candidates, **evidence)
     if canvas_ids is None and not check.from_native_export:
         check.canvas_checked = False
