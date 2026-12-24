@@ -92,6 +92,23 @@ def test_design_and_linked_style_read_in_parallel_are_indivisible():
     assert not _design_reads([batch], 1, "set", cost * 2, 1024)
 
 
+def test_parallel_design_reads_bind_replies_by_id_without_reordering():
+    def read(uid, path, text):
+        return step(uid, "skill", {"action": "read", "id": "lino", "path": path},
+                    {"id": "lino", "path": path, "content": text})
+
+    contract, style = read("style", "design-contract.md", "Keep the price next to tools included.")
+    handoff, door = read("door", "implementation-handoff.md", "Enter at gate C.")
+    turn = {"role": "assistant", "tool_calls": contract["tool_calls"] + handoff["tool_calls"]}
+    batch = [turn, door, style]
+    cost = messages_tokens(batch)
+    assert _design_reads([batch], 1, "lino", cost, 1024) == {0}
+    assert batch == [turn, door, style]
+    assert not _design_reads([batch], 1, "lino", cost - 1, 1024)
+    for bad in (door, {**style, "tool_call_id": "other"}, {**style, "content": door["content"]}):
+        assert not _design_reads([[turn, door, bad]], 1, "lino", cost * 2, 1024)
+
+
 def test_design_entry_and_default_palette_survive_later_style_pages():
     args = {"action": "read", "id": "field-sheet"}
     entry = step("brief", "skill", args, {

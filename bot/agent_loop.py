@@ -1432,8 +1432,11 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         records = []
         targets = []
         entry = None
-        for slot in reversed(range(len(calls))):
-            call = calls[slot]
+        # Parallel replies can arrive in a different order. Keep the original
+        # turn intact and require a unique tool reply for every call.
+        replies = {m["tool_call_id"]: m for m in group[1:]
+                   if m.get("role") == "tool" and isinstance(m.get("tool_call_id"), str)}
+        for call in reversed(calls):
             fn = call.get("function") or {}
             if fn.get("name") != "skill":
                 continue
@@ -1460,11 +1463,10 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 seen_pages.add((path, offset))
             if len(group) != len(calls) + 1:
                 continue
-            reply = group[slot + 1]
             uid = call.get("id")
-            if (reply.get("role") != "tool" or not isinstance(uid, str) or not uid
-                    or reply.get("tool_call_id") != uid):
+            if not isinstance(uid, str) or not uid or uid not in replies:
                 continue
+            reply = replies[uid]
             data = _skill_read_data(reply.get("content"))
             # A display name can belong to multiple installations. The reader's
             # resolved id is authoritative, including for name-based cache hits.
