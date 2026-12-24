@@ -251,10 +251,14 @@ const inertMarkup = /<(?:pre|code|template|noscript|script|style)(?=[\s/>])|\shi
 
 // Preview grids often wrap a thumbnail in a link to a different asset.
 // Parse inertly and key by source position: table recovery can reorder nodes.
-function galleryImages(source: string) {
+function galleryImages(source: string, hits: number[] = []) {
+  // Track only search hits. A caption is associated with the nearest figure,
+  // and only if one visible image and one caption make the pairing unambiguous.
+  type Figure = { images: number[]; captions: number }
+  const captions = new Map<number, Figure | undefined>()
   const images = new Map<number, { src: string; end: number }>()
   const ignored = new Uint8Array(imageTag.test(source) || inertMarkup.test(source) ? source.length : 0)
-  if (!ignored.length) return { images, ignored }
+  if (!ignored.length) return { images, ignored, captions }
   // An unclosed example such as <pre> in a Markdown code block must not
   // swallow the rest of the gallery. Preserve offsets across skipped spans.
   const prose: string[] = []
@@ -266,15 +270,31 @@ function galleryImages(source: string) {
     cursor = at + text.length
   }
   prose.push(' '.repeat(source.length - cursor))
-  const root = parseFragment(prose.join(''), { sourceCodeLocationInfo: true })
-  const pending: [DefaultTreeAdapterTypes.Node, boolean][] = [[root, false]]
+  const markup = prose.join('')
+  const root = parseFragment(markup, { sourceCodeLocationInfo: true })
+  const pending: [DefaultTreeAdapterTypes.Node, boolean, Figure?, boolean?][] = [[root, false]]
   while (pending.length) {
-    const [node, parentHidden] = pending.pop()!
-    let hidden = parentHidden
+    let [node, hidden, figure, caption] = pending.pop()!
     if ('tagName' in node) {
       const loc = node.sourceCodeLocation
       hidden ||= ['pre', 'code', 'template', 'noscript', 'script', 'style'].includes(node.tagName)
         || node.attrs.some(attr => !attr.namespace && attr.name === 'hidden')
+      if (hits.length && node.namespaceURI === html.NS.HTML) {
+        if (node.tagName === 'figure') {
+          figure = { images: [], captions: 0 }
+          caption = false
+        } else if (node.tagName === 'figcaption') {
+          caption = true
+          if (node.parentNode?.nodeName !== 'figure') figure = undefined
+          if (figure && !hidden) figure.captions++
+          // Even an ambiguous or hidden caption must not pick up a neighbour on its line.
+          if (loc) for (const at of hits) {
+            if (at >= loc.startOffset && at < loc.endOffset) captions.set(at, undefined)
+          }
+        } else if (!hidden && node.tagName === 'img' && figure) {
+          figure.images.push(loc?.startTag?.endOffset ?? -1)
+        }
+      }
       // Mask individual text nodes, not whole containers. HTML table
       // recovery can move a visible sibling inside the same source span.
       if (loc?.startTag) ignored.fill(1, loc.startOffset, loc.startTag.endOffset)
@@ -283,16 +303,20 @@ function galleryImages(source: string) {
         const src = node.attrs.find(attr => !attr.namespace && attr.name === 'src')?.value.trim()
         if (loc?.startTag && src) images.set(loc.startOffset, { src, end: loc.startTag.endOffset })
       }
-    } else if (hidden && node.nodeName === '#text' && node.sourceCodeLocation) {
-      ignored.fill(1, node.sourceCodeLocation.startOffset, node.sourceCodeLocation.endOffset)
+    } else if (node.nodeName === '#text' && node.sourceCodeLocation) {
+      const { startOffset, endOffset } = node.sourceCodeLocation
+      if (hidden) ignored.fill(1, startOffset, endOffset)
+      else if (caption && figure) for (const at of hits) {
+        if (at >= startOffset && at < endOffset && markup[at] === source[at]) captions.set(at, figure)
+      }
     }
-    if ('childNodes' in node) for (const child of node.childNodes) pending.push([child, hidden])
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push([child, hidden, figure, caption])
   }
-  return { images, ignored }
+  return { images, ignored, captions }
 }
 
-function* localImageLinks(source: string, guides: boolean) {
-  const { images, ignored } = galleryImages(source)
+function* localImageLinks(source: string, guides: boolean, gallery: ReturnType<typeof galleryImages>) {
+  const { images, ignored } = gallery
   const references = new Map<string, string>()
   if ((source.includes('![') || source.includes('][')) && source.includes(']:')) {
     // A wrapped definition can start a block or follow another definition.
@@ -352,9 +376,10 @@ function* localImageLinks(source: string, guides: boolean) {
 }
 
 // Resolve against this installed bundle, never a URL or a basename.
-function* bundledUses(source: string, files: Record<string, string> | Set<string>, documentPath: string) {
+function* bundledUses(source: string, files: Record<string, string> | Set<string>, documentPath: string,
+  gallery = galleryImages(source)) {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
-  for (const { target, offset, tagEnd } of localImageLinks(source, files instanceof Set)) {
+  for (const { target, offset, tagEnd } of localImageLinks(source, files instanceof Set, gallery)) {
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
@@ -395,20 +420,26 @@ export function linkedDesignImages(source: string, images: Record<string, string
 
 export function matchingDesignImages(source: string, images: Record<string, string>, documentPath: string,
   hits: { line_offsets: number[]; match_offsets: number[] } | { from: number; to: number }) {
-  const atLines = new Set('line_offsets' in hits ? hits.line_offsets : [])
+  const gallery = galleryImages(source, 'match_offsets' in hits ? hits.match_offsets : [])
   const matchingLine = (offset: number, tagEnd?: number) => {
     // Attribute a split line to one page. Decode against the entire guide
     // so that fences, hidden elements and reference definitions still apply.
     if ('from' in hits) return offset >= hits.from && offset < hits.to ? offset : undefined
-    if (atLines.has(offset)) return offset
-    // A wrapped image may put searchable text on a later line.
-    if (tagEnd !== undefined) return hits.line_offsets.find((start, i) => start > offset && hits.match_offsets[i] < tagEnd)
+    return hits.line_offsets.find((start, i) => {
+      const at = hits.match_offsets[i]
+      if (gallery.captions.has(at)) {
+        const figure = gallery.captions.get(at)
+        return figure?.captions === 1 && figure.images.length === 1 && figure.images[0] === tagEnd
+      }
+      // A wrapped image may put searchable text on a later line.
+      return start === offset || (tagEnd !== undefined && start > offset && at < tagEnd)
+    })
   }
   const matches = new Map<string, { offset: number; uses: number[] }>()
   const seen = new Map<string, number[]>()
   // Captions and restrictions may precede the search hit, or follow it under
   // another label. Keep the document order of hits, independent of first use.
-  for (const { path, offset, tagEnd } of bundledUses(source, images, documentPath)) {
+  for (const { path, offset, tagEnd } of bundledUses(source, images, documentPath, gallery)) {
     const hit = matches.get(path)
     if (hit) {
       if (offset !== hit.offset) addUse(hit.uses, offset)

@@ -469,6 +469,26 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.equal(last.image_repeat_lines, undefined)
 }
 
+// A figure caption identifies its own image, even if a different image shares its line.
+{
+  const path = 'folio/references.md'
+  const lead = '📻 Editions\r\n<figure>\r\n'
+  const image = '<a href="wide.png"><img src="tall%20cover.png"></a><img hidden src="wide.png">\r\n'
+  const caption = '<figcaption>Use <b>portrait crop</b> on phones</figcaption></figure>'
+  const next = '<figure><img src="wide.png"><figcaption>For desktop</figcaption></figure>'
+  const read = await install({
+    [path]: lead + image + caption + next + '\n<figure><img src="wide.png"><img src="tall%20cover.png">\n'
+      + '<figcaption>Both editions</figcaption></figure>',
+    'folio/tall cover.png': 'cover', 'folio/wide.png': 'wide', 'tall cover.png': 'unrelated',
+  })
+  const phone = await read({ path, find_text: 'portrait crop' })
+  assert.deepEqual(phone.image_paths, ['folio/tall cover.png'])
+  assert.deepEqual(phone.image_line_offsets, [lead.length + image.length])
+  assert.equal(phone.image_context_lines[0][0], lead.length)
+  assert.deepEqual((await read({ path, find_text: 'For desktop' })).image_paths, ['folio/wide.png'])
+  assert.equal((await read({ path, find_text: 'Both editions' })).image_paths, undefined)
+}
+
 // A thumbnail in a linked HTML gallery can differ from the link destination.
 {
   const lead = '🌊 study\r\n'.repeat(410)

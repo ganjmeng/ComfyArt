@@ -1715,7 +1715,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       })
       if (!hits.line_offsets.length || !/\.md$/i.test(path) || !mayReferenceImages(raw)) return hits
       const links = matchingDesignImages(raw, await images(), path, hits)
-      return withMatchedImages(hits, links, 'Sample of bundled images on matching lines, paired with each first matching line offset. '
+      return withMatchedImages(hits, links, 'Sample of bundled images on matching lines or in a single-image figure with matching caption. Offsets locate the match. '
         + 'Check the full row and usage restrictions before reading a candidate by its exact path.')
     }
     const content = raw ?? ''
