@@ -339,6 +339,26 @@ def test_latest_oversized_question_folds_as_a_complete_answer():
     assert answer["selected"] == [options[1]] and answer["other_text"] == note
 
 
+def test_compact_card_keeps_the_selected_edit_through_a_second_fold():
+    from ComfyArt.bot.agent_loop import _ASK_ANSWER_LINE, _summarize
+
+    options = [{"id": key, "label": key.title()} for key in ("clay", "ink", "moss")]
+    edit = "票价改为 78 元，保留海浪。"
+    reasons = {"clay": "边框太粗" * 60, "ink": edit, "moss": "对比度太低" * 50}
+    card = step("review", "ask_user", {"questions": [
+        {"id": "cover", "options": options, "collect_option_reasons": True, "allow_other": True},
+    ]}, {"status": "answered", "answers": {
+        "cover": {"selected": ["ink"], "other_text": "A5", "option_reasons": reasons},
+    }})
+    summary = _summarize([card], cap=165)
+    for _ in range(2):
+        answer = json.loads(summary.splitlines()[0].removeprefix(_ASK_ANSWER_LINE))
+        assert answer["selected"] == [options[1]] and answer["other_text"] == "A5"
+        assert answer.get("option_reasons_partial") is True
+        assert answer["option_reasons"] == [{**options[1], "selected": True, "reason": edit}]
+        summary = _summarize([], previous=({"content": "Earlier steps\n" + summary},), cap=165)
+
+
 def test_oversized_option_label_keeps_id_and_user_copy():
     from ComfyArt.bot.agent_loop import _summarize, _ASK_ANSWER_LINE
 

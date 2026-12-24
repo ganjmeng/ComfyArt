@@ -878,6 +878,7 @@ def _answer_records(answers, cap=_SUMMARY_CAP):
         core = line
         if record and "option_reasons" in record:
             del record["option_reasons"]
+            record.pop("option_reasons_partial", None)
             core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
         size = text_tokens(core + "\n")
         # An option label can exceed the entire summary. Keep the selected
@@ -892,6 +893,35 @@ def _answer_records(answers, cap=_SUMMARY_CAP):
             if cost < size:
                 core, size = short, cost
         yield core, line, size
+
+
+def _fit_option_reasons(core: str, full: str, budget: int) -> str:
+    """Keep complete edits to the chosen direction before feedback on alternatives."""
+    if core == full or text_tokens(full + "\n") <= budget:
+        return full
+    original = _parse_json(full.removeprefix(_ASK_ANSWER_LINE)) or {}
+    reasons = original.get("option_reasons")
+    if not isinstance(reasons, list) or not reasons:
+        return core
+
+    record = _parse_json(core.removeprefix(_ASK_ANSWER_LINE))
+    if not record:
+        return core
+    # Retain the original option order and never turn a truncated instruction
+    # into a different request. The omission marker survives subsequent folds.
+    record["option_reasons_partial"] = True
+    kept = set()
+    best = core
+    for selected in (True, False):
+        for i, reason in enumerate(reasons):
+            if not isinstance(reason, dict) or reason.get("selected") is not selected:
+                continue
+            record["option_reasons"] = [r for j, r in enumerate(reasons) if j == i or j in kept]
+            candidate = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+            if text_tokens(candidate + "\n") <= budget:
+                kept.add(i)
+                best = candidate
+    return best
 
 
 def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
@@ -927,12 +957,9 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
         if full not in retained:
             continue
         core, size = retained[full]
-        extra = text_tokens(full + "\n") - size if full != core else 0
-        if extra <= cap:
-            answer_lines.append(full)
-            cap -= extra
-        else:
-            answer_lines.append(core)
+        line = _fit_option_reasons(core, full, size + cap)
+        answer_lines.append(line)
+        cap -= text_tokens(line + "\n") - size
     kept = []
     # Give newly folded results room even after the previous summary filled its budget.
     for line in reversed(lines):
