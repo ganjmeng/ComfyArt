@@ -1736,8 +1736,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "skill_images" in args:
                 images = args["skill_images"]
                 if (not isinstance(images, list) or not 1 <= len(images) <= 12
-                        or not all(_skill_image_ref(ref) for ref in images)):
+                        or not all(isinstance(ref, dict) and _skill_image_ref(
+                            {k: v for k, v in ref.items() if k != "element_id"}) for ref in images)):
                     raise ValueError("Use 1–12 installed skill_images with id and path")
+                image_ids = [ref["element_id"] for ref in images if "element_id" in ref]
+                if image_ids and (len(image_ids) != len(images)
+                                  or not all(isinstance(i, str) and re.fullmatch(r"\S{1,128}", i) for i in image_ids)
+                                  or len(set(image_ids)) != len(image_ids)):
+                    raise ValueError("Use distinct element_id values without spaces on all skill_images or none")
                 offline_review = await asyncio.to_thread(_offline_action_review, args.get("html"))
             args.pop("_table_rows", None)
             args.pop("_table_header", None)
@@ -2030,6 +2036,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if region:
                 result["detail_crop"] = region
         if action == "place_html":
+            ids_checked = result.pop("image_ids_checked", None) is True
             result.pop("actions_unverified", None)
             action_style = result.pop("action_style_review", None) is True
             nav_style = result.pop("navigation_style_review", None) is True
@@ -2048,6 +2055,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if type(count) is not int or count != len(args["skill_images"]):
                 result.pop("embedded_images", None)
                 result["images_unverified"] = "Keep the placed id. Check the saved page before claiming embedded images."
+            elif image_ids:
+                if ids_checked:
+                    result["image_ids_checked"] = True
+                else:
+                    result["images_unverified"] = "Keep the placed id. Check image positions before claiming a match."
         if action == "place_html":
             result.pop("currency_review", None)
             result.pop("quantity_review", None)
@@ -3451,9 +3463,12 @@ SPECS: dict[str, dict] = {
              "Each marked link must point to a unique local id without onclick, download or a different target. "
              "Fragment links do not open a closed dialog or popover. Check navigation_unverified. "
              "checked_links counts static links only. Visibility and interactions remain untested."},
-         "skill_images": {"type": "array", "minItems": 1, "maxItems": 12, "items": _SKILL_IMAGE,
+         "skill_images": {"type": "array", "minItems": 1, "maxItems": 12,
+             "items": _schema({**_SKILL_IMAGE["properties"], "element_id": _NAV_IDS["items"]}, ["id", "path"]),
              "description": "Offline static pages only. Embed approved installed raster originals (4 MiB total) "
              'in order using one <img data-skill-image="1" alt="..."> per entry, starting at 1. '
+             "For distinct roles supply element_id on every reference, matching the unique img id for its number. "
+             "Check image_ids_checked=true or images_unverified. Omit all element_id fields for ordinal matching alone. "
              "Include an explicit head. Omit src, srcset and picture. Inline CSS only. Scripts, forms and "
              "external resources are blocked. Returns embedded_images count. actions_unverified flags possible "
              "inactive controls and unresolved fragment, dialog or popover targets with up to 8 examples "

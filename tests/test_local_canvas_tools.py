@@ -993,6 +993,28 @@ async def test_place_html_confirms_embedded_skill_images(monkeypatch):
     assert await place(args) == {"id": "shape:page", "embedded_images": 1}
 
 
+async def test_place_html_checks_image_roles_before_claiming_a_match(monkeypatch):
+    wide = {"id": "atlas", "path": "wide.png", "element_id": "wide"}
+    narrow = {"id": "atlas", "path": "mobile.png", "element_id": "mobile"}
+    html = '<head></head><img id="mobile" data-skill-image="2" alt=""><img id="wide" data-skill-image="1" alt="">'
+    args = {"html": html, "skill_images": [wide, narrow]}
+    replies = iter([{}, {"image_ids_checked": 1}, {"image_ids_checked": True}])
+
+    async def submit(action, fields, *_, **kwargs):
+        assert action == "place_html" and fields == args
+        return {"id": "shape:station", "embedded_images": 2, **next(replies)}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    for bad in ({"id": "atlas", "path": "mobile.png"}, wide, dict(narrow, element_id="two words")):
+        with pytest.raises(ValueError, match="element_id"):
+            await place(dict(args, skill_images=[wide, bad]))
+    for _ in range(2):
+        result = await place(args)
+        assert result["id"] == "shape:station" and "images_unverified" in result and "image_ids_checked" not in result
+    assert await place(args) == {"id": "shape:station", "embedded_images": 2, "image_ids_checked": True}
+
+
 async def test_place_html_happy(bot_client):
     await _open(bot_client)
     html = """<!doctype html><a data-nav href="#intro">Read</a><h1 id="intro">Hi</h1>

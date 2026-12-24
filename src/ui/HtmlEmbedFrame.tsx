@@ -78,8 +78,12 @@ export function parseCheckedPage(source: string, sourceCodeLocationInfo = false)
 
 // Only replace attributes on parsed HTML images. Text, templates and script
 // strings that look like placeholders must never receive the package bytes.
-export function pageImageSlots(source: string, count: number) {
+export function pageImageSlots(source: string, count: number, elementIds?: (string | undefined)[]) {
   if (!Number.isInteger(count) || count < 1 || count > 12) throw new Error('Use 1–12 skill_images')
+  if (elementIds !== undefined && (!validIds(elementIds) || elementIds.length !== count)) {
+    throw new Error('Use a distinct element_id for every skill image or omit all of them')
+  }
+  const seen = new Set<string>()
   const doc = parseCheckedPage(source, true)
   const pending: DefaultTreeAdapterTypes.Node[] = [doc]
   const slots: { start: number; end: number }[] = []
@@ -90,6 +94,11 @@ export function pageImageSlots(source: string, count: number) {
     if (!('tagName' in node)) continue
     if (node.tagName === 'head' && node.parentNode?.nodeName === 'html') {
       head = node.sourceCodeLocation?.startTag?.endOffset
+    }
+    const id = elementIds && node.attrs.find(a => !a.namespace && a.name === 'id')?.value
+    if (id && elementIds?.includes(id)) {
+      if (seen.has(id)) throw new Error('Duplicate element_id for a skill image')
+      seen.add(id)
     }
     const key = 'data-skill-image'
     const marker = node.attrs.find(a => !a.namespace && a.name === key)
@@ -105,6 +114,9 @@ export function pageImageSlots(source: string, count: number) {
     }
     if (!/^[1-9]\d*$/.test(marker.value) || index >= count || slots[index]) {
       throw new Error('Match each skill_images entry to one unique data-skill-image number starting at 1')
+    }
+    if (elementIds && id !== elementIds[index]) {
+      throw new Error(`Image ${index + 1} does not match its element_id. Check the chosen reference and img id.`)
     }
     slots[index] = { start: location.startOffset, end: location.endOffset }
   }

@@ -88,6 +88,20 @@ async function main() {
     layer = { ...layer, props: { html: 'changed' } }
     await assert.rejects(pending, /changed/)
   }
+  // Issue the references in brief order. The mobile layout can come first in the DOM.
+  {
+    const lead = '<head></head><body>📷'
+    const portrait = '<img id="phone" data-skill-image="2" alt="Portrait">'
+    const wide = '<img id="desktop" data-skill-image="1" alt="Wide">'
+    const source = lead + portrait + wide
+    const ids = ['desktop', 'phone']
+    assert.deepEqual(pageImageSlots(source, 2, ids), pageImageSlots(source, 2))
+    assert.throws(() => pageImageSlots(source, 2, [...ids].reverse()), /element_id/)
+    assert.throws(() => pageImageSlots(source, 2, ['phone', 'phone']), /element_id/)
+    assert.throws(() => pageImageSlots(source, 2, ['desktop']), /element_id/)
+    assert.throws(() => pageImageSlots(source + '<span id="phone"></span>', 2, ids), /element_id/)
+    assert.throws(() => pageImageSlots(source.replace('id="phone"', ''), 2, ids), /element_id/)
+  }
   // Resolve by ordinal, even when the HTML order differs from the package image list.
   const top = '<head><meta charset="utf-8"></head><body>'
   const imageSlot = (n: number) => `<img alt="Print ${n}" data-skill-image="${n}">`

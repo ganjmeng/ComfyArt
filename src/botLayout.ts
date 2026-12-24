@@ -305,12 +305,14 @@ async function blobBase64(blob: Blob): Promise<string> {
 
 // The agent supplies references, never base64. Keep original bytes inside the
 // saved shape so an exported page needs neither an active skill nor a server.
-async function embedPageImages(source: string, images: { id: string; path: string }[]) {
+async function embedPageImages(source: string, images: { id: string; path: string; element_id?: string }[]) {
   if (!Array.isArray(images) || images.some(ref => !ref || typeof ref.id !== 'string' || !ref.id.trim()
-      || typeof ref.path !== 'string' || !ref.path.trim() || Object.keys(ref).length !== 2)) {
+      || typeof ref.path !== 'string' || !ref.path.trim()
+      || Object.keys(ref).some(key => !['id', 'path', 'element_id'].includes(key)))) {
     throw new CanvasInputError('Use installed skill_images with id and path')
   }
-  const { head, slots } = pageImageSlots(source, images.length)
+  const ids = images.some(ref => Object.hasOwn(ref, 'element_id')) ? images.map(ref => ref.element_id) : undefined
+  const { head, slots } = pageImageSlots(source, images.length, ids)
   const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
   const edits = [{ start: head, end: head, text: `<meta http-equiv="Content-Security-Policy" content="${policy}">` }]
   let remaining = 4 * 1024 * 1024
@@ -337,7 +339,7 @@ async function embedPageImages(source: string, images: { id: string; path: strin
     parts.push(source.slice(offset, start), text)
     offset = end
   }
-  return parts.join('') + source.slice(offset)
+  return { html: parts.join('') + source.slice(offset), checked: ids !== undefined }
 }
 
 // Measure before downscaling: thin strokes can disappear in a mobile preview.
@@ -1444,11 +1446,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     if (args.skill_images === undefined) return place(source)
     const page = editor.getCurrentPageId()
-    return embedPageImages(source, args.skill_images).then(html => {
+    return embedPageImages(source, args.skill_images).then(({ html, checked }) => {
       if (editor.getCurrentPageId() !== page || editor.getIsReadonly() || (chat && chatIdAtom.get() !== chat)) {
         throw new CanvasInputError('Page changed while preparing skill images')
       }
-      return { ...place(html), embedded_images: args.skill_images.length }
+      return { ...place(html), embedded_images: args.skill_images.length, ...(checked && { image_ids_checked: true }) }
     }, error => {
       throw new CanvasInputError(error instanceof Error ? error.message : 'Cannot embed skill images')
     })
