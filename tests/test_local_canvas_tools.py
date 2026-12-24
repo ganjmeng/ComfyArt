@@ -271,6 +271,47 @@ async def test_export_rechecks_protected_source_detail(monkeypatch):
     assert await export(request) == receipt
 
 
+async def test_export_rechecks_installed_csv_after_png_verification(monkeypatch):
+    import hashlib
+
+    frame = {"id": "shape:pass", "width": 160, "height": 80}
+    revision = {**frame, "content_revision": "a" * 64}
+    ref = {"id": "pass", "path": "fares.csv", "has_header": True}
+    cells = [{"id": f"shape:c{i}", "frame": frame["id"], "type": "ca-text", "name": text,
+              "x": 75 * i, "y": 0, "width": 70, "height": 24} for i, text in enumerate(("Adult", "€16"))]
+    request = {**frame, "required_rows": {"ids": [cell["id"] for cell in cells], "expected_csv": ref}}
+    original = "Pass,Price\nAdult,€16\n"
+
+    async def read(args):
+        text = after if verified else original
+        if text is None:
+            raise ValueError("Source removed")
+        return {**ref, "offset": 0, "total_chars": len(text), "content": text, "has_more": False, "next_offset": None}
+
+    async def submit(action, fields, *_, **kwargs):
+        if action == "get_canvas":
+            if "export_revisions_for" in fields:
+                return {"export_revisions": {frame["id"]: revision}}
+            return {"page": "page:main", "shapes": cells}
+        assert action == "export_artboard"
+        return {**revision, "status": "done", "format": "png", "sha256": "b" * 64,
+                "url": "/api/view?filename=pass.png&subfolder=comfyart&type=input"}
+
+    monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    verified = []
+    monkeypatch.setattr(canvas, "verified_artboard_png", lambda *args: verified.append(True))
+    export = canvas.TOOLS["export_artboard"]["handler"]
+    after = original
+    receipt = await export(request)
+    assert receipt["rows_checked"] == 1 and receipt["csv_sha256"] == hashlib.sha256(original.encode()).hexdigest()
+    for after in (original.replace("€16", "€18"), None):
+        verified.clear()
+        with pytest.raises(ValueError, match="CSV.*PNG may have been saved"):
+            await export(request)
+        assert verified
+
+
 async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatch):
     frame = {"id": "shape:menu", "width": 30, "height": 40}
     expected_rows = [["Balcony", "£18"], ["Floor", "£24"]]

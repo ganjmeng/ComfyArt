@@ -3736,7 +3736,9 @@ SPECS: dict[str, dict] = {
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),
              "description": "Recheck selected table data on this board before export. Pass the same ids and "
-             "either expected_csv or expected_rows as get_canvas. Repeat row_direction and match_row_order if used. Returns rows_checked and optional "
+             "either expected_csv or expected_rows as get_canvas. Repeat row_direction and match_row_order if used. "
+             "For expected_csv, recheck the source after PNG verification and reject a changed or unavailable file. "
+             "Returns rows_checked and optional "
              "text_box_overlap_count with up to 8 example pairs in text_box_overlaps. "
              "text_box_overflow_count and text_box_overflows flag boxes extending outside the artboard. "
              "row_text_hidden, row_text_covered, row_text_wrap_risk, row_text_label_overlaps, "
@@ -4160,12 +4162,13 @@ async def _export_artboard(args: dict) -> dict:
         _check_image_detail({"keep_visible": args["keep_visible"]})
     if "absent_text" in args and not _valid_copy_terms(args["absent_text"]):
         raise ValueError("Use 1–12 distinct nonblank absent_text strings of up to 128 UTF-16 units each")
-    row_revision, checks = None, {}
+    row_revision, checks, csv_ref = None, {}, None
     args.pop("_row_text_ids", None)
     if "required_rows" in args:
         rows = args.pop("required_rows")
         row_revision, checks = await _check_export_rows(args.get("id"), rows)
         args["_row_text_ids"] = rows["ids"]
+        csv_ref = rows.get("expected_csv")
     pin = None
     if reviewed_artboard.BINDING in args:
         authorization = args.pop(reviewed_artboard.BINDING)
@@ -4200,6 +4203,14 @@ async def _export_artboard(args: dict) -> dict:
         verified_artboard_png(result["url"], size, result["sha256"])
     else:
         await asyncio.to_thread(verified_artboard_png, result["url"], size, result["sha256"])
+    # The board revision does not cover the installed skill's source file.
+    if csv_ref is not None:
+        try:
+            _, digest = await _skill_csv_data(csv_ref)
+        except Exception:
+            raise ValueError("Cannot recheck CSV. A PNG may have been saved. Verify the source before delivery.") from None
+        if digest != checks.get("csv_sha256"):
+            raise ValueError("CSV changed during export. A PNG may have been saved. Recheck rows before delivery.")
     return {**result, **checks}
 
 
