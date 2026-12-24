@@ -32,13 +32,13 @@ for (const invalid of [
   Response.json({ document: { schema: {}, store: {} } }),
 ]) {
   response = invalid
-  await assert.rejects(open(), /loadFailed/)
+  await assert.rejects(open(), /requestFailed/)
 }
 response = new Response(null, { status: 404 })
 await assert.rejects(open(), /projectNotFound/)
 assert.equal(await open(true), null)
 response = Response.json(null)
-await assert.rejects(open(true), /loadFailed/)
+await assert.rejects(open(true), /requestFailed/)
 const store = createTLStore({ shapeUtils: defaultShapeUtils })
 store.ensureStoreIsUsable()
 const snapshot = getSnapshot(store)
@@ -47,5 +47,5 @@ for (const data of [snapshot.document, snapshot]) {
   assert.deepEqual(await open(), JSON.parse(JSON.stringify(data)))
 }
 response = Response.json({ ...snapshot, ok: false })
-await assert.rejects(open(), /loadFailed/)
+await assert.rejects(open(), /requestFailed/)
 process.exit(0)

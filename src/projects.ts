@@ -36,18 +36,18 @@ export async function loadProject(id: string, editor?: { creating: boolean }): P
     // missing document. A blank project still has a document and a page.
     if (!snapshot || typeof snapshot !== 'object' || 'error' in snapshot ||
       ('ok' in snapshot && snapshot.ok === false) || ('success' in snapshot && snapshot.success === false)) {
-      throw new Error(t('app.loadFailed'))
+      throw new Error(t('err.requestFailed', t('referencePanel.canvas')))
     }
     // Older projects store the StoreSnapshot directly, without session state.
     const document = 'store' in snapshot ? snapshot : snapshot.document
     const records = document?.store
     if (!document?.schema || !records || typeof records !== 'object' || Array.isArray(records)) {
-      throw new Error(t('app.loadFailed'))
+      throw new Error(t('err.requestFailed', t('referencePanel.canvas')))
     }
     const entries = Object.values(records)
     if (!entries.some(r => r?.typeName === 'document' && records[r.id] === r)
       || !entries.some(r => r?.typeName === 'page' && records[r.id] === r)) {
-      throw new Error(t('app.loadFailed'))
+      throw new Error(t('err.requestFailed', t('referencePanel.canvas')))
     }
   }
   return snapshot
