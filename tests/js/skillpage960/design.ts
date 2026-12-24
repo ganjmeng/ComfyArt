@@ -38,8 +38,8 @@ assert.match(continuation.design_review.guidance, /Never execute CSS/)
 assert.equal((await readTheme({ path: 'example/tokens.css' })).design_review, undefined)
 
 const tokenSource = [
-  '/* 🚲 sample', '--ink: red;', '*/', ':root {', '  --ink: #152332;', '  --ink-soft: #d5dced;',
-  '  content: "; --ghost: blue";', '  /* ' + 'x'.repeat(3200) + ' */', '  --gap: 8px;', '}',
+  '/* 🚲 sample', '--ink: red;', '*/', ':root { /* main */ --ink: #152332;', '  --ink-soft: #d5dced;',
+  '  content: "; --ghost: blue";', '  /* ' + 'x'.repeat(3200) + ' */', '  --gap/**/: 8px;', '}', '.archive { --ink: #999; }',
 ].join('\r\n')
 const palette = await install({ 'tokens.css': tokenSource })
 const tokenHead = await palette({ path: 'tokens.css', offset: 0 })

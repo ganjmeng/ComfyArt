@@ -33,10 +33,13 @@ export function tokenLocations(path: string, source: string) {
   if (path !== tokens) return
   const offsets: Record<string, number> = {}
   const groups = new Set<string>()
-  const entries = /\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|(?:^|[;{\r\n])[ \t]*(--[a-zA-Z_][\w-]{0,39})[ \t]*:/g
-  for (const match of source.matchAll(entries)) {
+  // Comments may separate a declaration from its delimiter or colon. Mask
+  // them as spacing, but keep strings opaque and all UTF-16 offsets intact.
+  const skip = /\/\*[\s\S]*?(?:\*\/|$)|"(?:\\(?:\r\n|[\s\S])|[^"\\\r\n\f])*"?|'(?:\\(?:\r\n|[\s\S])|[^'\\\r\n\f])*'?/g
+  const masked = source.replace(skip, token => (token[0] === '/' ? ' ' : '!').repeat(token.length))
+  const entries = /(?:^|[;{\r\n\f])[ \t]*(--[a-zA-Z_][\w-]{0,39})[ \t\r\n\f]*:/g
+  for (const match of masked.matchAll(entries)) {
     const name = match[1]
-    if (!name) continue
     // One example per family so a long scale cannot crowd out the other roles.
     const group = name.slice(2).split('-', 1)[0]
     if (groups.has(group)) continue
