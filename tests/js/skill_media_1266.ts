@@ -265,12 +265,19 @@ async function main() {
     { table_id: 'fare', row: 1, column: 3, attribute: 'hidden' },
   ])
 
+  const dim = fares(tariff.replace('<tbody>', '<tbody style="visibility:hidden">')
+    .replace('<td>Ferry', '<td style="visibility:visible">Ferry'))
+  assert.deepEqual(dim.table_hidden_cells?.map(cell => [cell.column, cell.attribute]), [[2, 'style'], [3, 'style']])
+  assert.equal(fares('<div style="display:none">' + tariff + '</div>').table_hidden_cells, undefined)
+
   const rates = ['wide', 'small']
   const row = createHash('sha256').update(JSON.stringify(['Ink & paper', 'from £9'])).digest('hex')
   const menuTable = (id: string) => `<table id="${id}"><tr><th>Ink &amp; paper</th><td>from £9</td></tr></table>`
   const wide = menuTable('wide')
   const small = menuTable('small')
-  assert.equal(checkPageTables(wide + small, rates, [row]).rows_per_table, 1)
+  const menu = checkPageTables(wide + small.replace('<td>', '<td style="opacity:0">'), rates, [row])
+  assert.equal(menu.rows_per_table, 1)
+  assert.deepEqual(menu.table_hidden_cells, [{ table_id: 'small', row: 1, column: 2, attribute: 'style' }])
   for (const wrong of [small.replace('from ', ''), small.replace('9', '8'), small + small, `<template>${small}</template>`]) {
     assert.throws(() => checkPageTables(wide + wrong, rates, [row]), /small/)
   }

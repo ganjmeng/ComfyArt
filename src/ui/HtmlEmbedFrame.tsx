@@ -239,6 +239,8 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
   for (const id of ids) {
     const table = tables.get(id)
     if (!table) throw new Error(`Missing table "${id}"`)
+    // A table or row can supply the same inline style to many cells.
+    const scope = { table, styles: new Map<string, ReturnType<typeof inlineStyles>>() }
     const checkRow = (row: Element, digest: string, position: 'header' | number) => {
       const heading = position === 'header'
       const label = heading ? 'header' : `row ${position}`
@@ -248,7 +250,7 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
             || cell.childNodes.some(n => !('value' in n))) {
           throw new Error(`Use plain text cells without spans in table "${id}" ${label}`)
         }
-        const attribute = hidingAttribute(cell, table)
+        const attribute = hidingAttribute(cell, table) ?? (inlineBarrier(cell, false, scope) ? 'style' : undefined)
         if (attribute) {
           hiddenCount++
           if (hidden.length < 8) hidden.push({ table_id: id, row: position, column: index + 1, attribute })
@@ -327,7 +329,31 @@ const cssWide = /^(?:initial|inherit|unset|revert|revert-layer)$/
 
 // Source evidence only. A media query or a scripted menu can change the
 // computed style. Withhold confirmation on a suspect route, keeping the page.
-function inlineBarrier(element: PageElement, link = true) {
+function inlineStyles(style: string) {
+  const values = new Map<string, string>()
+  const important = new Set<string>()
+  // A CSS comment can separate tokens. Semicolons inside quoted text
+  // must not introduce declarations such as opacity:0.
+  const declarations = style.toLowerCase().replace(
+    /"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|\/\*[\s\S]*?(?:\*\/|$)/g,
+    token => token.startsWith('/') ? ' ' : '?',
+  )
+  for (const part of declarations.split(';')) {
+    const match = /^\s*(display|visibility|pointer-events|opacity|content-visibility)\s*:\s*([+\w.%-]+)\s*(!\s*important)?\s*$/.exec(part)
+    if (!match) continue
+    const [, key, value, priority] = match
+    if (key === 'opacity' && !alphaValue.test(value) && !cssWide.test(value)) continue
+    if (key === 'visibility' && !/^(?:visible|hidden|collapse)$/.test(value) && !cssWide.test(value)) continue
+    if (key === 'content-visibility' && !/^(?:visible|hidden|auto)$/.test(value) && !cssWide.test(value)) continue
+    if (priority) important.add(key)
+    else if (important.has(key)) continue
+    values.set(key, value)
+  }
+  return values
+}
+
+function inlineBarrier(element: PageElement, link = true,
+  scope?: { table: PageElement; styles: Map<string, ReturnType<typeof inlineStyles>> }) {
   let visibility: string | undefined
   let pointer: string | undefined
   let unpainted = false
@@ -341,29 +367,16 @@ function inlineBarrier(element: PageElement, link = true) {
     let opacity = node.namespaceURI === html.NS.SVG
       ? node.attrs.find(a => !a.namespace && a.name === 'opacity')?.value.trim() : undefined
     if (style) {
-      const values = new Map<string, string>()
-      const important = new Set<string>()
-      // A CSS comment can separate tokens. Semicolons inside quoted text
-      // must not introduce declarations such as opacity:0.
-      const declarations = style.toLowerCase().replace(
-        /"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|\/\*[\s\S]*?(?:\*\/|$)/g,
-        token => token.startsWith('/') ? ' ' : '?',
-      )
-      for (const part of declarations.split(';')) {
-        const match = /^\s*(display|visibility|pointer-events|opacity|content-visibility)\s*:\s*([+\w.%-]+)\s*(!\s*important)?\s*$/.exec(part)
-        if (!match) continue
-        const [, key, value, priority] = match
-        if (key === 'opacity' && !alphaValue.test(value) && !cssWide.test(value)) continue
-        if (key === 'content-visibility' && !/^(?:visible|hidden|auto)$/.test(value) && !cssWide.test(value)) continue
-        if (priority) important.add(key)
-        else if (important.has(key)) continue
-        values.set(key, value)
-      }
+      const values = scope?.styles.get(style) ?? inlineStyles(style)
+      scope?.styles.set(style, values)
       // A descendant can restore visibility or pointer events, but not display.
       if (values.get('display') === 'none') return 'hidden'
       if (values.get('content-visibility') === 'hidden') unpainted = true
       opacity = values.get('opacity') ?? opacity
       const visible = values.get('visibility')
+      // Collapsing a row removes its cells even when a cell requests visibility.
+      if (scope && visible === 'collapse' && ['tr', 'thead', 'tbody', 'tfoot'].includes(node.tagName)) return 'hidden'
+      if (visible === 'initial') visibility ??= 'visible'
       if (visible === 'visible' || visible === 'hidden' || visible === 'collapse') visibility ??= visible
       const events = values.get('pointer-events')
       if (events === 'none' || events === 'auto') pointer ??= events
@@ -371,6 +384,7 @@ function inlineBarrier(element: PageElement, link = true) {
     // Opacity applies to the composited subtree. A child cannot cancel an
     // invisible ancestor. Keep the placement in case an animation reveals it.
     if (opacity && alphaValue.test(opacity) && Number.parseFloat(opacity) <= 0) unpainted = true
+    if (node === scope?.table) break
     node = node.parentNode
   }
   if (visibility === 'hidden' || visibility === 'collapse') return 'hidden'

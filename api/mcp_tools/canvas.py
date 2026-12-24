@@ -3177,9 +3177,10 @@ SPECS: dict[str, dict] = {
          "table_ids": {**_NAV_IDS, "description":
              "With expected_csv, list each HTML table id (one responsive table or separate layouts). "
              "Each table must match every CSV data row in order before placement. Use tbody with plain text "
-             "th/td cells, no spans. Only static body rows checked by default. Visibility, scripts and tfoot untested. "
+             "th/td cells, no spans. Only static body rows checked by default. Computed styles, scripts and tfoot untested. "
              "Returns checked_tables, rows_per_table and csv_sha256. When a checked cell or ancestor through "
-             "its table has hidden, inert or aria-hidden=true, table_hidden_cell_count counts affected cells and "
+             "its table has hidden, inert, aria-hidden=true or hiding inline styles (display, visibility, "
+             "opacity or content-visibility), table_hidden_cell_count counts affected cells and "
              "table_hidden_cells lists up to 8 locations (1-based row and column, or row=header). "
              "table_review locates the longest adjacent pair and space/tab-delimited token by estimated "
              "text length across verified rows (same indexing). Optional digit_pairs locates adjacent trailing "
