@@ -628,7 +628,6 @@
   "embedToolbar.stopRotating": "停止旋转",
   "err.requestFailed": "请求失败（{0}），请稍后再试。",
   "err.editableTextRequired": "此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
-  "exportDialog.imageReadFailed": "无法读取演示文稿中的图片，请检查原图后重新导出。",
   "exportDialog.exportOptions": "导出选项",
   "exportDialog.exporting": "导出中…",
   "exportDialog.format": "格式",

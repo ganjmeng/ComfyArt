@@ -45,9 +45,11 @@ function boundsOf(editor: Editor, ids: TLShapeId[]) {
   return { x, y, w: Math.max(...b.map((r) => r.maxX)) - x, h: Math.max(...b.map((r) => r.maxY)) - y }
 }
 
+const unreadableImage = () => new Error(`${t('common.image')} · ${t('skillsImport.error.unreadable')}`)
+
 const dataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
   const r = new FileReader()
-  r.onerror = r.onabort = () => reject(new Error(t('exportDialog.imageReadFailed')))
+  r.onerror = r.onabort = () => reject(unreadableImage())
   r.onload = () => resolve(String(r.result))
   r.readAsDataURL(blob)
 })
@@ -66,7 +68,7 @@ async function originalImage(src: string) {
     await image.decode()
     return data
   } catch {
-    throw new Error(t('exportDialog.imageReadFailed'))
+    throw unreadableImage()
   }
 }
 
