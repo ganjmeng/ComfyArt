@@ -797,6 +797,13 @@ async function main() {
   assert.equal(protectedImage.required_detail_covered, true)
   assert.equal(protectedImage.required_image_covered, undefined)
   assert.equal((await inspectImage({ ...upload, keep_visible: detail })).required_detail_covered, true)
+  shapes.set(mask.id, { ...mask, x: 0, y: 0, props: { ...mask.props, kind: 'ellipse', w: 100, h: 120 } })
+  const badge = await inspectImage({ ...upload, keep_visible: detail })
+  assert.equal(badge.required_detail_covered, true)
+  assert.equal(badge.required_image_covered, undefined)
+  assert.equal(badge.required_detail_overlap, undefined)
+  assert.deepEqual(badge.detail_crop, protectedImage.detail_crop)
+  shapes.set(mask.id, mask)
   mask.props.w--
   const partialDetail = await inspectImage({ ...upload, keep_visible: detail })
   assert.equal(partialDetail.required_detail_covered, undefined)
@@ -817,6 +824,27 @@ async function main() {
   panel.x = 90
   assert.equal((await contrast(exactText)).required_text_panel_overlaps, undefined)
   panel.x = 5
+  // The measured label is x=10..90, y=10..35. A badge can obscure
+  // its last digit, or miss it entirely despite overlapping bounds.
+  for (const kind of ['rect', 'ellipse']) {
+    const stops = [{ offset: 0, color: '#fff' }, { offset: 1, color: '#123456ff' }]
+    const props = { ...panel.props, kind, radius: 20, w: 100, h: 100, stops,
+      fillType: kind === 'rect' ? 'linear' : 'radial', angle: 30 }
+    const badge = { ...panel, x: 0, y: kind === 'rect' ? 0 : -28, props }
+    shapes.set(panel.id, badge)
+    assert.deepEqual(await check(), [0])
+    stops[1].color = '#12345600'
+    assert.equal(await check(), undefined)
+    assert.equal((await contrast(exactText)).required_text_panel_overlaps, undefined)
+    stops[1].color = '#123'
+    for (const [x, y] of [[89, 34], [90, -27.5], [89, -27.5]]) {
+      Object.assign(badge, { x, y })
+      const result = await contrast(exactText)
+      assert.equal(result.required_text_covered, undefined)
+      assert.deepEqual(result.required_text_panel_overlaps, x === 89 && y < 0 ? [0] : undefined)
+    }
+  }
+  shapes.set(panel.id, panel)
   panel.props.fill = '#ffffff80'
   assert.equal(await check(), undefined)
   shapes.delete(panel.id)

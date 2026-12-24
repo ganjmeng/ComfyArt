@@ -2116,8 +2116,8 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
         warning += ("导出回执提示文字框越界或重叠。" if lang == "zh" else
                     "Export receipts flag text boxes outside the frame or overlapping. ")
     if covered:
-        warning += ("必需文字框被上方实色矩形覆盖。核对图层顺序、位置和成品可读性。" if lang == "zh" else
-                    "A solid rectangle covers a required text box. Check layer order, placement and legibility. ")
+        warning += ("必需文字框被上方不透明图形覆盖。核对图层顺序、位置和成品可读性。" if lang == "zh" else
+                    "An opaque shape covers a required text box. Check layer order, placement and legibility. ")
     if image_overlap:
         warning += ("上方图片框与必需文字框相交，图片可能有透明区域。核对成品文字是否可读。" if lang == "zh" else
                     "An image above required text intersects its box. It may have transparent areas. Check legibility. ")
@@ -2131,9 +2131,9 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     if lang == "zh" else
                     "Text boxes intersect, possibly only in whitespace. Check whether adjacent labels obscure each other. ")
     if panel_overlap:
-        warning += ("上方实色矩形与必需文字框部分相交，可能只碰到留白。按交付尺寸核对交界处的字符、数字和符号。"
+        warning += ("上方不透明图形与必需文字框部分相交，可能只碰到留白。按交付尺寸核对交界处的字符、数字和符号。"
                     if lang == "zh" else
-                    "A solid panel overlaps part of a required text box, possibly just whitespace. "
+                    "An opaque shape overlaps part of a required text box, possibly just whitespace. "
                     "Check letters, digits and symbols at the boundary at delivery size. ")
     if low_contrast:
         warning += ("必需文字与底色的估算对比度低于 3:1。按交付尺寸核对文字能否看清。" if lang == "zh" else
@@ -2142,11 +2142,11 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
         warning += ("必需图片位于画板外。核对图片位置和画板边界。" if lang == "zh" else
                     "A required image is outside the artboard. Check placement and frame bounds. ")
     if covered_image:
-        warning += ("必需图片被上方实色矩形覆盖。核对图层顺序和成品。" if lang == "zh" else
-                    "A solid rectangle covers a required image. Check layer order and the rendered result. ")
+        warning += ("必需图片被上方不透明图形覆盖。核对图层顺序和成品。" if lang == "zh" else
+                    "An opaque shape covers a required image. Check layer order and the rendered result. ")
     if covered_detail:
-        warning += ("上方实色矩形完全遮住了图片中指定保留的区域。核对图层顺序和导出图。" if lang == "zh" else
-                    "A solid rectangle covers the entire keep_visible region. Check layer order and the exported image. ")
+        warning += ("上方不透明图形完全遮住了图片中指定保留的区域。核对图层顺序和导出图。" if lang == "zh" else
+                    "An opaque shape covers the entire keep_visible region. Check layer order and the exported image. ")
     if detail_overlap:
         warning += ("上方图层与指定保留区相交，可能含透明区域或留白。若允许查看，用本次导出的 detail_crop 在原画板上核对细节。"
                     if lang == "zh" else

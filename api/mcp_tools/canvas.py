@@ -3686,8 +3686,8 @@ SPECS: dict[str, dict] = {
              "Checks include hidden layers. required_text_hidden lists zero-based indices of hidden or transparent "
              "matches (zero opacity, including ancestors). For measured text, including groups but not nested frames, required_text_overflows reports "
              "zero-based string index and box overhang in pixels. required_text_covered lists zero-based indices "
-             "of measured direct text boxes fully behind one opaque, solid hex-filled rectangular sibling "
-             "with square corners and normal blend. required_text_panel_overlaps flags other boxes partially "
+             "of measured direct text boxes fully behind a normal-blend rectangle (including rounded) or ellipse "
+             "with opaque hex fill or all-opaque hex gradient stops. required_text_panel_overlaps flags other boxes partially "
              "intersected by such panels. Check the glyphs visually, as only whitespace may be affected. "
              "required_text_wrap_risk flags non-hidden fixed-width plain labels estimated to need wrapping "
              "when measured height cannot hold two lines. Check the final words and digits. "
@@ -3718,7 +3718,7 @@ SPECS: dict[str, dict] = {
              "Checks the current source reference, not pixels. upload_checked echoes the id. "
              "required_upload_hidden flags hidden or zero-opacity matches. For either image source, "
              "required_image_outside flags direct layers entirely outside the board, required_image_covered "
-             "flags full coverage by a single higher opaque solid hex rectangle. Inspect the rendered PNG."},
+             "flags full coverage by one higher opaque panel as for required_text_covered. Inspect the rendered PNG."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
              "required_skill_image_hidden=true flags a hidden or zero-opacity match (including inherited opacity). "
@@ -3728,8 +3728,8 @@ SPECS: dict[str, dict] = {
              "With required_upload or required_skill_image, repeat place_image keep_visible normalized original bounds to check "
              "the current crop and frame before export. Requires a direct rectangular image. "
              "detail_checked confirms geometry only. required_detail_covered flags full coverage of this region by "
-             "one higher opaque solid hex rectangle. Check required_image_covered too. required_detail_overlap "
-             "flags possible interference from higher sibling image or measured text boxes or part of such a rectangle. "
+             "one higher opaque panel as for required_text_covered. Check required_image_covered too. required_detail_overlap "
+             "flags possible interference from higher sibling image or measured text boxes or part of such a panel. "
              "Use the returned detail_crop (current frame pixels, including rotation) as view_canvas crop on this "
              "artboard before further edits. Inspect actual pixels for transparency, whitespace and legibility."},
          "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},

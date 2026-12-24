@@ -715,6 +715,49 @@ function labelOverlapCheck(editor: Editor, frame: TLFrameShape) {
   }
 }
 
+function opaquePanel(p: VectorShape['props']) {
+  if ((p.kind !== 'rect' && p.kind !== 'ellipse') || p.blend !== 'normal' || !(p.w > 0 && p.h > 0)) return false
+  const opaque = (color: string) => /^#(?:[a-f0-9]{3}f?|[a-f0-9]{6}(?:ff)?)$/i.test(color.trim())
+  if (p.fillType === 'solid') return opaque(p.fill)
+  return (p.fillType === 'radial' || (p.fillType === 'linear' && Number.isFinite(p.angle))) &&
+    p.stops.length >= 2 && p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && opaque(stop.color))
+}
+
+// In panel coordinates a rounded rectangle is a smaller box expanded by a
+// disk. Scale an ellipse to a unit disk so the same tests cover both.
+function panelContact(p: VectorShape['props'], corners: Box['corners']) {
+  const { w, h } = p
+  if (!overlapsBox(Box.FromPoints(corners), w, h)) return
+  const ellipse = p.kind === 'ellipse'
+  const r = ellipse ? 1 : Math.min(p.radius, w / 2, h / 2)
+  const halfW = ellipse ? 1 : w / 2, halfH = ellipse ? 1 : h / 2
+  const coreW = halfW - r, coreH = halfH - r
+  const points = corners.map(point => {
+    const x = ellipse ? point.x * 2 / w - 1 : point.x - halfW
+    const y = ellipse ? point.y * 2 / h - 1 : point.y - halfH
+    // Vector from the nearest point of the inner box to this corner.
+    const dx = x - Math.max(-coreW, Math.min(x, coreW))
+    const dy = y - Math.max(-coreH, Math.min(y, coreH))
+    return { x, y, dx, dy }
+  })
+  if (points.every(q => Math.hypot(q.dx, q.dy) <= r + 1e-6)) return 'covered'
+
+  // The panel axes were checked above. Test the target edge normals and
+  // corner-to-arc directions too. Contact at just one point isn't overlap.
+  function separated(nx: number, ny: number) {
+    const length = Math.hypot(nx, ny)
+    if (!length) return false
+    const extent = coreW * Math.abs(nx) + coreH * Math.abs(ny) + (r - 1e-6) * length
+    return points.every(q => q.x * nx + q.y * ny >= extent) ||
+      points.every(q => q.x * nx + q.y * ny <= -extent)
+  }
+  for (const [i, q] of points.entries()) {
+    const next = points[(i + 1) % points.length]
+    if (separated(next.y - q.y, q.x - next.x) || (r && separated(q.dx, q.dy))) return
+  }
+  return 'overlap'
+}
+
 // Test both rectangles' local axes so rotation and mere edge contact do not
 // create spurious intersections. An image box says nothing about pixel alpha.
 function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, siblings: readonly TLShapeId[], frame: TLFrameShape,
@@ -756,23 +799,15 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
     }
     if (layer?.type !== VECTOR || layer.opacity !== 1) continue
     const p = layer.props
-    if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' ||
-        !/^#(?:[a-f0-9]{3}f?|[a-f0-9]{6}(?:ff)?)$/i.test(p.fill.trim()) || editor.isShapeHidden(layer)) continue
-    const matrix = editor.getShapeLocalTransform(layer)
-    const inverse = matrix.clone().invert()
-    const local = inverse.applyToPoints(corners)
-    const covers = (points: typeof corners) => points.every(({ x, y }) =>
-      x >= -1e-6 && y >= -1e-6 && x <= p.w + 1e-6 && y <= p.h + 1e-6)
-    if (covers(local)) return 'covered'
-    // A badge can obscure a single digit. A box intersection alone cannot
-    // tell whether it touches ink, so ask for review and keep looking.
-    if (shape.type === TEXT && !panel) panel = intersects(matrix, p.w, p.h, local)
-    // A small panel can hide the protected part alone. Keep checking for a
-    // later panel covering the entire image, which takes precedence.
-    if (detail && !detailCovered) {
-      const projected = inverse.applyToPoints(detail.corners)
-      detailCovered = covers(projected)
-      if (!detailCovered && !panel) panel = intersects(matrix, p.w, p.h, projected)
+    if (!opaquePanel(p) || editor.isShapeHidden(layer)) continue
+    const inverse = editor.getShapeLocalTransform(layer).clone().invert()
+    const contact = panelContact(p, inverse.applyToPoints(corners))
+    if (contact === 'covered') return 'covered'
+    if (shape.type === TEXT && contact) panel = true
+    if (detail && contact && !detailCovered) {
+      const part = panelContact(p, inverse.applyToPoints(detail.corners))
+      if (part === 'covered') detailCovered = true
+      else if (part) panel = true
     }
   }
   if (detailCovered) return 'detail'

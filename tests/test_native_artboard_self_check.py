@@ -1067,7 +1067,7 @@ def test_image_above_copy_requests_review_without_claiming_occlusion():
     assert "view_canvas" not in hint([])
     assert "view_canvas" not in hint("untrusted")
     assert "transparent" in hint([0]) and "view_canvas" in hint([0])
-    assert "solid rectangle" not in hint([0]) and "untrusted" not in hint(["untrusted"])
+    assert "opaque shape" not in hint([0]) and "untrusted" not in hint(["untrusted"])
 
 
 def test_covered_copy_prompts_visual_check_without_echoing_tool_data():
@@ -1079,7 +1079,7 @@ def test_covered_copy_prompts_visual_check_without_echoing_tool_data():
 
     assert "view_canvas" not in hint([])
     assert "view_canvas" not in hint("untrusted")
-    assert "solid rectangle" in hint([0]) and "view_canvas" in hint([0])
+    assert "opaque shape" in hint([0]) and "view_canvas" in hint([0])
     assert "untrusted" not in hint(["untrusted"])
 
 
