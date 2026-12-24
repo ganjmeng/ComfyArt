@@ -345,6 +345,9 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
             shapes = slide.findall(".//p:sp/p:spPr", ns)
             if angle == 0:
                 shape, extra, veil = shapes
+                # The parent supplies the turn. Keep the gradient local.
+                assert shape.find("a:xfrm", ns).get("rot") == "5400000"
+                assert shape.find("a:gradFill", ns).get("rotWithShape") == "1"
                 # Compose stop, layer and parent alpha before rounding to DrawingML units.
                 assert [(s.get("pos"), s.find("a:srgbClr/a:alpha", ns).get("val"))
                         for s in veil.findall("a:gradFill/a:gsLst/a:gs", ns)] == [
@@ -354,7 +357,11 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
             else:
                 shape, outline, extra, diagonal = shapes
                 # 45° in the SVG unit box becomes atan(200/150) on this slide.
+                turn = diagonal.find("a:xfrm", ns)
+                assert turn.get("rot") == "16200000"
+                assert int(turn.find("a:ext", ns).get("cx")) == round(200 * 13.333 / 400 * 914400)
                 ramp = diagonal.find("a:gradFill", ns)
+                assert ramp.get("rotWithShape") == "1"
                 assert ramp.find("a:lin", ns).attrib == {"ang": "3187806", "scaled": "0"}
                 assert [(s.get("pos"), s.find("a:srgbClr", ns).get("val"))
                         for s in ramp.findall("a:gsLst/a:gs", ns)] == [
@@ -383,9 +390,9 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
                 alpha = color.find("a:alpha", ns)
                 actual_stops.append((int(stop.get("pos")), color.get("val"), 100000 if alpha is None else int(alpha.get("val"))))
             assert actual_stops == stops
-            assert len(slide.findall(".//p:pic", ns)) == 2
+            assert len(slide.findall(".//p:pic", ns)) == (3 if angle == 0 else 2)
     assert [call["ids"] for call in exported_gradient["calls"]] == [
-        ["shape:radial"], ["shape:rotated-parent"], ["shape:inset"], ["shape:translucent"],
+        ["shape:radial"], ["shape:rotated-parent"], ["shape:turned-outline"], ["shape:inset"], ["shape:translucent"],
     ]
 
 

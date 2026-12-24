@@ -31,6 +31,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:pill': { type: 'ca-vector', x: 140, y: 2230, w: 320, h: 80 },
   'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
   'shape:g1': { type: 'frame', x: 0, y: 2600, w: 400, h: 300 },
+  'shape:turned-outline': { type: 'ca-vector', x: 160, y: 2720, w: 200, h: 150 },
   'shape:veil': { type: 'ca-vector', x: 230, y: 2740, w: 120, h: 80 },
   'shape:g2': { type: 'frame', x: 0, y: 3000, w: 400, h: 300 },
   'shape:badge': { type: 'ca-vector', x: 240, y: 2620, w: 120, h: 60 },
@@ -39,7 +40,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:radial': { type: 'ca-vector', x: 40, y: 2720, w: 200, h: 150 },
   'shape:vertical': { type: 'ca-vector', x: 20, y: 3020, w: 200, h: 150 },
   'shape:inset': { type: 'ca-vector', x: 240, y: 3160, w: 100, h: 120 },
-  'shape:diagonal': { type: 'ca-vector', x: 40, y: 3120, w: 200, h: 150 },
+  'shape:diagonal': { type: 'ca-vector', x: 40, y: 3080, w: 150, h: 200 },
   'shape:rotated-parent': { type: 'ca-vector', x: 60, y: 2640, w: 200, h: 150 },
   'shape:translucent': { type: 'ca-vector', x: 60, y: 3040, w: 200, h: 150 },
 }
@@ -70,16 +71,17 @@ const props: Record<string, Record<string, unknown>> = {
 Object.assign(props, {
   'shape:badge': { ...gradient, radius: 15, angle: 180, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'center' },
   'shape:orb': { ...gradient, kind: 'ellipse', angle: -90, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'outside' },
-  'shape:horizontal': { ...gradient, angle: 0, stops: opaqueStops },
+  'shape:horizontal': { ...gradient, w: 150, h: 200, angle: 0, stops: opaqueStops },
   'shape:radial': { ...gradient, angle: 0, fillType: 'radial', stops: opaqueStops },
   'shape:vertical': { ...gradient, angle: 90, stops: [
     { offset: 1, color: '#abc0' }, { offset: 0, color: '#112233' }, { offset: 0.25, color: '#44556680' },
   ] },
   'shape:inset': { ...gradient, angle: 0, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'inside' },
-  'shape:diagonal': { ...gradient, angle: 45, stops: [
+  'shape:diagonal': { ...gradient, w: 200, h: 150, angle: 45, stops: [
     opaqueStops[0], { offset: 0.35, color: '#F84' }, opaqueStops[1],
   ] },
   'shape:rotated-parent': { ...gradient, angle: 0, stops: opaqueStops },
+  'shape:turned-outline': { ...gradient, w: 150, h: 200, angle: 0, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'outside' },
   'shape:veil': { ...gradient, angle: 0, stops: [
     { offset: 0, color: '#2040A004' }, { offset: 0.5, color: '#E0408080' }, { offset: 1, color: '#50B070CC' },
   ] },
@@ -88,20 +90,22 @@ Object.assign(props, {
 const children: Record<string, string[]> = {
   'shape:f3': ['shape:t1', 'shape:r1', 'shape:t2'],
   'shape:f4': ['shape:bleed', 'shape:pill', 'shape:ring', 'shape:caption'],
-  'shape:g1': ['shape:horizontal', 'shape:badge', 'shape:radial', 'shape:rotated-parent', 'shape:veil'],
+  'shape:g1': ['shape:horizontal', 'shape:badge', 'shape:radial', 'shape:rotated-parent', 'shape:turned-outline', 'shape:veil'],
   'shape:g2': ['shape:vertical', 'shape:orb', 'shape:inset', 'shape:diagonal', 'shape:translucent'],
 }
 const fills: Record<string, string> = { 'shape:f3': 'rgb(23 42 70)', 'shape:f4': '#defabc' }
 const toImageCalls: unknown[] = []
+const clockwise = (id: string) => id === 'shape:horizontal' || id === 'shape:turned-outline'
 const editor = {
   getColorMode: () => 'light',
   getBindingsFromShape: () => [],
   getShapeAndDescendantIds: (ids: string[]) => new Set(ids.flatMap(id => [id, ...(children[id] ?? [])])),
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
-    rotation: id === 'shape:ring' ? -Math.PI / 2 : 0, opacity: id === 'shape:veil' ? 0.78125 : id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
+    rotation: id === 'shape:ring' || id === 'shape:diagonal' ? -Math.PI / 2 : 0, opacity: id === 'shape:veil' ? 0.78125 : id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   // The title and rectangle inherit their turns. The ellipse rotates locally.
-  getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' || s.id === 'shape:ring' ? { a: 0, b: -1 }
-    : s.id === 'shape:r1' ? { a: 0, b: 1 } : { a: 1, b: 0 },
+  getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' || s.id === 'shape:ring' || s.id === 'shape:diagonal' ? { a: 0, b: -1 }
+    : s.id === 'shape:rotated-parent' ? { a: Math.SQRT1_2, b: Math.SQRT1_2 }
+    : s.id === 'shape:r1' || clockwise(s.id) ? { a: 0, b: 1 } : { a: 1, b: 0 },
   getShapeMask: (s: { id: string }) => s.id === 'shape:bleed'
     ? [{ x: 0, y: 1900 }, { x: 600, y: 1900 }, { x: 600, y: 2500 }, { x: 0, y: 2500 }] : undefined,
   getShapeMaskedPageBounds: () => ({ x: 0, y: 2000, w: 600, h: 100 }),
@@ -113,6 +117,7 @@ const editor = {
   getShapeAncestors: (ref: string | { id: string }) => {
     const id = typeof ref === 'string' ? ref : ref.id
     if (id === 'shape:veil') return [{ meta: {}, rotation: 0, opacity: 0.8 }]
+    if (clockwise(id)) return [{ meta: {}, rotation: Math.PI / 2, opacity: 1 }]
     if (id === 'shape:r1') return [{ meta: {}, rotation: Math.PI / 2, opacity: 0.5 }]
     return id === 'shape:rotated-parent' ? [{ meta: {}, rotation: Math.PI / 4, opacity: 1 }] : []
   },

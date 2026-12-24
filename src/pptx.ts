@@ -227,7 +227,12 @@ function nativeRamp(editor: Editor, s: VectorShape, opacity: number) {
   // A translucent stroke overlaps the fill. Fading both separately would
   // double-paint their intersection instead of fading the finished object.
   if (p.stroke && p.strokeWidth && (p.strokeAlign === 'inside' || opacity < 1)) return false
-  if (editor.getShapeAncestors(s.id).some(a => a.rotation)) return false
+  // Impress stretches oblique ramps to the rotated bounding box and
+  // ignores a wrapper group's turn on the outside-stroke fill. Only keep
+  // axis-aligned page transforms, including composed quarter turns.
+  const { a, b } = editor.getShapePageTransform(s)
+  if (Math.min(Math.abs(a), Math.abs(b)) > 1e-9) return false
+  if (p.stroke && p.strokeWidth && p.strokeAlign === 'outside' && (a < 0 || Math.abs(b) > 1e-9)) return false
   return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(expandHex(stop.color)))
 }
 
@@ -296,6 +301,7 @@ function applyVectorPaints(doc: Document, paints: VectorPaints) {
     if (paint.fillType === 'solid') continue
     const solid = props.getElementsByTagNameNS(A_NS, 'solidFill')[0]
     const fill = node('gradFill')
+    fill.setAttribute('rotWithShape', '1')
     const list = fill.appendChild(node('gsLst'))
     // SVG uses unit-box coordinates. DrawingML uses a physical normal
     // spanning the entire rectangle, including the corners beyond SVG's stops.
@@ -423,9 +429,8 @@ function nativeBox(editor: Editor, shape: TextShape | TLImageShape | VectorShape
 }
 
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, opacity: number, ctx: CanvasRenderingContext2D | null, paints: VectorPaints) {
-  // Solid primitives use the full page transform in nativeBox, including their own turn.
-  const solidVector = s.type === VECTOR && (s as VectorShape).props.fillType === 'solid'
-  if (s.rotation && s.type !== TEXT && !solidVector) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
+  // Vector eligibility below uses the composed page transform.
+  if (s.rotation && s.type !== TEXT && s.type !== VECTOR) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
     if (asset?.props.src) {
