@@ -468,6 +468,10 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
         return ""
+    if isinstance(args, dict) and "check_palette" in args:
+        # An ordinary view at the same size carries no swatch measurements.
+        payload = json.dumps(args, sort_keys=True, separators=(",", ":"))
+        return "palette:" + hashlib.sha256(payload.encode()).hexdigest()
     thumb = None
     if isinstance(args, dict):
         from ..api.mcp_tools.canvas import thumbnail_request

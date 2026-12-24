@@ -1805,3 +1805,47 @@ async def test_bundled_reference_sheet_checks_each_source_before_selection(monke
     for fault in ("alias", "png"):
         with pytest.raises(ValueError, match="skill image|tile size"):
             await view(args)
+
+
+async def test_preview_palette_measures_only_exact_opaque_pixels(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    preview = Image.new("RGBA", (5, 1))
+    preview.putdata([(10, 20, 30, a) for a in (255, 255, 254, 0)] + [(10, 20, 31, 255)])
+    buf = io.BytesIO()
+    preview.save(buf, "PNG")
+    data = base64.b64encode(buf.getvalue()).decode()
+    frame = {"ids": ["shape:poster"]}
+
+    async def render(action, args, *_, **kwargs):
+        assert action == "view_canvas" and args == frame
+        return {"png": data, "palette": {"spoof": True}}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    query = dict(frame, check_palette=["#0A141E", "#800000"])
+    response = await view(query)
+    assert response["palette"] == {
+        "width": 5, "height": 1, "opaque_pixels": 3, "exact_pixels": {"#0a141e": 2, "#800000": 0},
+        "largest_other": {"color": "#0a141f", "pixels": 1},
+    }
+    assert response["_images"][0]["data"] == data
+    assert "palette" not in await view(frame)
+    assert _view_canvas_key("view_canvas", frame) != _view_canvas_key("view_canvas", query)
+    for invalid in ([], ["#fff"], ["#ABCDEF", "#abcdef"], list(range(9))):
+        with pytest.raises(ValueError, match="check_palette"):
+            await view(dict(frame, check_palette=invalid))
+    for bad in ({"contact_sheet": True}, {"thumbnail_width": 160, "thumbnail_only": True}):
+        with pytest.raises(ValueError, match="check_palette"):
+            await view({**query, **bad})
+
+
+def test_palette_cache_separates_swatches_without_logging_them():
+    args = {"ids": ["shape:key"], "check_palette": ["#abcdef"]}
+    key = _view_canvas_key("view_canvas", args)
+    assert key and "#abcdef" not in key
+    assert key != _view_canvas_key("view_canvas", dict(args, check_palette=["#123456"]))
+    assert key != _view_canvas_key("view_canvas", dict(args, max_px=720))
+    assert not _view_canvas_key("view_canvas", dict(args, ids=["loose:1"]))

@@ -630,6 +630,45 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
     return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling)
 
 
+def _preview_palette(data: str, colors: list[str]) -> dict:
+    """Measure the returned PNG before planner JPEG conversion, without resizing it."""
+    import sys
+
+    raw = base64.b64decode(data, validate=True)
+    with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+        if max(image.size) > 2048 or image.is_animated:
+            raise ValueError("Use one static PNG preview up to 2048 px")
+        if raw[24] > 8 or "icc_profile" in image.info:
+            return {"unverified": "High bit depth or ICC profile. Inspect in a color-managed viewer."}
+        rgba = image.convert("RGBA")
+    exact = {color: 0 for color in colors}
+    opaque = rgba.getchannel("A").histogram()[255]
+    result = {"width": rgba.width, "height": rgba.height, "opaque_pixels": opaque, "exact_pixels": exact}
+    histogram = rgba.getcolors(4096)
+    if histogram is not None:
+        # On flat artwork a prominent unlisted ink can explain a missing swatch.
+        other = 0
+        for count, (r, g, b, alpha) in histogram:
+            if alpha != 255:
+                continue
+            color = f"#{r:02x}{g:02x}{b:02x}"
+            if color in exact:
+                exact[color] = count
+            elif count > other:
+                other = count
+                result["largest_other"] = {"color": color, "pixels": count}
+    elif opaque:
+        # Gradients can contain millions of colors. Count only requested RGBA
+        # samples in bounded strips instead of materializing a full histogram.
+        targets = {int.from_bytes(bytes.fromhex(c[1:] + "ff"), sys.byteorder): c for c in colors}
+        for y in range(0, rgba.height, 128):
+            strip = rgba.crop((0, y, rgba.width, min(y + 128, rgba.height)))
+            for pixel in memoryview(strip.tobytes()).cast("I"):
+                if pixel in targets:
+                    exact[targets[pixel]] += 1
+    return result
+
+
 def _glare_channel(code: int) -> int:
     # Add ambient white equal to 5% of peak white in linear light and renormalize.
     # Even black ends above the sRGB encoding curve's linear segment.
@@ -1886,7 +1925,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 args["ids"] = source + ids
             if csv_request:
                 expected, csv_digest = await _skill_csv_rows(ref, key_columns)
-        thumbnail = None
+        thumbnail = palette = None
         if action == "view_canvas":
             if isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
                 ids = args["crop"]["check_ids"]
@@ -1902,6 +1941,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "skill_images" in args and args.get("contact_sheet") is not True:
                 raise ValueError("Use skill_images with contact_sheet=true")
             thumbnail = thumbnail_request(args)
+            if "check_palette" in args:
+                palette = args.pop("check_palette")
+                if (thumbnail or args.get("contact_sheet") or not isinstance(palette, list) or not 1 <= len(palette) <= 8
+                        or not all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in palette)
+                        or len({c.lower() for c in palette}) != len(palette)):
+                    raise ValueError("Use check_palette with 1–8 distinct #RRGGBB colors on a single preview without thumbnails")
+                palette = [c.lower() for c in palette]
             args.pop("thumbnail_sampling", None)
             args.pop("thumbnail_spread", None)
             args.pop("thumbnail_vision", None)
@@ -2124,6 +2170,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     "Inline styles or a closed dialog or popover may hide a label, link or destination. Keep the placed id. "
                     "Check visibility and tap through each menu at its intended width."
                     if nav_style else "Check unavailable. Keep the placed id and inspect manually.")
+        if action == "view_canvas":
+            result.pop("palette", None)
+            if palette:
+                images = result.get("_images")
+                if not isinstance(images, list) or len(images) != 1:
+                    raise ValueError("check_palette needs a single PNG preview")
+                result["palette"] = await asyncio.to_thread(_preview_palette, images[0]["data"], palette)
         if thumbnail:
             only = thumbnail.only
             if not result.get("_images"):
@@ -3153,6 +3206,12 @@ SPECS: dict[str, dict] = {
          "thumbnail_px": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "For a whole preview only (no crop or contact_sheet), also return a smaller second image "
              "with this long edge and thumbnail.width/height. In color, omitted if already small enough."},
+         "check_palette": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": True,
+             "items": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+             "description": "Measure approved flat colors on one preview or crop without thumbnails or contact sheets. "
+             "palette.exact_pixels counts fully opaque matches in the preview PNG, before JPEG. Check opaque_pixels "
+             "and dimensions. Low-color artwork may include largest_other. Returns unverified for ICC or high depth. "
+             "Scaling, transparency and antialiasing affect counts. Verify placement and the final export separately."},
          "thumbnail_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "For a fixed viewing width, use instead of thumbnail_px. Return the whole preview plus a "
              "second image at this width, preserving aspect ratio. In color, omitted if already this narrow or "
