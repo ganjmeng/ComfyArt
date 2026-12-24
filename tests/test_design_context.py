@@ -2,6 +2,7 @@
 import json
 
 from ComfyArt.bot.agent_loop import _design_reads, compress
+from ComfyArt.bot.local_llm import turn_result_from_blocks
 from ComfyArt.bot.run_budget import messages_tokens, resolve_policy
 
 
@@ -621,8 +622,12 @@ def test_large_recent_row_result_omits_partial_values_in_a_parallel_step():
 
 def test_large_web_page_keeps_its_receipt_without_promoting_html():
     policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    table = {"id": "shape:guide-2", "checked_tables": ["wide-private", "small-private"],
+             "table_hidden_cells": [{"table_id": "small-private", "row": 3, "column": 2},
+                                    {"table_id": "wide-private", "row": True, "column": 1},
+                                    {"table_id": "wide-private", "row": "header", "column": 1}]}
     page = step("site", "place_html", {"html": "<p>draft-copy</p>" * 3000},
-                {"id": "shape:guide-2", "copy_unverified": "inspect-draft"})
+                {**table, "copy_unverified": "inspect-draft"})
     other = step("parallel", "view_canvas", {}, {"width": 620})
     batch = {**page[0], "tool_calls": page[0]["tool_calls"] + other[0]["tool_calls"]}
     history = [{"role": "user", "content": "Publish a visitor guide"}] + [batch, other[1], page[1]]
@@ -645,6 +650,10 @@ def test_large_web_page_keeps_its_receipt_without_promoting_html():
         summary = folded[indices[0]]["content"]
         assert "shape:guide-2" in summary and "copy_unverified" in summary
         assert "draft-copy" not in summary and "inspect-draft" not in summary
+        assert "T2/R3/C2" in summary and "T1/header/C1" in summary and "-private" not in summary
+
+    result = turn_result_from_blocks([{"type": "tool_result", "name": "place_html", "text": json.dumps(table)}])
+    assert result["shapes"][0]["placement_review"] == "recheck_hidden_cells T2/R3/C2,T1/header/C1"
 
 
 def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():

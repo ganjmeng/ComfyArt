@@ -749,6 +749,7 @@ _PAGE_LINE = "- place_html: "
 
 
 def _page_receipt(content):
+    from .local_llm import _hidden_cell_targets
     result = _parse_json(content) or {}
     sid = result.get("id")
     if ("error" in result or result.get("status") not in (None, "ok", "success")
@@ -757,7 +758,10 @@ def _page_receipt(content):
         return {"omitted": "Placement unconfirmed. Inspect the canvas before retrying."}
     pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified",
                                      "images_unverified", "actions_unverified", "disclosure_review") if key in result}
-    return {"id": sid, **pending, "omitted": "Recheck the current page before using it."}
+    receipt = {"id": sid, **pending, "omitted": "Recheck the current page before using it."}
+    if targets := _hidden_cell_targets(result):
+        receipt["recheck_hidden_cells"] = targets
+    return receipt
 
 
 def _page_history(content):

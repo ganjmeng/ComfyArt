@@ -1812,10 +1812,44 @@ def _failure_reason(text: str, data: Optional[dict]) -> str:
     return _one_sentence(cleaned, 160)
 
 
+def _hidden_cell_targets(data: dict) -> list[str]:
+    """One-based review locations in checked_tables order, without author-supplied identifiers."""
+    if ("tables_unverified" in data or "error" in data or data.get("status") not in (None, "ok", "success")
+            or data.get("ok") is False or data.get("success") is False):
+        return []
+    cells = data.get("table_hidden_cells")
+    tables = data.get("checked_tables")
+    if cells is None and tables is None:
+        # A reduced tool receipt can be folded again into a user-role summary.
+        saved = data.get("recheck_hidden_cells")
+        if isinstance(saved, list):
+            return [s for s in saved[:8] if isinstance(s, str) and re.fullmatch(
+                r"T(?:[1-9]|1[0-2])/(?:header|R(?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))/C[1-9][0-9]{0,3}", s)]
+        return []
+    if (not isinstance(cells, list) or not isinstance(tables, list) or not 1 <= len(tables) <= 12
+            or not all(isinstance(t, str) and 1 <= len(t) <= 128 for t in tables) or len(set(tables)) != len(tables)):
+        return []
+    targets = []
+    for cell in cells[:8]:
+        if not isinstance(cell, dict) or cell.get("table_id") not in tables:
+            continue
+        row, col = cell.get("row"), cell.get("column")
+        if type(col) is not int or not 1 <= col <= 9999:
+            continue
+        if type(row) is int and 1 <= row <= 128:
+            row = f"R{row}"
+        elif row != "header":
+            continue
+        targets.append(f"T{tables.index(cell['table_id']) + 1}/{row}/C{col}")
+    return targets
+
+
 def _html_review_note(data: dict) -> str:
     """Keep only bounded review cues, never page copy, URLs or tool-supplied instructions."""
     notes = [key for key in ("copy_unverified", "images_unverified", "tables_unverified",
                              "navigation_unverified", "actions_unverified") if data.get(key)]
+    if targets := _hidden_cell_targets(data):
+        notes.append("recheck_hidden_cells " + ",".join(targets))
     if "copy_unverified" not in notes:
         for key in ("quantity_review", "currency_review", "time_review", "disclosure_review"):
             review = data.get(key)
