@@ -197,6 +197,7 @@ TOOLS: dict[str, dict] = {
             "For any mode, inspect the whole frame first. source_px gives its displayed width and height "
             "when constant. Optional crop selects the same detail before resizing, in those pixels from "
             "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
+            "Cropped sheets can adjust the column count for detail. Read left to right, then top to bottom. "
             "Loop measurements use full frames and can fall outside the crop. "
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {

@@ -766,17 +766,33 @@ def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False
 
 def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise: bool = False,
                   crop_box: list[int] | None = None) -> Image.Image:
-    cols = math.ceil(math.sqrt(len(frames)))
-    rows = math.ceil(len(frames) / cols)
+    grid = math.ceil(math.sqrt(len(frames)))
+    cols = grid
     # Keep time labels off the artwork, even for a very narrow detail.
     labels = [f"{at:.3f}s" if precise else f"{at:.1f}s" for at, _ in frames]
     font = ImageFont.load_default()
     caption = 20
     label_width = max(math.ceil(font.getlength(label)) for label in labels) + 8
+    crop_size = None
+    if crop_box is not None:
+        # For a subtitle strip or a tall detail, a square grid can discard
+        # most of the pixels. Keep the existing layout if already at 1:1.
+        crop_size = (crop_box[2] - crop_box[0], crop_box[3] - crop_box[1])
+        width, height = crop_size
+
+        def detail_scale(columns: int) -> float:
+            cell_w = size // columns
+            cell_h = size // math.ceil(len(frames) / columns) - caption
+            if cell_w < label_width or cell_h < 1:
+                return 0
+            return min(1.0, cell_w / width, cell_h / height)
+
+        cols = max(range(1, len(frames) + 1), key=lambda n: (detail_scale(n), -abs(n - grid)))
+    rows = math.ceil(len(frames) / cols)
     max_w, max_h = size // cols, size // rows - caption
     sizes = []
     for _, image in frames:
-        w, h = image.size if crop_box is None else (crop_box[2] - crop_box[0], crop_box[3] - crop_box[1])
+        w, h = crop_size or image.size
         scale = min(max_w / w, max_h / h)
         sizes.append((max(1, round(w * scale)), max(1, round(h * scale))))
     cell = max(label_width, *(w for w, _ in sizes))

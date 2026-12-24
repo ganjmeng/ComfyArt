@@ -311,3 +311,20 @@ def test_motion_preview_falls_back_to_attachment_encoding(monkeypatch):
     assert bot_media.jpeg(art, preserve_chroma=True) != default
     monkeypatch.setattr(bot_media, "_REVIEW_444_MAX_BYTES", 1)
     assert bot_media.jpeg(art, preserve_chroma=True) == default
+
+
+@pytest.mark.parametrize("width,height,cols", [(1536, 96, 1), (96, 1516, 9)])
+def test_detail_sheet_fits_wide_and_tall_copy_in_order(width, height, cols):
+    from ComfyArt.api.bot_media import contact_sheet
+
+    frames = []
+    for i in range(9):
+        image = Image.new("RGB", (width + 2, height + 2), "magenta")
+        image.paste((20 * i, 180, 64), (1, 1, width + 1, height + 1))
+        frames.append((3599.875 + i / 8, image))
+    sheet = contact_sheet(frames, 1536, precise=True, crop_box=[1, 1, width + 1, height + 1])
+    assert sheet.size == (cols * width, (9 // cols) * (height + 20))
+    for i in range(9):
+        x, y = (i % cols) * width, (i // cols) * (height + 20)
+        assert sheet.getpixel((x, y)) == sheet.getpixel((x + width - 1, y + height - 1)) == (20 * i, 180, 64)
+        assert sheet.crop((x, y + height, x + width, y + height + 20)).getbbox()
