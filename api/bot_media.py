@@ -510,16 +510,29 @@ def preview_transform(profile, mode):
         return None
 
 
+def _alpha_apng(im):
+    return im.format == "PNG" and im.mode in ("RGBA", "LA")
+
+
 def _load_animation_frame(im):
     # Pillow's APNG OVER uses the patch as a paste mask, blending alpha twice.
     # Keep its post-disposal backing store intact for the next PREVIOUS frame.
-    if (im.format == "PNG" and im.mode == "RGBA" and im.info.get("blend") == 1
+    if (_alpha_apng(im) and im.info.get("blend") == 1
             and getattr(im, "_prev_im", None) is not None):
         box = im.dispose_extent
         previous = im._new(im._prev_im).crop(box)
         im.blend_op = 0  # Decode the source patch without Pillow's masked paste.
         im.load()
-        im.paste(Image.alpha_composite(previous, im.crop(box)), box)
+        patch = im.crop(box)
+        try:
+            merged = Image.alpha_composite(previous, patch)
+        except ValueError:
+            # Older Pillow accepts only RGBA. Preserve the decoder's native
+            # grayscale canvas for disposal and later seeks.
+            if im.mode != "LA":
+                raise
+            merged = Image.alpha_composite(previous.convert("RGBA"), patch.convert("RGBA")).convert("LA")
+        im.paste(merged, box)
     else:
         im.load()
 
@@ -636,7 +649,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     selected = {}
     wanted = set(indices)
     # Seeking past a translucent patch would let Pillow mix it into every later frame.
-    decode = range(max(wanted) + 1) if im.format == "PNG" and im.mode == "RGBA" else sorted(wanted)
+    decode = range(max(wanted) + 1) if _alpha_apng(im) else sorted(wanted)
     for i in decode:
         im.seek(first + i)
         _load_animation_frame(im)
