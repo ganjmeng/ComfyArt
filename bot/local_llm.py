@@ -375,13 +375,13 @@ def _skill_read_key(name: str, args: dict) -> str:
 
 
 def _design_revision(data: dict) -> str:
-    """Match a short inline brief to a separate DESIGN.md read from the same installation."""
+    """Match inline briefs, indexes, lookups and file reads from the same installation."""
     if "error" in data or "omitted" in data:
         return ""
     if data.get("path") == "DESIGN.md":
         text = data.get("content")
         revision = data.get("file_revision")
-        if isinstance(text, str) and isinstance(revision, str) and revision:
+        if (isinstance(text, str) or isinstance(data.get("match_offsets"), list)) and isinstance(revision, str):
             return revision
         if "offset" in data or data.get("has_more"):
             return ""  # A legacy fragment cannot identify the whole file.
@@ -390,9 +390,11 @@ def _design_revision(data: dict) -> str:
         if not isinstance(review, dict) or review.get("path") != "DESIGN.md":
             return ""
         text = review.get("text")
+        if isinstance(review.get("sections"), list) and isinstance(review.get("file_revision"), str):
+            return review["file_revision"]
     else:
         return ""
-    # The skill reader only sends the SHA-256 of the full UTF-8 text on paged reads.
+    # Short briefs and unpaged reads carry the full text instead of its digest.
     if not isinstance(text, str) or re.search(r"[\ud800-\udfff]", text):
         return ""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -408,9 +410,11 @@ def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
             if prior.get("id") != data["id"]:
                 continue
             old_design = _design_revision(prior) if design else ""
-            changed_page = (prior.get("path") == data.get("path")
-                            and prior.get("file_revision") != data.get("file_revision"))
-            if changed_page or (old_design and old_design != design):
+            if old_design and old_design != design:
+                del cache[prior_key]
+            elif (prior.get("path") == data.get("path")
+                  and not (old_design and data.get("path") == "DESIGN.md")
+                  and prior.get("file_revision") != data.get("file_revision")):
                 del cache[prior_key]
     cache[key] = content
 

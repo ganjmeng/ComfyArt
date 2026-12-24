@@ -1387,10 +1387,14 @@ function skillTextMatches(text: string, query: string, offset: number, fields: R
   return result
 }
 
+// Even same-length edits can invalidate a design index, a search hit or a page.
+function fileRevision(text: string) {
+  return bytesToHex(sha256(new TextEncoder().encode(text)))
+}
+
 function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
   const total = text.length
-  // Identify the whole file, even when two revisions have the same length.
-  const revision = bytesToHex(sha256(new TextEncoder().encode(text)))
+  const revision = fileRevision(text)
   const offset = textBoundary(text, Math.min(total, range.offset))
   const at = (end: number) => ({
     ...fields,
@@ -1667,7 +1671,9 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const raw = skill.custom ? await read(`${skill.id}/files/${path}`) : skill.files![path]
     if (typeof search === 'string') {
       if (raw == null) throw new Error('Skill text unavailable. Check the installed resource before searching.')
-      const hits = skillTextMatches(raw, search, range.offset, { ...identity, path })
+      const hits = skillTextMatches(raw, search, range.offset, {
+        ...identity, path, ...(path === 'DESIGN.md' ? { file_revision: fileRevision(raw) } : {}),
+      })
       if (!hits.line_offsets.length || !/\.md$/i.test(path) || !mayReferenceImages(raw)) return hits
       const links = matchingDesignImages(raw, await images(), path, hits)
       const paths = [...links.keys()]
@@ -1724,7 +1730,9 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   if (!range.offset) {
     const source = !files.includes('DESIGN.md') ? undefined
       : skill.custom ? await read(`${skill.id}/files/DESIGN.md`) : skill.files?.['DESIGN.md']
-    const review = designReview(source ?? undefined, files)
+    const brief = designReview(source ?? undefined, files)
+    const review = source && brief && 'sections' in brief
+      ? { ...brief, file_revision: fileRevision(source) } : brief
     if (review) {
       const fits = (candidate: typeof review) => textPageFits({ ...base, design_review: candidate, content: ' '.repeat(1000) })
       if (fits(review)) {

@@ -104,8 +104,7 @@ export function designReview(source: string | undefined, files: string[]) {
   const sections = [...main, ...extra].sort((a, b) => a.offset - b.offset)
   return {
     ...review, sections,
-    read: 'Partial index. Read relevant sections with skill(action="read", id, path, offset) before creating. '
-      + 'Offsets point into the original file. Follow next_offset for more text.',
+    read: 'Partial index. Read by path and offset before creating. Follow next_offset.',
   }
 }
 

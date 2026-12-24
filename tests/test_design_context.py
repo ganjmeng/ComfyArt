@@ -428,6 +428,28 @@ def test_inline_brief_and_file_read_cannot_replay_different_editions():
         assert _design_reads(groups, 2, "tea", 4000, 800) == ({0, 1} if same else {1})
 
 
+def test_design_index_and_search_invalidate_stale_pages_without_replacing_content():
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    args = {"action": "read", "id": "film"}
+    file = {**args, "path": "DESIGN.md"}
+    page = step("page", "skill", file, {"id": "film", "path": "DESIGN.md", "file_revision": "a",
+                                       "content": "19:30", "offset": 0, "has_more": True})
+    for version in ("a", "b"):
+        index = step("index", "skill", args, {"id": "film", "instructions": "Poster",
+                     "design_review": {"path": "DESIGN.md", "sections": [], "file_revision": version}})
+        lookup = step("find", "skill", {**file, "find_text": "screening"},
+                      {"id": "film", "path": "DESIGN.md", "match_offsets": [5], "file_revision": version})
+        for newest in (index, lookup):
+            cache = {}
+            for group in (page, newest):
+                reply = group[1]
+                _cache_skill_read(cache, reply["tool_call_id"], reply["content"])
+            kept = _design_reads([page, newest], 2, "film", 4000, 800)
+            assert ("page" in cache) == (0 in kept) == (version == "a")
+            assert (1 in kept) == (newest is index)
+
+
 def test_parallel_brief_and_menu_survive_together_only_with_complete_prices():
     args = {"action": "read", "id": "market"}
     brief = step("layout", "skill", {**args, "path": "DESIGN.md"},

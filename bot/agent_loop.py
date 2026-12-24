@@ -1061,8 +1061,8 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             args = _parse_json(fn.get("arguments")) or {}
             if args.get("action") == "save":
                 return fit()
-            # A location lookup has no file content and cannot supersede page zero.
-            if args.get("action") != "read" or "find_text" in args:
+            lookup = "find_text" in args
+            if args.get("action") != "read" or (lookup and args.get("path") != "DESIGN.md"):
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)
@@ -1077,7 +1077,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             selector = skill_read_selector(args)
             # An explicit request supersedes that page even if the latest
             # exchange was parallel or incomplete. Resolve aliases below.
-            if selector == active_skill:
+            if selector == active_skill and not lookup:
                 seen_pages.add((path, offset))
             if len(group) != len(calls) + 1:
                 continue
@@ -1090,6 +1090,12 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             # A display name can belong to multiple installations. The reader's
             # resolved id is authoritative, including for name-based cache hits.
             if data.get("id") != active_skill or not skill_read_matches(selector, data):
+                continue
+            if lookup:
+                # A lookup can reveal a revision change but has no page content.
+                # Never count it as reading page zero or replay it as a brief.
+                if not design_version and data.get("path") == path:
+                    design_version = _design_revision(data)
                 continue
             seen_pages.add((path, offset))
             # The same installation and offsets can now point at different
