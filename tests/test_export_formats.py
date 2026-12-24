@@ -193,9 +193,10 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     outline, face = square.findall(".//{*}grpSp/{*}sp/{*}spPr")
     assert outline.find(f"{a}noFill") is not None
     assert abs(int(outline.find(f"{a}ln").get("w")) - 2 * int(inside.get("w"))) <= 1
+    assert outline.find(f"{a}ln/{a}solidFill/{a}srgbClr").get("val") == "004488"
     assert face.find(f"{a}ln/{a}noFill") is not None
     color = face.find(f"{a}solidFill/{a}srgbClr")
-    assert color.get("val") == "EEDDCC" and color.find(f"{a}alpha").get("val") == "50196"
+    assert color.get("val") == "EEDDCC" and color.find(f"{a}alpha").get("val") == "50000"
     ids = [n.get("id") for n in square.findall(".//{*}cNvPr")]
     assert len(ids) == len(set(ids))
     group = square.find(f".//{{*}}grpSp/{{*}}grpSpPr/{a}xfrm")
@@ -232,7 +233,7 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     ]
     # The editor multiplies the layer and group opacity (both 50%) with each paint.
     assert slide.find(f".//{{*}}spPr/{a}solidFill/{a}srgbClr[@val='FF0000']/{a}alpha[@val='25000']") is not None
-    assert slide.find(f".//{a}ln/{a}solidFill/{a}srgbClr[@val='112233']/{a}alpha[@val='12549']") is not None
+    assert slide.find(f".//{a}ln/{a}solidFill/{a}srgbClr[@val='112233']/{a}alpha[@val='10000']") is not None
     # the solid rect stays a native shape, not a picture
     assert [g.get("prst") for g in slide.findall(f".//{a}prstGeom")] == ["rect", "rect", "rect"]
     assert slide.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}pic") is None

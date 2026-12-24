@@ -51,14 +51,14 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 })
 
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
-const transparency = (color: string, opacity = 1) => (1 - alphaOf(color) * opacity) * 100
+const expandHex = (color: string) => /^#[\da-f]{3,4}$/i.test(color) ? '#' + color.slice(1).replace(/./g, '$&$&') : color
 
-// Rich text can round-trip through the browser as rgb() or rgba().
+// Use the same ink for text, native shapes and the board behind them.
 // Keep the decimal alpha until the layer and ancestor opacity are applied.
-function slideTextColor(value: string, opacity: number) {
+function slideColor(value: string, opacity = 1) {
   let color = value.trim()
   if (color.toLowerCase() === 'transparent') color = '#00000000'
-  if (/^#[\da-f]{3,4}$/i.test(color)) color = '#' + color.slice(1).replace(/./g, '$&$&')
+  color = expandHex(color)
 
   const rgb = /^rgba?\(([^()]+)\)$/i.exec(color)
   if (rgb) {
@@ -70,7 +70,7 @@ function slideTextColor(value: string, opacity: number) {
       if (parts[3]) opacity *= channel(parts[3], 1)
     }
   }
-  return { color: hex(color), transparency: transparency(color, opacity) }
+  return { color: hex(color), transparency: (1 - alphaOf(color) * opacity) * 100 }
 }
 
 // pptxgenjs 4 writes fontFace directly into a double-quoted XML attribute.
@@ -128,7 +128,7 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, d
       return {
         text: text[j],
         options: {
-          ...slideTextColor(color, opacity),
+          ...slideColor(color, opacity),
           ...(style.fontFamily?.trim() ? { fontFace: slideFont(style.fontFamily) } : {}),
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
@@ -159,7 +159,7 @@ function nativeRamp(editor: Editor, s: VectorShape, opacity: number) {
   // double-paint their intersection instead of fading the finished object.
   if (p.stroke && p.strokeWidth && (p.strokeAlign === 'inside' || opacity < 1)) return false
   if (editor.getShapeAncestors(s.id).some(a => a.rotation)) return false
-  return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stop.color))
+  return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(expandHex(stop.color)))
 }
 
 // SVG paints an outside stroke at twice the width, then covers its inner
@@ -238,8 +238,9 @@ function applyVectorPaints(doc: Document, paints: VectorPaints) {
       const stop = list.appendChild(node('gs'))
       stop.setAttribute('pos', String(Math.round((0.5 + (offset - 0.5) / span) * 100000)))
       const rgb = stop.appendChild(node('srgbClr'))
-      rgb.setAttribute('val', hex(color))
-      rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(color) * opacity * 100000)))
+      const expanded = expandHex(color)
+      rgb.setAttribute('val', hex(expanded))
+      rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(expanded) * opacity * 100000)))
     }
     const line = fill.appendChild(node('lin'))
     line.setAttribute('ang', String(Math.round((degrees + 360) * 60000) % 21600000))
@@ -370,7 +371,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       ? { color: hex(p.stroke), size: Math.max(1, p.size / 24) * k * PT_PER_IN }
       : undefined
     // Impress clips translucent text to its untracked width when spacing is positive.
-    const ink = slideTextColor(p.color, opacity)
+    const ink = slideColor(p.color, opacity)
     const translucent = ink.transparency > 0
     if ((p.transform === 'capitalize' && !Intl.Segmenter) ||
       (p.stroke && !outline) || (p.letter > 0 && translucent) ||
@@ -402,18 +403,19 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       // A gradient changes only the fill. Keep the same geometry as a solid shape.
       const stroke = p.stroke ? p.strokeWidth : 0
       const outside = p.strokeAlign === 'outside'
-      const aligned = stroke && (p.strokeAlign === 'inside' || (outside && p.fill && alphaOf(p.fill) > 0))
+      const color = ramp ? p.stops[0].color : p.fill
+      const fill = color ? slideColor(color, opacity) : undefined
+      const aligned = stroke && (p.strokeAlign === 'inside' || (outside && fill && fill.transparency < 100))
       const objectName = ramp || aligned ? (ramp ? 'Gradient ' : 'Outline ') + (paints.size + 1) : undefined
       if (objectName) paints.set(objectName, { props: p, opacity })
-      const fill = ramp ? p.stops[0].color : p.fill
       // PptxGenJS expects inches and computes the DrawingML adjustment itself.
       const radius = p.kind === 'rect' ? Math.max(0, Math.min(p.radius, p.w / 2, p.h / 2)) : 0
       const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
         ...nativeBox(editor, s as VectorShape, at, k),
         ...(objectName ? { objectName } : {}),
-        ...(fill ? { fill: { color: hex(fill), transparency: transparency(fill, opacity) } } : { fill: { type: 'none' } as never }),
-        ...(stroke ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: stroke * (outside ? 2 : 1) * k * PT_PER_IN } } : {}),
+        fill: fill ?? { type: 'none' },
+        ...(stroke ? { line: { ...slideColor(p.stroke, opacity), width: stroke * (outside ? 2 : 1) * k * PT_PER_IN } } : {}),
         ...(radius ? { rectRadius: radius * k } : {}),
       })
     }
@@ -448,15 +450,15 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
       slide.background = { color: 'FFFFFF' }
       const { fill, stroke, radius } = artboardStyle(frame as TLFrameShape)
       // Fit the backdrop to this board only. The deck's aspect ratio comes from slide one.
-      if (fill && alphaOf(fill) === 1 && !stroke && !radius && ox < 1e-6 && oy < 1e-6) {
-        slide.background = { color: hex(fill) }
+      const background = slideColor(fill || '#FFFFFF')
+      if (fill && background.transparency === 0 && !stroke && !radius && ox < 1e-6 && oy < 1e-6) {
+        slide.background = { color: background.color }
       } else if (fill || stroke || radius) {
-        const color = fill || '#FFFFFF'
         const r = Math.max(0, Math.min(radius ?? 0, w / 2, h / 2))
         slide.addShape(r ? pptx.ShapeType.roundRect : pptx.ShapeType.rect, {
           ...area,
-          fill: { color: hex(color), transparency: transparency(color) },
-          line: stroke ? { color: hex(stroke), transparency: transparency(stroke), width: k * PT_PER_IN } : { type: 'none' },
+          fill: background,
+          line: stroke ? { ...slideColor(stroke), width: k * PT_PER_IN } : { type: 'none' },
           ...(r ? { rectRadius: r * k } : {}),
         })
       }

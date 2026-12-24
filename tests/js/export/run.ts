@@ -63,9 +63,9 @@ const props: Record<string, Record<string, unknown>> = {
       { type: 'paragraph', content: [{ type: 'text', text: 'Start 19:00', marks: [{ type: 'underline' }] }] },
     ] } },
   'shape:pill': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#123456', radius: 90, stroke: '#FFEE88', strokeWidth: 8, strokeAlign: 'inside' },
-  'shape:ring': { kind: 'ellipse', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#EEDDCC80', stroke: '#004488', strokeWidth: 8, strokeAlign: 'outside' },
+  'shape:ring': { kind: 'ellipse', fillType: 'solid', dash: 'solid', blend: 'normal', fill: 'rgb(238 221 204 / 50%)', stroke: '#048', strokeWidth: 8, strokeAlign: 'outside' },
   'shape:bleed': { kind: 'ellipse', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#234567' },
-  'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '#11223380', strokeWidth: 2, radius: 0, w: 200, h: 100 },
+  'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#f00', stroke: 'rgba(17,34,51,0.4)', strokeWidth: 2, radius: 0, w: 200, h: 100 },
 }
 Object.assign(props, {
   'shape:badge': { ...gradient, radius: 15, angle: 180, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'center' },
@@ -73,11 +73,11 @@ Object.assign(props, {
   'shape:horizontal': { ...gradient, angle: 0, stops: opaqueStops },
   'shape:radial': { ...gradient, angle: 0, fillType: 'radial', stops: opaqueStops },
   'shape:vertical': { ...gradient, angle: 90, stops: [
-    { offset: 1, color: '#AABBCC00' }, { offset: 0, color: '#112233' }, { offset: 0.25, color: '#44556680' },
+    { offset: 1, color: '#abc0' }, { offset: 0, color: '#112233' }, { offset: 0.25, color: '#44556680' },
   ] },
   'shape:inset': { ...gradient, angle: 0, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'inside' },
   'shape:diagonal': { ...gradient, angle: 45, stops: [
-    opaqueStops[0], { offset: 0.35, color: '#FF8844' }, opaqueStops[1],
+    opaqueStops[0], { offset: 0.35, color: '#F84' }, opaqueStops[1],
   ] },
   'shape:rotated-parent': { ...gradient, angle: 0, stops: opaqueStops },
   'shape:veil': { ...gradient, angle: 0, stops: [
@@ -91,7 +91,7 @@ const children: Record<string, string[]> = {
   'shape:g1': ['shape:horizontal', 'shape:badge', 'shape:radial', 'shape:rotated-parent', 'shape:veil'],
   'shape:g2': ['shape:vertical', 'shape:orb', 'shape:inset', 'shape:diagonal', 'shape:translucent'],
 }
-const fills: Record<string, string> = { 'shape:f3': '#172a46', 'shape:f4': '#defabc' }
+const fills: Record<string, string> = { 'shape:f3': 'rgb(23 42 70)', 'shape:f4': '#defabc' }
 const toImageCalls: unknown[] = []
 const editor = {
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
