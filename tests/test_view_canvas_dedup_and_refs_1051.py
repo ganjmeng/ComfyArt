@@ -781,6 +781,34 @@ async def test_thumbnail_sampling_exposes_aliasing_without_reusing_the_normal_re
             assert abs(image.convert("L").getpixel((40, 32)) - expected) <= 1
 
 
+def test_gray16_canvas_preserves_tone_key_and_crop_precision():
+    import base64
+    import io
+    from PIL import Image
+
+    def png(level):
+        image = Image.new("I;16", (64, 4), level)
+        image.putpixel((0, 0), 32768)
+        out = io.BytesIO()
+        image.save(out, "PNG", transparency=32768)
+        return base64.b64encode(out.getvalue()).decode()
+
+    data = png(32769)
+    req = canvas.ThumbnailRequest("thumbnail_width", 64, False, True, None, False, None, None)
+    _, preview = canvas._review_thumbnail(data, req)
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+        assert image.getpixel((0, 0))[3] == 0
+        assert image.getpixel((1, 0)) == (128, 128, 128, 255)
+
+    crop = {"x": 0, "y": 0, "width": 64, "height": 4}
+    reply = {"crop": crop, "source_width": 64, "source_height": 4, "width": 64, "height": 4}
+    other = png(32770)
+    digests = [canvas.read_crop_pixels({"crop": crop}, reply, p, fingerprint=True)[1] for p in (data, other)]
+    assert digests[0] != digests[1]
+    sheet = canvas._compose_sheet([(None, data), (None, other)], 2, 68, [(64, 4)] * 2, [reply] * 2)
+    assert sheet["tiles"][1]["pixels_match_first"] is False
+
+
 @pytest.mark.parametrize("mode", [{"thumbnail_grayscale": True}, {"thumbnail_spread": "light"}])
 def test_thumbnail_does_not_invent_contrast_between_blue_and_gray(mode):
     import base64

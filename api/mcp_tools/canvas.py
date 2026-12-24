@@ -172,13 +172,45 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
+def _preview_rgba(image: Image.Image) -> Image.Image:
+    if image.mode not in ("I;16", "I"):
+        return image.convert("RGBA")
+    # Pillow clips grayscale PNG samples above 255 on direct conversion.
+    # Test the original sample against tRNS, including adjacent shades that
+    # round to the same display value.
+    key = image.info.get("transparency")
+    samples = image.convert("I")
+    gray = samples.point([(n + 128) // 257 for n in range(65536)], "L")
+    gray.info.pop("transparency", None)
+    rgba = gray.convert("RGBA")
+    if isinstance(key, int) and 0 <= key < 65536:
+        alpha = [255] * 65536
+        alpha[key] = 0
+        rgba.putalpha(samples.point(alpha, "L"))
+    return rgba
+
+
+def _crop_digest(image: Image.Image, rgba: Image.Image) -> bytes:
+    # Do not confirm an exact match based on the rounded thumbnail channels.
+    if image.mode in ("I;16", "I"):
+        raw = (image if image.mode == "I;16" else image.convert("I;16")).tobytes()
+        # Values lifted from 8 bits are exactly n * 257 (equal high/low
+        # bytes). Keep those comparable to equivalent RGBA previews.
+        if raw[::2] != raw[1::2]:
+            digest = hashlib.sha256(b"gray16")
+            digest.update(raw)
+            digest.update(rgba.getchannel("A").tobytes())
+            return digest.digest()
+    return hashlib.sha256(rgba.tobytes()).digest()
+
+
 def _preview_srgb(rgba: Image.Image, mode: str) -> Image.Image:
     """Normalize tagged previews before applying an sRGB background or simulation."""
     profile = rgba.info.get("icc_profile")
     if not isinstance(profile, bytes) or not profile:
         return rgba
     from ..bot_media import _planner_srgb
-    source = rgba.getchannel("R") if mode in ("L", "LA") else rgba
+    source = rgba.getchannel("R") if mode in ("L", "LA", "I;16", "I") else rgba
     rgb = _planner_srgb(source, profile)
     rgb.putalpha(rgba.getchannel("A"))
     rgb.info.pop("icc_profile", None)
@@ -195,7 +227,7 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
                 raise ValueError(f"Unexpected tile size for {shape_id}, expected {sizes[i]}")
             if not sizes and max(image.size) > side - 4:
                 raise ValueError("Canvas preview exceeded its requested size")
-            tile = image.convert("RGBA")
+            tile = _preview_rgba(image)
             target = tile.size
             if whole_width:
                 # Use confirmed source proportions to avoid rounding twice on tall previews.
@@ -214,9 +246,9 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
             if (crop and "source_width" in tile_info[i]
                     and tile.size == target == (crop["width"], crop["height"])):
                 if i == 0:
-                    baseline = (tile.size, tile.tobytes())
+                    baseline = (tile.size, _crop_digest(image, tile))
                 elif baseline is not None and tile.size == baseline[0]:
-                    matches[i] = tile.tobytes() == baseline[1]
+                    matches[i] = _crop_digest(image, tile) == baseline[1]
             tile = _preview_srgb(tile, image.mode)
             if tile.size != target:
                 tile = tile.resize(target, Image.Resampling.LANCZOS)
@@ -315,7 +347,7 @@ def read_crop_pixels(args: dict, reply: dict, image: str, *, fingerprint=False):
             if png.size != size:
                 return None
             png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if fingerprint and size == geometry[-2:] else None
+            digest = _crop_digest(png, _preview_rgba(png)) if fingerprint and size == geometry[-2:] else None
             return geometry, digest
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
@@ -596,7 +628,7 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
         if not only and not grayscale and (image.width if by_width else max(image.size)) <= limit:
             return None
         # Convert indexed PNGs before scaling so they also get antialiasing.
-        small = _preview_srgb(image.convert("RGBA"), image.mode)
+        small = _preview_srgb(_preview_rgba(image), image.mode)
         if background:
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
@@ -2950,7 +2982,7 @@ SPECS: dict[str, dict] = {
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it. For confirmed equal-size 1x crops, "
-             "pixels_match_first on later tiles compares decoded RGBA pixels to the first crop."},
+             "pixels_match_first compares decoded RGBA to the first crop, retaining 16-bit grayscale precision."},
          "crop": _schema({
              "check_ids": {"type": "array", "items": _ID, "minItems": 1, "maxItems": 12, "description":
                  "For one upright artboard only. Check distinct visible direct children against this crop. "
