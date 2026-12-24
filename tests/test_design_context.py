@@ -680,6 +680,21 @@ def test_large_recent_row_result_omits_partial_values_in_a_parallel_step():
     assert "Recheck" in json.loads(result[-1]["content"])["omitted"]
 
 
+def test_only_the_latest_complete_page_batch_can_prompt_a_review():
+    from ComfyArt.bot.agent_loop import _page_followup
+
+    page, reply = step("site", "place_html", {"html": "private"}, {
+        "id": "shape:private", "currency_review": {"row_count": 1, "rows": [{"row": 4, "reason": "private"}]}})
+    clean, ok = step("clean", "place_html", {}, {"id": "shape:other"})
+    batch = {**page, "tool_calls": page["tool_calls"] + clean["tool_calls"]}
+    hint = _page_followup([batch, ok, reply], "en")
+    assert "flagged rows" in hint and "private" not in hint
+    assert _page_followup([page, reply], "en") == hint
+    for history in ([batch, reply], [batch, reply, reply], [page, reply, clean, ok],
+                    [page, reply, {"role": "user", "content": "private"}]):
+        assert not _page_followup(history, "en")
+
+
 def test_large_web_page_keeps_its_receipt_without_promoting_html():
     from ComfyArt.bot.agent_loop import _page_receipt, _summary_parts
 

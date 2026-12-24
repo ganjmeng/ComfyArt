@@ -808,6 +808,54 @@ def _page_history(content):
     return _PAGE_LINE + json.dumps(receipt, separators=(",", ":"))
 
 
+def _page_followup(messages: list[dict], lang: str) -> str:
+    """Use only a complete trailing placement batch, including after a checkpoint restore."""
+    start = len(messages)
+    while start and messages[start - 1].get("role") == "tool":
+        start -= 1
+    if not start or start == len(messages) or messages[start - 1].get("role") != "assistant":
+        return ""
+    calls = messages[start - 1].get("tool_calls") or []
+    if not isinstance(calls, list) or len(calls) != len(messages) - start:
+        return ""
+    for call in calls:
+        fn = call.get("function") if isinstance(call, dict) else None
+        if not isinstance(fn, dict) or fn.get("name") != "place_html":
+            return ""
+    requested = [call.get("id") for call in calls]
+    replies = [m.get("tool_call_id") for m in messages[start:]]
+    if (not all(isinstance(uid, str) and uid.strip() for uid in requested + replies)
+            or len(set(requested)) != len(calls) or set(requested) != set(replies)):
+        return ""
+
+    flags = set()
+    for message in messages[start:]:
+        receipt = _page_receipt(message.get("content"))
+        if "id" in receipt:
+            flags.update(receipt)
+    # No tool values or page text in the system instruction.
+    zh = lang == "zh"
+    checks = []
+    if flags.intersection(("currency_review", "time_review", "quantity_review")):
+        checks.append("按提示行核对各语言的数字、单位和对应条件。" if zh else
+                      "Check flagged rows across languages for values, units and conditions. ")
+    if flags.intersection(("copy_unverified", "tables_unverified", "images_unverified")):
+        checks.append("对照已确认来源复查未核实的文案、表格或图片。" if zh else
+                      "Compare unverified copy, tables or images with approved sources. ")
+    if flags.intersection(("copy_style_review", "disclosure_review", "recheck_hidden_cells")):
+        checks.append("检查重要信息是否被隐藏或折叠，尤其在窄屏上。" if zh else
+                      "Check for hidden or collapsed information, especially on narrow screens. ")
+    if flags.intersection(("navigation_unverified", "actions_unverified")):
+        checks.append("复查各尺寸入口与目标，区分静态检查与实际操作。" if zh else
+                      "Recheck controls and destinations at each width. Distinguish static checks from interaction. ")
+    if not checks:
+        return ""
+    return "".join(checks) + (
+        "网页已放置。保留已批准版本，不重复放置同一稿或付费重做。只做获准的检查，无法确认时如实说明，遵循指定回复格式。" if zh else
+        "Preserve approved versions. Do not duplicate unchanged pages or start paid work. Only perform authorized checks. "
+        "Disclose uncertainty and follow the requested reply format.")
+
+
 def _summary_parts(groups, previous):
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
@@ -2392,8 +2440,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
-            if export_batch and request_messages and request_messages[0].get("role") == "system":
-                # One request only. Preserve the tool JSON, user messages and saved transcript.
+            has_system = request_messages and request_messages[0].get("role") == "system"
+            hint = ""
+            if export_batch and has_system:
                 observations, recent = export_batch
                 delivery = _check_delivery(ctx.goal, ctx.blocks)
                 hint = _export_followup(observations, ctx.lang, duplicate=_duplicate_png(delivery, recent))
@@ -2402,6 +2451,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"
                              if ctx.lang == "zh" else
                              f"\nSizes without export receipts in brief order. Check same-size page content separately.\n{missing}")
+            elif has_system and (continued or ctx.budget.used.steps > first_step):
+                hint = _page_followup(request_messages, ctx.lang)
+            if hint:
+                # One request only. Preserve the tool JSON, user messages and saved transcript.
                 system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
                 # Include the one-shot instruction in this request's token estimate only.
