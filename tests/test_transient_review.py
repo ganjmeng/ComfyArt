@@ -171,6 +171,34 @@ async def test_longest_visible_repeat_can_have_fewer_frames(fresh_user_dir):
     assert (await view({"url": url, "at_s": [pause["at_s"]]}))["frames_at_s"] == [2.5]
 
 
+def test_final_preview_counts_the_last_frame_only_with_matching_track_duration(tmp_path):
+    from ComfyArt.api.bot_media import transient_frames, video_frames
+
+    # Nonzero origin. The same end card lasts 80 + 290 ms at variable rate.
+    path = str(tmp_path / "title.mov")
+    with av.open(path, "w") as out:
+        stream = out.add_stream("png", rate=25)
+        codec = stream.codec_context
+        codec.width, codec.height, codec.pix_fmt = 64, 48, "rgb24"
+        codec.time_base = stream.time_base = Fraction(1, 1000)
+        for start, delay, color in [(1000, 100, "red"), (1100, 330, "blue"),
+                                    (1430, 80, "white"), (1510, 290, "white")]:
+            frame = av.VideoFrame.from_image(Image.new("RGB", (64, 48), color))
+            frame.pts, frame.time_base = start, Fraction(1, 1000)
+            for packet in stream.encode(frame):
+                packet.duration = delay
+                out.mux(packet)
+        for packet in stream.encode():
+            out.mux(packet)
+
+    _, _, report = transient_frames(path)
+    hold = report["repeated_preview_by_time"]
+    assert hold["duration_ms"] == 370 and hold["lower_bound"] is False
+    assert report["final_preview"] == hold
+    frames, _ = video_frames(path, 1, at_s=[hold["at_s"]])
+    assert frames[0][0] == 0.51 and frames[0][1].getpixel((0, 0)) == (255, 255, 255)
+
+
 async def test_transient_review_returns_three_frames_on_a_static_clip(fresh_user_dir):
     from ComfyArt.api.mcp_tools.media import TOOLS
 

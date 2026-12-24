@@ -253,23 +253,32 @@ class _PreviewRuns:
         self.cells = {}
         self.index = 0
 
+    def _timing(self, end_s):
+        stop = self.last if end_s is None else end_s
+        timing = {"frames": self.length, "first_s": float(self.first), "last_s": float(self.last),
+                  "duration_ms": round(float((stop - self.first) * 1000), 3), "lower_bound": end_s is None}
+        if stop > self.first:
+            timing["at_s"] = float((self.first + stop) / 2)
+        return timing
+
     def _close_run(self, end_s):
-        # The next distinct frame ends a run. At video EOF only the final
-        # frame start is certain, even when container duration includes audio.
+        # The next distinct frame ends a run. At EOF an unverified track
+        # end leaves only the last frame start as a lower bound.
         if self.length < 2 or self.first < 0:
             return
         stop = self.last if end_s is None else end_s
         if stop - self.first > self.duration:
             self.duration = stop - self.first
-            self.timed = {"frames": self.length, "first_s": float(self.first), "last_s": float(self.last),
-                          "duration_ms": round(float(self.duration * 1000), 3),
-                          "at_s": float((self.first + stop) / 2), "lower_bound": end_s is None}
+            self.timed = self._timing(end_s)
 
     def report(self, end_s=None):
         self._close_run(end_s)
         fields = {"repeated_preview": self.best} if self.best else {}
         if self.timed:
             fields["repeated_preview_by_time"] = self.timed
+        # A brief end card can be a single frame, or shorter than an earlier pause.
+        if self.length and self.first >= 0:
+            fields["final_preview"] = self._timing(end_s)
         return fields
 
     def _changed(self, previous, current, start_s):
@@ -355,7 +364,14 @@ def transient_frames(path: str, *, scan_box=None, matte: str | None = None, meta
         score, x, y, chosen = best
         frames = [(float((f.pts - origin) * stream.time_base),
                    _display_frame(f, stream, matte=matte, metadata=metadata)) for f in chosen]
-        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs)
+        # Never extend the picture to an audio tail or a container estimate.
+        # Require the final decoded interval to agree with the video track.
+        end_s = None
+        delay = getattr(frame, "duration", None)
+        if (delay and delay > 0 and frame.time_base == stream.time_base
+                and frame.pts - origin + delay == stream.duration):
+            end_s = stream.duration * stream.time_base
+        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs, end_s)
         return frames, video_duration(container, origin, last=frame, metadata=metadata), report
 
 
