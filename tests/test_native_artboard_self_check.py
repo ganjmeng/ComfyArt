@@ -880,6 +880,34 @@ def test_flat_export_hint_requires_decoded_pixels(saved_export_png):
     assert "single color" not in followup(edited)
 
 
+def test_export_review_checks_transparent_padding_across_strips(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    path, receipt = saved_export_png()
+    width, height = 1024, 512
+
+    def check_bounds(w, h):
+        # Cross the 256-row strip boundary. Hidden RGB must not count.
+        art = Image.new("RGBA", (width, height), (240, 230, 210, 0))
+        art.paste((12, 42, 87, 255), (24, 192, 24 + w, 192 + h))
+        art.save(path)
+        _, digest = canvas.verified_artboard_png(receipt["url"], art.size)
+        return digest
+
+    def followup(digest):
+        obs = SimpleNamespace(result=json.dumps({"sha256": digest, "small_extent": [1, 1]}))
+        return agent_loop._export_followup([obs], "en")
+
+    small = check_bounds(256, 128)
+    hint = followup(small)
+    assert "256×128 px" in hint and "view_canvas" in hint and "Do not crop automatically" in hint
+    assert "If all are satisfied" not in hint
+    for digest in (check_bounds(257, 128), check_bounds(256, 129), "not-verified"):
+        assert "nontransparent bounds" not in followup(digest)
+    assert "256×128 px" in followup(small)
+
+
 def test_series_grid_hint_requires_verified_crossing_rules(saved_export_png):
     from types import SimpleNamespace
     from ComfyArt.api.mcp_tools import canvas

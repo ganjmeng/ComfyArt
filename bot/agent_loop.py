@@ -1953,7 +1953,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
     wrap_risk = label_overlap = False
     outside_image = covered_image = covered_detail = detail_overlap = False
     uniform = False
-    grid = None
+    grid = extent = None
 
     def flagged(indices):
         return isinstance(indices, list) and any(type(i) is int and i >= 0 for i in indices)
@@ -1962,9 +1962,10 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
         receipt = _parse_json(observation.result) or {}
         digest = receipt.get("sha256")
         if isinstance(digest, str):
-            from ..api.mcp_tools.canvas import artboard_grid_hint, uniform_artboard_png
+            from ..api.mcp_tools.canvas import artboard_grid_hint, artboard_small_extent, uniform_artboard_png
 
             uniform = uniform or uniform_artboard_png(digest)
+            extent = extent or artboard_small_extent(digest)
             if series and not grid:
                 grid = artboard_grid_hint(digest)
         for prefix in ("required_text", "row_text"):
@@ -1994,6 +1995,14 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     f"A PNG in this batch has dividers resembling a {cells} grid. If separate files are required, "
                     "check each page and its order with view_canvas if allowed. A preview cannot replace individual finals. "
                     "Keep intentional panels. Do not crop a preview into finals or start paid work.\n")
+    if extent:
+        bounds = f"{extent[0]}×{extent[1]} px"
+        warning += (f"至少一张 PNG 的非透明内容仅占 {bounds}，宽高均不超过画布的四分之一。"
+                    "按实际使用尺寸核对主体与小字，保留有意留白和定位，不要自动裁切。"
+                    if lang == "zh" else
+                    f"One PNG has nontransparent bounds of {bounds}, at most a quarter of each canvas dimension. "
+                    "Check the subject and fine text at the intended display size. Preserve deliberate spacing "
+                    "and placement. Do not crop automatically. ")
     if uniform:
         warning += ("本批至少一张 PNG 只有一种颜色。保留有意制作的纯色色卡。若需要文字或主体，"
                     "在允许查看时用 view_canvas 核对图层是否可见。无法确认时说明，不要擅改已批准版本或付费重做。\n"
@@ -2045,7 +2054,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     if lang == "zh" else
                     "An upper layer intersects the protected region, possibly only transparency or whitespace. "
                     "If permitted, inspect the artboard using detail_crop from this export. ")
-    if (hidden or layout or wrap_risk or label_overlap or covered or image_overlap or panel_overlap or low_contrast
+    if (extent or hidden or layout or wrap_risk or label_overlap or covered or image_overlap or panel_overlap or low_contrast
             or outside_image or covered_image or covered_detail or detail_overlap):
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"

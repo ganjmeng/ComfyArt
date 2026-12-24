@@ -3775,26 +3775,41 @@ def _fully_transparent(image: Image.Image) -> bool:
 
 # Preview, selection and delivery often reread the same PNG. Only reuse
 # successful decodes in this process, never a digest supplied by a receipt.
-_DECODED_ARTBOARDS: dict[str, tuple[bytes | None, bool, tuple[int, int] | None]] = {}
+class _DecodedArtboard(NamedTuple):
+    pixels: bytes | None
+    uniform: bool
+    grid: tuple[int, int] | None
+    small_extent: tuple[int, int] | None
+
+
+_DECODED_ARTBOARDS: dict[str, _DecodedArtboard] = {}
 _DECODE_LOCK = Lock()
 
 
 def artboard_pixel_keys() -> dict[str, bytes | None]:
     """Process-local hints only. The file digest still verifies each delivery."""
     with _DECODE_LOCK:
-        return {digest: entry[0] for digest, entry in _DECODED_ARTBOARDS.items()}
+        return {digest: entry.pixels for digest, entry in _DECODED_ARTBOARDS.items()}
 
 
 def uniform_artboard_png(digest: str) -> bool:
     """Only a verified local decode can trigger a single-color review."""
     with _DECODE_LOCK:
-        return _DECODED_ARTBOARDS.get(digest, (None, False, None))[1]
+        entry = _DECODED_ARTBOARDS.get(digest)
+        return bool(entry and entry.uniform)
 
 
 def artboard_grid_hint(digest: str) -> tuple[int, int] | None:
     with _DECODE_LOCK:
         entry = _DECODED_ARTBOARDS.get(digest)
-        return entry[2] if entry else None
+        return entry.grid if entry else None
+
+
+def artboard_small_extent(digest: str) -> tuple[int, int] | None:
+    """Nontransparent bounds at most one quarter of both axes, not a crop instruction."""
+    with _DECODE_LOCK:
+        entry = _DECODED_ARTBOARDS.get(digest)
+        return entry.small_extent if entry else None
 
 
 def _panel_grid(image: Image.Image) -> tuple[int, int] | None:
@@ -3840,25 +3855,37 @@ def _panel_grid(image: Image.Image) -> tuple[int, int] | None:
         return cols, rows
 
 
-def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool]:
+def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool, tuple[int, int] | None]:
     # Compare exact visible samples only. Avoid truncating high-depth data or
     # equating images with different color spaces or display orientation.
     if depth > 8 or image.width * image.height > 4096 * 4096:
-        return None, False
+        return None, False, None
     if "icc_profile" in image.info or "exif" in image.info:
-        return None, False
+        return None, False, None
     color = tuple(image.info.get(k) for k in ("srgb", "gamma", "chromaticity"))
     key = hashlib.sha256(repr((image.size, color)).encode())
     # Limit temporary RGBA buffers to a strip instead of copying a second board.
     uniform = True
     reference = None
+    left, top, right, bottom = image.width, image.height, 0, 0
+    small = True
     rows = max(1, 262144 // image.width)
     for y in range(0, image.height, rows):
         strip = image.crop((0, y, image.width, min(image.height, y + rows)))
         if strip.mode != "RGBA":
             strip = strip.convert("RGBA")
         alpha = strip.getchannel("A")
-        if alpha.getextrema()[0] == 0:
+        low, high = alpha.getextrema()
+        if small and high:
+            # Count every nonzero alpha, including faint marks spanning strips.
+            if not low:
+                x0, y0, x1, y1 = alpha.getbbox()
+                left, top = min(left, x0), min(top, y + y0)
+                right, bottom = max(right, x1), max(bottom, y + y1)
+                small = 4 * (right - left) <= image.width and 4 * (bottom - top) <= image.height
+            else:
+                small = False  # One full-width row is enough to rule it out.
+        if low == 0:
             strip.paste(0, mask=alpha.point([255] + [0] * 255))
         if uniform:
             # Compare every strip with the same RGBA sample. Alpha alone
@@ -3867,7 +3894,8 @@ def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool]:
                 reference = tuple((v, v) for v in strip.getpixel((0, 0)))
             uniform = strip.getextrema() == reference
         key.update(strip.tobytes())
-    return key.digest(), uniform
+    extent = (right - left, bottom - top) if small and right else None
+    return key.digest(), uniform, extent
 
 
 def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:
@@ -3900,7 +3928,7 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
                 image.load()
                 invisible = _fully_transparent(image)
                 if not invisible:
-                    pixels, uniform = _pixel_summary(image, data[24])
+                    pixels, uniform, extent = _pixel_summary(image, data[24])
                     # An ICC profile rules out exact pixel comparisons, not structural hints.
                     # Skip orientation metadata because it can swap the grid axes.
                     grid = None
@@ -3912,7 +3940,7 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
         if invisible:
             raise ValueError("Exported artboard PNG is fully transparent. Check layer visibility and placement before exporting again.")
         with _DECODE_LOCK:
-            _DECODED_ARTBOARDS[digest] = (pixels, uniform, grid)
+            _DECODED_ARTBOARDS[digest] = _DecodedArtboard(pixels, uniform, grid, extent)
             if len(_DECODED_ARTBOARDS) > 32:
                 del _DECODED_ARTBOARDS[next(iter(_DECODED_ARTBOARDS))]
     return data, digest
