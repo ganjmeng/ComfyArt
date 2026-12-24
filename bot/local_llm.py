@@ -3525,9 +3525,16 @@ class LocalLlmProvider(AgentProvider):
             if sample is not None:
                 size, digest, original = sample
                 # Unlike the reference crop, compare each revision with the immediately preceding read.
-                key = (view_key, size)
-                previous = crop_baselines.get(key)
-                crop_baselines[key] = digest
+                last = crop_baselines.get(view_key)
+                crop_baselines[view_key] = sample
+                previous = prior = None
+                if last is not None:
+                    old_size, old_jpeg, old_png = last
+                    if old_size == size:
+                        previous, prior = old_jpeg, old_png
+                    else:
+                        # Never skip a reflow to compare with an older, same-sized layout.
+                        reply["thumbnail_previous_size"] = {"width": old_size[0], "height": old_size[1]}
                 reply["thumbnail_pixels"] = "baseline" if previous is None else (
                     "unchanged" if previous == digest else "changed")
 
@@ -3537,8 +3544,6 @@ class LocalLlmProvider(AgentProvider):
 
                 if previous is not None and previous != digest:
                     reply["thumbnail_changed_regions"] = changed(previous, digest)
-                prior = crop_baselines.get(("png", key))
-                crop_baselines[("png", key)] = original
                 if previous is not None and prior is not None and original is not None:
                     areas = changed(prior, original)
                     if areas != reply.get("thumbnail_changed_regions", []):

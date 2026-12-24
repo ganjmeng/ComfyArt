@@ -1498,18 +1498,18 @@ async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkey
     turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
     args = dict(ids=["shape:a"], thumbnail_only=True, thumbnail_width=96)
     baselines, viewed = {}, set()
-    color, level, width = "red", 0, 95
+    color, level, width, height = "red", 0, 95, 64
     dot = None
 
     async def render(session, endpoint, name, options):
         if name != "view_canvas":
             return "{}", []
         png = io.BytesIO()
-        frame = Image.new("RGB", (96, 64), color)
+        frame = Image.new("RGB", (96, height), color)
         if dot:
             frame.putpixel((71, 46), dot)
         frame.save(png, "PNG", compress_level=level)
-        thumbnail = dict(width=width, height=64)
+        thumbnail = dict(width=width, height=height)
         if options.get("thumbnail_grayscale"):
             thumbnail["grayscale"] = True
         receipt = dict(thumbnail_only=options.get("thumbnail_only", False), thumbnail=thumbnail)
@@ -1520,13 +1520,17 @@ async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkey
     async def emit(event):
         pass
 
-    async def call(name="view_canvas", *, png_regions=None, **options):
+    async def call(name="view_canvas", *, png_regions=None, previous_height=None, **options):
         item = dict(name=name, args=options, id="tc", skill_key="", cached=False)
         out = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
                                        done=[], lang="en", skill_cache={}, llm_model="test",
                                        viewed_canvas=viewed, crop_baselines=baselines)
         latest = json.loads(out[0]["content"])
         assert latest.get("thumbnail_png_changed_regions") == png_regions
+        expected = None if previous_height is None else {"width": 96, "height": previous_height}
+        assert latest.get("thumbnail_previous_size") == expected
+        if expected:
+            assert "thumbnail_changed_regions" not in latest
         return latest.get("thumbnail_pixels"), out[1:]
 
     assert (await call(**args))[0] is None and not baselines
@@ -1549,6 +1553,12 @@ async def test_thumbnail_pixels_compare_latest_real_readback_across_edits(monkey
     assert await call(**args, png_regions=["bottom_right"]) == ("unchanged", changed_image)
     await call("update_shapes")
     await call(**args)
+    # Same request, changed aspect ratio, then restore the exact earlier artwork.
+    for height, previous_height in ((128, 64), (64, 128)):
+        await call("update_shapes")
+        assert (await call(**args, previous_height=previous_height))[0] == "baseline"
+    await call("update_shapes")
+    assert (await call(**args))[0] == "unchanged"
 
 
 @pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
