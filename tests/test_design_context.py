@@ -681,13 +681,16 @@ def test_large_recent_row_result_omits_partial_values_in_a_parallel_step():
 
 
 def test_large_web_page_keeps_its_receipt_without_promoting_html():
+    from ComfyArt.bot.agent_loop import _page_receipt, _summary_parts
+
     policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
     table = {"id": "shape:guide-2", "checked_tables": ["wide-private", "small-private"],
              "table_hidden_cells": [{"table_id": "small-private", "row": 3, "column": 2},
                                     {"table_id": "wide-private", "row": True, "column": 1},
                                     {"table_id": "wide-private", "row": "header", "column": 1}]}
+    prices = {"row_count": 1, "rows": [{"row": 7, "reason": "untrusted-price"}]}
     page = step("site", "place_html", {"html": "<p>draft-copy</p>" * 3000},
-                {**table, "copy_unverified": "inspect-draft"})
+                {**table, "copy_unverified": "inspect-draft", "currency_review": prices})
     other = step("parallel", "view_canvas", {}, {"width": 620})
     batch = {**page[0], "tool_calls": page[0]["tool_calls"] + other[0]["tool_calls"]}
     history = [{"role": "user", "content": "Publish a visitor guide"}] + [batch, other[1], page[1]]
@@ -699,19 +702,26 @@ def test_large_web_page_keeps_its_receipt_without_promoting_html():
 
     oversized = step("long", "place_html", {"html": "story " * 5000},
                      {"id": "shape:long", "detail": "draft-copy " * 5000, "tables_unverified": True,
-                      "copy_style_review": {"row_count": 1, "rows": [5], "html": "draft-copy"}})
+                      "copy_style_review": {"row_count": 1, "rows": [5], "html": "draft-copy"},
+                      "currency_review": prices, "time_review": {"row_count": 2, "rows": [2, 4]},
+                      "quantity_review": {"row_count": 1, "rows": [True]}})
     reduced, _ = compress(history[:1] + oversized, window=3000, policy=policy)
     receipt = json.loads(reduced[-1]["content"])
     assert receipt["id"] == "shape:long" and receipt["tables_unverified"] and "detail" not in receipt
-
     assert receipt["copy_style_review"] == {"row_count": 1, "rows": [5]}
+    assert receipt["currency_review"] == {"row_count": 1, "rows": [7]}
+    assert receipt["time_review"] == {"row_count": 2, "rows": [2, 4]}
+    assert "quantity_review" not in receipt and "draft-copy" not in str(receipt) and "untrusted-price" not in str(receipt)
+    assert _page_receipt(reduced[-1]["content"]) == receipt
+    orphan = {**page[1], "tool_call_id": "unmatched", "content": "draft-copy"}
+    assert "draft-copy" not in str(_summary_parts([[batch, other[1], orphan]], ()))
 
     for source in (history, compact):
         indices = []
         recent = step("scan", "get_canvas", {}, {"note": "scan " * 4000}) + other
         folded, _ = compress(source + recent, window=3000, policy=policy, summary_indices=indices)
         summary = folded[indices[0]]["content"]
-        assert "shape:guide-2" in summary and "copy_unverified" in summary
+        assert "shape:guide-2" in summary and "copy_unverified" in summary and "currency_review" not in summary
         assert "draft-copy" not in summary and "inspect-draft" not in summary
         assert "T2/R3/C2" in summary and "T1/header/C1" in summary and "-private" not in summary
 

@@ -781,12 +781,22 @@ def _page_receipt(content):
     pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified",
                                      "images_unverified", "actions_unverified", "disclosure_review") if key in result}
     receipt = {"id": sid, **pending, "omitted": "Recheck the current page before using it."}
-    style = result.get("copy_style_review")
-    if "copy_unverified" not in pending and isinstance(style, dict):
-        rows, total = style.get("rows"), style.get("row_count")
-        if (type(total) is int and 1 <= total <= 128 and isinstance(rows, list)
-                and len(rows) == min(8, total) and all(type(n) is int and 1 <= n <= 128 for n in rows)):
-            receipt["copy_style_review"] = {"row_count": total, "rows": rows}
+    # Preserve only locations to reread. This can run twice: a shortened tool
+    # reply may later enter a user-role summary. Never carry copy or reasons.
+    limit = result.get("checked_copy_rows", 128)
+    if "copy_unverified" not in pending and type(limit) is int and 1 <= limit <= 128:
+        for key in ("currency_review", "time_review", "quantity_review", "copy_style_review"):
+            review = result.get(key)
+            if not isinstance(review, dict):
+                continue
+            rows, total = review.get("rows"), review.get("row_count")
+            if (type(total) is not int or not 1 <= total <= limit or not isinstance(rows, list)
+                    or len(rows) != min(8, total)):
+                continue
+            if key == "currency_review":
+                rows = [item.get("row") if isinstance(item, dict) else item for item in rows]
+            if all(type(n) is int and 1 <= n <= limit for n in rows) and rows == sorted(set(rows)):
+                receipt[key] = {"row_count": total, "rows": rows}
     if targets := _hidden_cell_targets(result):
         receipt["recheck_hidden_cells"] = targets
     return receipt
@@ -862,8 +872,8 @@ def _summary_parts(groups, previous):
                 uid = m.get("tool_call_id")
                 if uid in row_checks or uid in previews:
                     continue
-                # Never put an orphaned inspection reply into a user-role summary.
-                if (previews or row_checks) and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
+                # Never put an orphaned inspection or placement reply into a user-role summary.
+                if (previews or row_checks or pages) and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
                     continue
                 if m.get("tool_call_id") in skill_saves:
                     receipt = _parse_json(m.get("content")) or {}
