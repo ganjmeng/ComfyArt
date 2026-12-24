@@ -216,17 +216,23 @@ def _short_frames(container, stream, mode):
         yield frame
 
 
-def _reversal_grid(left, center, right):
+def _reversal_grid(left, center, right, *, held=None):
     """Per channel, discount change that persists between the outer frames."""
     enter = ImageChops.difference(left, center)
     leave = ImageChops.difference(center, right)
     drift = ImageChops.difference(left, right)
     pulse = ImageChops.subtract(ImageChops.darker(enter, leave), drift)
+    if held is not None:
+        # Require A B | B A at the same pixel before pooling. Otherwise a
+        # moving background can outweigh the text that actually switched back.
+        mismatch = ImageChops.lighter(drift, ImageChops.difference(center, held))
+        changed = mismatch.convert("L", (1, 1, 1, 0)).point(_NONZERO)
+        pulse.paste(0, (0, 0, *pulse.size), changed)
     return pulse.resize((8, 8), Image.Resampling.BOX)
 
 
-def _reversal(left, center, right):
-    grid = _reversal_grid(left, center, right)
+def _reversal(left, center, right, *, held=None):
+    grid = _reversal_grid(left, center, right, held=held)
     return max((max(grid.getpixel((x, y))), x, y) for y in range(8) for x in range(8))
 
 
@@ -716,23 +722,35 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     return frames, float(elapsed / 1000), candidate, animation
 
 
-def loop_reversal(frames: list[tuple[float, Image.Image]]) -> dict | None:
+def loop_reversals(frames: list[tuple[float, Image.Image]]) -> dict:
     """Check the two frames skipped by the interior scan, assuming cyclic playback."""
     if len(frames) != 4 or len({im.size for _, im in frames}) != 1:
-        return None
+        return {}
     w, h = frames[0][1].size
     if min(w, h) < 8:
-        return None
+        return {}
     # A flash changes both sides equally, so cut - max(before, after) can be zero.
     # Boundary order is penultimate, last, first, second. No further decoding.
     previews = [_transient_preview(im, None).convert("RGB") for _, im in frames]
     last = _reversal(*previews[:3])
     first = _reversal(*previews[1:])
     edge, (score, x, y) = ("first", first) if first[0] > last[0] else ("last", last)
-    if not score:
-        return None
-    return {"frame": edge, "score": score,
-            "box_px": [x * w // 8, y * h // 8, (x + 1) * w // 8, (y + 1) * h // 8]}
+
+    def region(strength, col, row):
+        return {"score": strength, "box_px": [
+            col * w // 8, row * h // 8, (col + 1) * w // 8, (row + 1) * h // 8]}
+
+    result = {}
+    if score:
+        result["seam_reversal"] = {"frame": edge, **region(score, x, y)}
+    held = _reversal(previews[0], previews[1], previews[3], held=previews[2])
+    if held[0]:
+        result["seam_held_reversal"] = region(*held)
+    return result
+
+
+def loop_reversal(frames: list[tuple[float, Image.Image]]) -> dict | None:
+    return loop_reversals(frames).get("seam_reversal")
 
 
 def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False) -> dict | None:

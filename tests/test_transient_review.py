@@ -280,6 +280,26 @@ async def test_loop_boundary_finds_a_flash_at_either_end(fresh_user_dir):
         assert "seam_reversal" not in result
 
 
+def test_loop_boundary_locates_a_two_frame_reversal_with_independent_motion():
+    from ComfyArt.api.bot_media import loop_reversals
+
+    frames = [(i, Image.new("RGB", (128, 128))) for i in (2, 3, 0, 1)]
+    for i in (1, 2):
+        frames[i][1].paste("red", (48, 16, 56, 32))
+    # Adjacent motion inside the same cell should not contribute to the held score.
+    frames[1][1].paste("white", (56, 16, 64, 32))
+    frames[2][1].paste("cyan", (56, 16, 64, 32))
+    frames[2][1].paste("white", (0, 0, 16, 16))
+    report = loop_reversals(frames)
+    assert report["seam_held_reversal"] == {"box_px": [48, 16, 64, 32], "score": 128}
+    assert report["seam_reversal"]["frame"] == "first"
+    frames[3][1].paste("#010101", (48, 16, 56, 32))
+    assert "seam_held_reversal" not in loop_reversals(frames)
+    frames[3][1].paste("black", (48, 16, 56, 32))
+    frames[2][1].paste("blue", (48, 16, 56, 32))
+    assert "seam_held_reversal" not in loop_reversals(frames)
+
+
 async def test_motion_preview_preserves_thin_color_strokes(fresh_user_dir):
     import base64
     import io

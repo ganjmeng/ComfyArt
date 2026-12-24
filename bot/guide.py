@@ -266,6 +266,8 @@ AGENT_GUIDE = (
     "If sound is required in the video, flag audio_streams=0 as missing embedded audio. "
     "A track can be silent. Leave audibility, content and sync unverified without listening. "
     "Check seam_reversal.box_px for a one-frame flash at a loop boundary. "
+    "For seam_held_reversal, compare the same box in the last two and first two frames. "
+    "Check brief changes to lettering even when the cut itself is steady. Verify loop intent. "
     "For a small mark or gesture, crop the same frame with view_video. Copy its requested_at_s or recheck_at_s "
     "entry exactly. Avoid rounded captions. Send distinct at_s values in increasing order. "
     "Use each clip's displayed source_px. Check the full frame before treating a crop edge as missing content. "

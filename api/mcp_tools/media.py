@@ -2,7 +2,7 @@ import asyncio
 import math
 
 from .._common import view_path
-from ..bot_media import animated_image, animation_poster, contact_sheet, jpeg, loop_change, loop_reversal, loop_review, transient_frames, video_frames
+from ..bot_media import animated_image, animation_poster, contact_sheet, jpeg, loop_change, loop_reversals, loop_review, transient_frames, video_frames
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
@@ -125,8 +125,7 @@ async def _view_video(args: dict) -> dict:
             result["loop_change"] = region
         if color := await asyncio.to_thread(loop_change, frames, chroma=True):
             result["loop_color_change"] = color
-        if pulse := await asyncio.to_thread(loop_reversal, frames):
-            result["seam_reversal"] = pulse
+        result.update(await asyncio.to_thread(loop_reversals, frames))
     return result
 
 
@@ -173,6 +172,8 @@ TOOLS: dict[str, dict] = {
             "(same fields, channel names the measured chroma band). Inspect this box even if luma is steady. "
             "Optional seam_reversal flags the strongest one-frame RGB reversal across a hypothetical loop "
             "(frame first or last, score 1-255 at 128x128, full-frame box_px). Check the original detail. "
+            "Optional seam_held_reversal (score, box_px) finds local RGB changes held across both last and "
+            "first frames that return to the prior color on frame two. Check intent and motion before judging. "
             "For suspected single-frame flicker use transient=true with url and optional crop, scan_crop and matte "
             "(3-900 frames). Scan all interior frames for a local change that immediately reverses. "
             "Returns before/candidate/after, frames_scanned, strongest 8x8 grid box_px on the full frame "
