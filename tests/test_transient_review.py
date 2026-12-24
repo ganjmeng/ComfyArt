@@ -373,3 +373,37 @@ async def test_loop_scan_ignores_stronger_motion_outside_the_caption(fresh_user_
     assert focused["seam_held_reversal"] == {"box_px": [51, 16, 55, 19], "score": 128}
     assert focused["_images"] == whole["_images"]
     assert focused["frames_at_s"] == whole["frames_at_s"]
+
+
+@pytest.mark.parametrize("codec", ["libvpx", "libvpx-vp9"])
+def test_webm_alpha_survives_seek_and_short_review(tmp_path, codec):
+    from ComfyArt.api.bot_media import loop_review, transient_frames, video_frames
+
+    if codec not in av.codecs_available:
+        pytest.skip(f"requires {codec}")
+    path = str(tmp_path / "mark.webm")
+    with av.open(path, "w") as out:
+        stream = out.add_stream(codec, rate=2)
+        ctx = stream.codec_context
+        ctx.width, ctx.height, ctx.pix_fmt = 64, 48, "yuva420p"
+        ctx.options = {"auto-alt-ref": "0"}
+        for tick, alpha in enumerate((0, 0, 255, 0, 0, 128)):
+            frame = av.VideoFrame(64, 48, "yuva420p")
+            frame.pts, frame.time_base = tick, Fraction(1, 2)
+            for plane, value in zip(frame.planes, (16, 128, 128, alpha)):
+                plane.update(bytes([value]) * plane.buffer_size)
+            for packet in stream.encode(frame):
+                out.mux(packet)
+        for packet in stream.encode():
+            out.mux(packet)
+
+    samples, _ = video_frames(path, 2, at_s=[0, 2.5], matte="#ffffff")
+    assert [t for t, _ in samples] == [0, 2.5]
+    assert min(samples[0][1].getpixel((32, 24))) >= 250
+    assert 120 <= samples[1][1].getpixel((32, 24))[0] <= 134
+    seam, _, _ = loop_review(path)
+    assert [t for t, _ in seam] == [2, 2.5, 0, 0.5]
+    assert seam[2][1].getpixel((32, 24))[0] >= 224
+    pulse, _, report = transient_frames(path)
+    assert report["frames_scanned"] == 6 and report["score"] >= 220
+    assert pulse[1][0] == 1

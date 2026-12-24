@@ -161,6 +161,23 @@ def _open_video(path, metadata):
         yield container, container.streams.video[0]
 
 
+def _decode_video(container, stream):
+    # Native VP8/VP9 decoders discard WebM's separate alpha bitstream.
+    # A seek starts a fresh iterator and therefore a fresh decoder. PyAV's
+    # final demux packet drains delayed frames, just like container.decode.
+    codec = stream.codec_context.name
+    vpx = {"vp8": "libvpx", "vp9": "libvpx-vp9"}.get(codec)
+    if vpx is None or stream.metadata.get("alpha_mode") != "1" or "webm" not in container.format.name:
+        yield from container.decode(stream)
+        return
+    try:
+        decoder = av.CodecContext.create(vpx, "r")
+    except ValueError as exc:
+        raise ValueError(f"transparent {codec} preview requires {vpx}") from exc
+    for packet in container.demux(stream):
+        yield from decoder.decode(packet)
+
+
 def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None, *,
                  at_s: list[float] | None = None, matte: str | None = None,
                  metadata: dict | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
@@ -171,7 +188,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
         base = stream.time_base
         origin = stream.start_time
         if origin is None:
-            first = next(container.decode(stream), None)
+            first = next(_decode_video(container, stream), None)
             if first is None or first.pts is None:
                 raise ValueError("missing video start timestamp")
             origin = first.pts
@@ -184,7 +201,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
             # Decode nearby samples together, but still seek across long gaps.
             if i == 0 or (tick - ticks[i - 1]) * base > 1:
                 container.seek(target, stream=stream)
-                decoded = container.decode(stream)
+                decoded = _decode_video(container, stream)
                 current = None
                 following = next(decoded, None)
             while following is not None:
@@ -206,7 +223,7 @@ def _short_frames(container, stream, mode):
     codec = stream.codec_context
     if codec.width * codec.height > max_pixels:
         raise ValueError(f"{mode} supports up to 8,847,360 pixels per frame")
-    for index, frame in enumerate(container.decode(stream)):
+    for index, frame in enumerate(_decode_video(container, stream)):
         if index >= 900:
             raise ValueError(f"{mode} supports up to 900 frames")
         if frame.width * frame.height > max_pixels:

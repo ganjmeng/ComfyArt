@@ -85,6 +85,8 @@ def thumb_for(url: str, max_edge: int) -> str:
     st = os.stat(src)
     small = not video and size == SIZES[0]
     version = "|display-v3" if video else ("|srgb-v2" if small else "|srgb-v1")
+    if src.lower().endswith((".webm", ".mkv")):
+        version = "|display-v4"
     key = hashlib.sha1(f"{src}|{st.st_size}|{st.st_mtime_ns}|{size}{version}".encode()).hexdigest()
     dest = app_path("thumbs", f"{key}.webp")
     if os.path.isfile(dest):
