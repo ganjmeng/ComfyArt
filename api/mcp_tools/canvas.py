@@ -1259,7 +1259,29 @@ def _time_review(data: list[list[str]]) -> dict:
     }
     roles = {label: role for role, names in labels.items() for label in names}
 
-    def readings(text: str) -> list[tuple[int, str | None]]:
+    day_marker = re.compile(
+        r"(?P<next>次日|翌日|\(\s*\+1\s*\)|\b(?:(?:the\s+)?next\s+day|(?:le\s+)?lendemain)\b)"
+        r"|(?P<same>当日|当天|\b(?:(?:the\s+)?same\s+day|(?:le\s+)?jour\s+même)\b)", re.I
+    )
+
+    range_separator = re.compile(r"[-–—至到]|\bto\b|(?<=\0)\s*à\s*(?=\0)", re.I)
+
+    def context(field: str) -> tuple[str | None, str | None]:
+        # Strip an explicit day only alongside a bare clock or known role.
+        # Do not interpret free prose, timezone offsets or calendar dates.
+        marker = day_marker.search(field)
+        if marker:
+            field = field[:marker.start()] + field[marker.end():]
+        before, after = (part.strip(" :–—-()\t") for part in field.split("\0"))
+        label = " ".join((before or after).casefold().split())
+        if before:
+            label = re.sub(r"(?:^| )(?:at|à)$", "", label)
+        if (before and after) or (label and label not in roles):
+            return None, None
+        # A blank day is a missing qualifier, never an inferred same-day time.
+        return roles.get(label), marker.lastgroup if marker else ""
+
+    def readings(text: str) -> list[tuple[int, str | None, str | None]]:
         values = []
 
         def record(match):
@@ -1274,25 +1296,29 @@ def _time_review(data: list[list[str]]) -> dict:
         marked = clock.sub(record, text.replace("\0", " "))
         if not values:
             return []
-        events = []
+        contexts = []
         for field in re.split(r"[,;|/·。\n]", marked):
-            count = field.count("\0")
-            if count != 1:
-                events.extend([None] * count)
-                continue
-            before, after = (part.strip() for part in field.split("\0"))
-            label = " ".join((before or after).casefold().split()).strip(" :–—-")
-            if before:
-                label = re.sub(r" (?:at|à)$", "", label)
-            events.append(None if before and after else roles.get(label))
-        return list(zip(values, events))
+            # In a range, bind a marker only to its own endpoint. Never infer
+            # rollover from clock order or assign an event role to the range.
+            multiple = field.count("\0") > 1
+            parts = range_separator.split(field) if multiple else [field]
+            for part in parts:
+                count = part.count("\0")
+                if count != 1:
+                    contexts.extend([(None, None)] * count)
+                    continue
+                role, day = context(part)
+                contexts.append((None if multiple else role, day))
+        return [(value, role, day) for value, (role, day) in zip(values, contexts)]
 
     rows = []
     for index, row in enumerate(data, 1):
         texts = [re.sub(r"https?://\S+", "", unicodedata.normalize("NFKC", cell), flags=re.I) for cell in row[1:]]
         cells = [readings(cell) for cell in texts]
         if _different_days(texts) or len({len(cell) for cell in cells}) > 1 or any(
-            len({value for value, _ in group}) > 1 or len({role for _, role in group if role}) > 1
+            len({value for value, _, _ in group}) > 1
+            or len({role for _, role, _ in group if role}) > 1
+            or len({day for _, _, day in group if day is not None}) > 1
             for group in zip(*cells)
         ):
             rows.append(index)
@@ -3471,7 +3497,7 @@ SPECS: dict[str, dict] = {
              "including % and ‰, leading limits such as ≤ or ≥, selected scalar labels in English, French "
              "or Chinese and ordered 2D/3D dimensions in mm or cm, "
              "no conversion). Optional time_review gives row_count and up to 8 one-based CSV data row "
-             "numbers where clocks differ in value, count, order or explicit entry/start/end labels "
+             "numbers where clocks differ in value, count, order, same/next-day markers or explicit event labels "
              "(H:MM or H h MM, selected English, French and Chinese labels, no zone conversion), "
              "or aligned dates disagree (ISO, Chinese, English/French month names; years if present on both sides). "
              "Verify visibility and switching separately."},

@@ -1358,6 +1358,22 @@ def test_time_review_checks_the_event_even_when_clocks_match():
     ]) == {"row_count": 2, "rows": [1, 3]}
 
 
+def test_time_review_pairs_day_markers_with_their_clocks():
+    assert canvas._time_review([
+        ["ok", "次日 00:30", "12:30 AM (next day)", "le lendemain à 0 h 30"],
+        ["conflict", "次日 00:30", "00:30 same day", "00h30 le lendemain"],
+        ["missing", "23:45–次日00:30", "23:45–00:30"],
+        ["range", "23:45 至 翌日 00:30", "11:45 PM to 12:30 AM (+1)", "23h45 à 0h30 le lendemain"],
+        ["swap", "当日 00:30 / 次日 00:30", "00:30 (+1) / 00:30 (same day)"],
+        ["role", "最后入场 次日00:30", "Doors open at 00:30 next day"],
+        ["normal", "当天 23:45", "23:45 le jour même"],
+        ["unspecified", "23:45–00:30", "11:45 PM to 12:30 AM"],
+        ["absolute", "次日 00:30", "2028-01-01 00:30"],
+        ["french", "23h45 à 0h30 le lendemain", "23:45–00:30 same day"],
+        ["unrelated", "00:30 / guest (+1)", "00:30 UTC+1", "00:30 not next day"],
+    ]) == {"row_count": 5, "rows": [2, 3, 5, 6, 10]}
+
+
 def test_time_review_handles_morning_prefix_without_english_suffix():
     assert canvas._time_review([
         ["ok", "开门 上午８：４０", "Doors open 8:40 AM", "Ouverture des portes 8h40"],
