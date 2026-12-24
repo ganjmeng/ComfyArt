@@ -1029,3 +1029,25 @@ def test_download_baseline_stays_whole_and_out_of_the_user_summary():
         assert result["historical"] and result["html_download"] == info and result["page"] == "page:one"
     assert info["sha256"] not in _summarize([pair])
     assert "omitted" in json.loads(_shorten_result(pair[1], pair[:1])["content"])
+
+
+def test_download_followup_compares_same_layer_without_claiming_a_reopen():
+    from ComfyArt.bot.agent_loop import _download_baseline, _download_followup
+
+    sid = "shape:night"
+    args = {"html_download": True, "ids": [sid]}
+    info = {"id": sid, "bytes": 2400, "sha256": "ab" * 32}
+    data = {"page": "page:guide", "html_download": info}
+    before = step("before", "get_canvas", args, data)
+    _, baseline = _download_baseline([before])
+    after = step("after", "get_canvas", args, data)
+    changed = step("edit", "get_canvas", args, {**data, "html_download": {**info, "sha256": "ba" * 32}})
+    assert "cannot confirm" in _download_followup(baseline + after, "en")
+    hint = _download_followup(before + changed, "en")
+    assert "differ" in hint and sid not in hint and info["sha256"] not in hint
+    assert "不同" in _download_followup(baseline + changed, "zh")
+    failed = step("error", "get_canvas", args, {"error": "unavailable"})
+    other = step("other", "get_canvas", args, {**data, "page": "page:other"})
+    for history in (after, after + baseline, before + before, before + other, before + failed + after,
+                    before + [{"role": "user", "content": "Next task"}] + after):
+        assert not _download_followup(history, "en")

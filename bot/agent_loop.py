@@ -740,23 +740,28 @@ def _download_check(fn):
             return args
 
 
-def _download_baseline(groups):
-    """Keep the latest folded check as historical tool data, never as user instructions."""
+def _download_measurement(groups, *, live=False):
+    """Validate the latest standalone HTML read for both history and delivery checks."""
     for index in reversed(range(len(groups))):
         group = groups[index]
         calls = group[0].get("tool_calls") or []
         for call in calls:
-            args = _download_check(call.get("function") or {})
+            fn = call.get("function") if isinstance(call, dict) else None
+            if not isinstance(fn, dict):
+                return
+            args = _download_check(fn)
             if not args:
                 continue
             # An ambiguous or failed attempt supersedes earlier measurements too.
             uid = call.get("id")
-            if (len(calls) != 1 or len(group) != 2 or not isinstance(uid, str) or not uid
+            if (len(calls) != 1 or len(group) != 2 or not isinstance(uid, str) or not uid.strip()
                     or group[1].get("role") != "tool"
                     or group[1].get("tool_call_id") != uid or args.get("html_download") is not True
                     or args.keys() - {"html_download", "ids", "page"}):
                 return
             data = _parse_json(group[1].get("content")) or {}
+            if live and "historical" in data:
+                return
             page, info = data.get("page"), data.get("html_download")
             if (data.keys() - {"page", "html_download", "historical"} or not isinstance(info, dict)
                     or not isinstance(page, str) or not re.fullmatch(r"page:[a-zA-Z0-9_-]{1,128}", page)):
@@ -770,13 +775,50 @@ def _download_baseline(groups):
                     or args.get("ids") != [sid] or type(size) is not int or not 0 < size < 2**53
                     or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)):
                 return
-            # Replace any page name with the resolved id. Drop narration and arbitrary tool fields.
-            query = {"ids": [sid], "page": page, "html_download": True}
-            receipt = {"historical": "Baseline only. Inspect again after reopening.", "page": page,
-                       "html_download": {"id": sid, "bytes": size, "sha256": digest}}
-            fn = {"name": "get_canvas", "arguments": json.dumps(query)}
-            return index, [{"role": "assistant", "tool_calls": [{"type": "function", "id": uid, "function": fn}]},
-                           {"role": "tool", "tool_call_id": uid, "content": json.dumps(receipt)}]
+            return index, uid, page, sid, size, digest
+
+
+def _download_baseline(groups):
+    """Keep the latest folded check as historical tool data, never as user instructions."""
+    measurement = _download_measurement(groups)
+    if not measurement:
+        return
+    index, uid, page, sid, size, digest = measurement
+    # Replace any page name with the resolved id. Drop narration and arbitrary tool fields.
+    query = {"ids": [sid], "page": page, "html_download": True}
+    receipt = {"historical": "Baseline only. Inspect again after reopening.", "page": page,
+               "html_download": {"id": sid, "bytes": size, "sha256": digest}}
+    fn = {"name": "get_canvas", "arguments": json.dumps(query)}
+    return index, [{"role": "assistant", "tool_calls": [{"type": "function", "id": uid, "function": fn}]},
+                   {"role": "tool", "tool_call_id": uid, "content": json.dumps(receipt)}]
+
+
+def _download_followup(messages: list[dict], lang: str) -> str:
+    """Compare consecutive independent HTML checks, never inferring a reopen or a saved file."""
+    if (len(messages) < 4 or messages[-1].get("role") != "tool"
+            or messages[-2].get("role") != "assistant"):
+        return ""
+    current = _download_measurement([messages[-2:]], live=True)
+    if not current:
+        return ""
+    _, current_id, page, sid, size, digest = current
+    _, groups = _groups(messages[:-2])
+    previous = _download_measurement(groups)
+    if not previous:
+        return ""
+    index, uid, old_page, old_sid, old_size, old_digest = previous
+    if (uid == current_id or (page, sid) != (old_page, old_sid)
+            or any(m.get("role") == "user" for group in groups[index:] for m in group)):
+        return ""
+    if (size, digest) != (old_size, old_digest):
+        return ("同页同图层的两次 HTML 下载检查结果不同。对照已确认的修改核实差异，不能声称文件未变。"
+                "保留已批准版本，不要自行覆盖或付费重做。" if lang == "zh" else
+                "The two HTML download checks differ for the same page and layer. Check against approved edits "
+                "before delivery. Do not claim the file is unchanged, overwrite approved work or start paid work.")
+    return ("同页同图层的两次 HTML 下载字节数与摘要一致。仅据此不能确认冷开、保存或呈现效果。"
+            "不要重复相同检查。" if lang == "zh" else
+            "The HTML byte count and digest match for the same page and layer. This alone cannot confirm "
+            "reopening, saving or rendering. Do not repeat an identical check.")
 
 
 def _row_check(fn):
@@ -2811,6 +2853,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
+            # Folding the latest read can evict the earlier receipt needed for comparison.
+            review_tools = continued or ctx.budget.used.steps > first_step
+            download_hint = _download_followup(messages, ctx.lang) if review_tools and not export_batch else ""
             new_messages, did = compress(messages, window=window, policy=policy, active_skill=ctx.current_skill, summary_indices=ctx.summary_indices)
             if did:
                 ctx.compressions += 1
@@ -2831,8 +2876,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"
                              if ctx.lang == "zh" else
                              f"\nSizes without export receipts in brief order. Check same-size page content separately.\n{missing}")
-            elif has_system and (continued or ctx.budget.used.steps > first_step):
-                hint = _page_followup(request_messages, ctx.lang)
+            elif has_system and review_tools:
+                hint = download_hint or _page_followup(request_messages, ctx.lang)
             if hint:
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
                 system = request_messages[0]
