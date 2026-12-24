@@ -220,6 +220,9 @@ async function main() {
     `<div inert>${hoursCopy}</div>`, `<datalist>${hoursCopy}</datalist>`]) {
     assert.throws(() => checkHours(bad), /Copy row 1 needs exposed copy/)
   }
+  assert.deepEqual(checkHours('<div style="opacity:0">' + hoursCopy + '</div>').copy_style_review,
+    { row_count: 1, rows: [1] })
+  assert.equal(checkHours(hoursCopy.replace('<p ', '<p style="pointer-events:none" ')).copy_style_review, undefined)
   const hoursSpan = hoursCopy.replace('<p ', '<span ').replace('</p>', '</span>')
   const closed = '<details><summary>Hours</summary>' + hoursSpan + '</details>'
   assert.deepEqual(checkHours(closed).disclosure_review, { row_count: 1, rows: [1] })

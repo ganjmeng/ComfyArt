@@ -759,6 +759,12 @@ def _page_receipt(content):
     pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified",
                                      "images_unverified", "actions_unverified", "disclosure_review") if key in result}
     receipt = {"id": sid, **pending, "omitted": "Recheck the current page before using it."}
+    style = result.get("copy_style_review")
+    if "copy_unverified" not in pending and isinstance(style, dict):
+        rows, total = style.get("rows"), style.get("row_count")
+        if (type(total) is int and 1 <= total <= 128 and isinstance(rows, list)
+                and len(rows) == min(8, total) and all(type(n) is int and 1 <= n <= 128 for n in rows)):
+            receipt["copy_style_review"] = {"row_count": total, "rows": rows}
     if targets := _hidden_cell_targets(result):
         receipt["recheck_hidden_cells"] = targets
     return receipt

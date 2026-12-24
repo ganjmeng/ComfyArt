@@ -1788,7 +1788,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             result.pop("currency_review", None)
             result.pop("quantity_review", None)
             result.pop("time_review", None)
-            disclosure = result.pop("disclosure_review", None)
+            copy_reviews = {key: result.pop(key, None) for key in ("disclosure_review", "copy_style_review")}
         if action == "place_html" and "copy_languages" in args:
             result.pop("csv_sha256", None)
             result.pop("copy_unverified", None)
@@ -1800,13 +1800,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["copy_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
             else:
                 result["csv_sha256"] = csv_digest
-                if isinstance(disclosure, dict):
-                    total, rows = disclosure.get("row_count"), disclosure.get("rows")
+                for key, item in copy_reviews.items():
+                    if not isinstance(item, dict):
+                        continue
+                    total, rows = item.get("row_count"), item.get("rows")
                     if (type(total) is int and 1 <= total <= count
                             and isinstance(rows, list) and len(rows) == min(8, total)
                             and all(type(n) is int and 1 <= n <= count for n in rows)
                             and rows == sorted(set(rows))):
-                        result["disclosure_review"] = {"row_count": total, "rows": rows}
+                        result[key] = {"row_count": total, "rows": rows}
                 if review := _currency_review(data):
                     result["currency_review"] = review
                 if review := _time_review(data):
@@ -3198,7 +3200,8 @@ SPECS: dict[str, dict] = {
              "and aria-labelledby. Checks static copy only, not image contents or screen reader output. "
              "Returns checked_languages and checked_copy_rows. Optional disclosure_review gives row_count "
              "and up to 8 CSV data row numbers (1-based) inside closed details, dialogs or popovers. "
-             "Check visibility separately. Optional currency_review gives row_count and "
+             "copy_style_review uses the same row format for inline styles that may hide copy. "
+             "Check actual visibility separately. Optional currency_review gives row_count and "
              "up to 8 one-based CSV data rows to inspect for shared $/¥ signs, differing markers "
              "(symbols and selected codes) or differing amounts by marker, including grouped prices. "
              "different_price_pairs flags changed prices for matching sizes or model codes in separate entries. "

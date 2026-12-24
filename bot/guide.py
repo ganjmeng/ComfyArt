@@ -80,7 +80,7 @@ AGENT_GUIDE = (
     "in every language. Use only documented controls. Escape quotes in HTML attributes. When possible, "
     "switch languages both ways and compare each step with the approved copy. For a skill CSV of localized "
     "labels (id then language columns), pass expected_csv and copy_languages to place_html. Bind each id "
-    "to the actual content readers use, never a hidden duplicate. Check disclosure_review rows before "
+    "to the actual content readers use, never a hidden duplicate. Check disclosure_review and copy_style_review rows before "
     "handoff. Keep decision-critical terms such as deadlines and confirmation conditions visible beside "
     "the action at both widths. Leave optional detail collapsible. Check the initial view and the expanded "
     "state separately. Matching text alone cannot establish visibility. For responsive navigation bind "

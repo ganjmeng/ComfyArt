@@ -638,10 +638,13 @@ def test_large_web_page_keeps_its_receipt_without_promoting_html():
     assert compact[-2:] == history[-2:] and compact[1]["tool_calls"][1] == batch["tool_calls"][1]
 
     oversized = step("long", "place_html", {"html": "story " * 5000},
-                     {"id": "shape:long", "detail": "draft-copy " * 5000, "tables_unverified": True})
+                     {"id": "shape:long", "detail": "draft-copy " * 5000, "tables_unverified": True,
+                      "copy_style_review": {"row_count": 1, "rows": [5], "html": "draft-copy"}})
     reduced, _ = compress(history[:1] + oversized, window=3000, policy=policy)
     receipt = json.loads(reduced[-1]["content"])
     assert receipt["id"] == "shape:long" and receipt["tables_unverified"] and "detail" not in receipt
+
+    assert receipt["copy_style_review"] == {"row_count": 1, "rows": [5]}
 
     for source in (history, compact):
         indices = []

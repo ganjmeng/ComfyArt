@@ -1851,7 +1851,7 @@ def _html_review_note(data: dict) -> str:
     if targets := _hidden_cell_targets(data):
         notes.append("recheck_hidden_cells " + ",".join(targets))
     if "copy_unverified" not in notes:
-        for key in ("quantity_review", "currency_review", "time_review", "disclosure_review"):
+        for key in ("quantity_review", "currency_review", "time_review", "disclosure_review", "copy_style_review"):
             review = data.get(key)
             if not isinstance(review, dict):
                 continue

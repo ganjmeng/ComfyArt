@@ -147,6 +147,8 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
   const expected = new Map(rows.map(([id, digest], i) => [id, { digest, row: i + 1 }] as const))
   const found = new Set<string>()
   const folded: number[] = []
+  const unpainted: number[] = []
+  const styles = new Map<string, ReturnType<typeof inlineStyles>>()
   const pending: DefaultTreeAdapterTypes.Node[] = [typeof source === 'string' ? parseCheckedPage(source) : source]
   const encoder = new TextEncoder()
   while (pending.length) {
@@ -164,6 +166,8 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
     const hidden = hidingAttribute(node)
     if (hidden) throw new Error(`${label} needs exposed copy. Check ${hidden} on the element and its ancestors.`)
     if (behindDisclosure(node)) folded.push(entry.row)
+    // A translation can match exactly while a transition or layout hides it.
+    if (inlineBarrier(node, false, { styles })) unpainted.push(entry.row)
     const values = languages.map(lang => attr(`data-${lang}`))
     if (node.namespaceURI === html.NS.HTML && node.tagName === 'img') {
       // A localized caption elsewhere cannot stand in for this image's own fallback.
@@ -190,8 +194,10 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
     if (!found.has(id)) throw new Error(`Missing element for copy row ${entry.row}`)
   }
   folded.sort((a, b) => a - b)
+  unpainted.sort((a, b) => a - b)
   return {
     checked_languages: languages, checked_copy_rows: found.size,
+    ...(unpainted.length > 0 && { copy_style_review: { row_count: unpainted.length, rows: unpainted.slice(0, 8) } }),
     ...(folded.length > 0 && { disclosure_review: { row_count: folded.length, rows: folded.slice(0, 8) } }),
   }
 }
@@ -353,7 +359,7 @@ function inlineStyles(style: string) {
 }
 
 function inlineBarrier(element: PageElement, link = true,
-  scope?: { table: PageElement; styles: Map<string, ReturnType<typeof inlineStyles>> }) {
+  scope?: { table?: PageElement; styles: Map<string, ReturnType<typeof inlineStyles>> }) {
   let visibility: string | undefined
   let pointer: string | undefined
   let unpainted = false
