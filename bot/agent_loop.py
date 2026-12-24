@@ -1929,9 +1929,14 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
     hidden = layout = covered = image_overlap = panel_overlap = low_contrast = False
+    wrap_risk = label_overlap = False
     outside_image = covered_image = covered_detail = detail_overlap = False
     uniform = False
     grid = None
+
+    def flagged(indices):
+        return isinstance(indices, list) and any(type(i) is int and i >= 0 for i in indices)
+
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
         digest = receipt.get("sha256")
@@ -1944,10 +1949,10 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
         for prefix in ("required_text", "row_text"):
             covers = receipt.get(f"{prefix}_covered")
             covered |= isinstance(covers, list) and bool(covers)
-            panels = receipt.get(f"{prefix}_panel_overlaps")
-            panel_overlap |= isinstance(panels, list) and any(type(i) is int and i >= 0 for i in panels)
-            faint = receipt.get(f"{prefix}_low_contrast")
-            low_contrast |= isinstance(faint, list) and any(type(i) is int and i >= 0 for i in faint)
+            wrap_risk |= flagged(receipt.get(f"{prefix}_wrap_risk"))
+            label_overlap |= flagged(receipt.get(f"{prefix}_label_overlaps"))
+            panel_overlap |= flagged(receipt.get(f"{prefix}_panel_overlaps"))
+            low_contrast |= flagged(receipt.get(f"{prefix}_low_contrast"))
             images = receipt.get(f"{prefix}_image_overlaps")
             image_overlap |= isinstance(images, list) and bool(images)
             indices = receipt.get(f"{prefix}_hidden")
@@ -1988,6 +1993,15 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
     if image_overlap:
         warning += ("上方图片框与必需文字框相交，图片可能有透明区域。核对成品文字是否可读。" if lang == "zh" else
                     "An image above required text intersects its box. It may have transparent areas. Check legibility. ")
+    if wrap_risk:
+        warning += ("固定文字框可能换行后放不下。按回执下标核对末尾的字词、数字和单位，保留有意换行。"
+                    if lang == "zh" else
+                    "A fixed text box may wrap without room for another line. Check the last word, digit and unit "
+                    "at the flagged indices. Preserve intentional line breaks. ")
+    if label_overlap:
+        warning += ("文字框相交，可能只碰到留白。核对相邻文字是否真的互相遮挡。"
+                    if lang == "zh" else
+                    "Text boxes intersect, possibly only in whitespace. Check whether adjacent labels obscure each other. ")
     if panel_overlap:
         warning += ("上方实色矩形与必需文字框部分相交，可能只碰到留白。按交付尺寸核对交界处的字符、数字和符号。"
                     if lang == "zh" else
@@ -2010,7 +2024,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     if lang == "zh" else
                     "An upper layer intersects the protected region, possibly only transparency or whitespace. "
                     "If permitted, inspect the artboard using detail_crop from this export. ")
-    if (hidden or layout or covered or image_overlap or panel_overlap or low_contrast
+    if (hidden or layout or wrap_risk or label_overlap or covered or image_overlap or panel_overlap or low_contrast
             or outside_image or covered_image or covered_detail or detail_overlap):
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"

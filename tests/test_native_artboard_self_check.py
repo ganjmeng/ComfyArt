@@ -908,6 +908,28 @@ def test_series_grid_hint_requires_verified_crossing_rules(saved_export_png):
     assert "grid" not in hint("f" * 64)
 
 
+def test_export_review_flags_wrap_and_label_collision_without_echoing_tool_data():
+    from types import SimpleNamespace
+
+    def result(**fields):
+        return SimpleNamespace(result=json.dumps(fields))
+
+    for prefix in ("required_text", "row_text"):
+        wrap = result(**{f"{prefix}_wrap_risk": [0]})
+        overlap = result(**{f"{prefix}_label_overlaps": [1]})
+        assert "last word" in agent_loop._export_followup([wrap], "en")
+        assert "intersect" in agent_loop._export_followup([overlap], "en")
+        hint = agent_loop._export_followup([wrap, overlap, wrap], "zh")
+        assert hint.count("末尾") == hint.count("文字框相交") == 1
+        assert "view_canvas" in hint and "无需再调用" not in hint
+
+    invalid = result(required_text_wrap_risk=[False, -1, "untrusted"], row_text_label_overlaps="untrusted")
+    assert "view_canvas" not in agent_loop._export_followup([invalid], "en")
+    mixed = result(required_text_wrap_risk=["untrusted", 0], row_text_label_overlaps=[2])
+    hint = agent_loop._export_followup([mixed], "en", partial=True)
+    assert "failed" in hint and "last word" in hint and "intersect" in hint and "untrusted" not in hint
+
+
 def test_required_copy_overflow_requests_visual_check():
     from types import SimpleNamespace
 
