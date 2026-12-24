@@ -11,28 +11,37 @@ const SAVE_DELAY = 800
 
 export const saveStateAtom = atom<{ state: SaveState; error?: string; time?: number }>('save state', { state: 'pending' })  // #305: never green until a real persist
 
-let current: { id: string; editor: Editor; save: () => Promise<void>; canSave: () => boolean } | null = null
+let current: {
+  id: string; editor: Editor; save: () => Promise<void>; canSave: () => boolean; copying?: boolean
+} | null = null
 
 export const saveNow = () => current?.save() ?? Promise.resolve()
 
 export async function duplicateCurrentProject(id: string) {
   const session = current
-  if (!session || session.id !== id || !session.canSave()) return
-  const { editor } = session
-  // Compare immutable records too: the document may have changed and saved
-  // again while the duplicate request was in flight.
-  const records = Object.values(editor.store.serialize('document'))
-  const unchanged = () => {
-    if (current !== session || !session.canSave() || saveStateAtom.get().state !== 'saved') return false
-    const now = editor.store.serialize('document')
-    return records.length === Object.keys(now).length && records.every(r => now[r.id] === r)
+  if (!session || session.id !== id || session.copying || !session.canSave()) return
+  // A second menu action can arrive during either write. Only this editor
+  // session owns the guard, even if the same project is reopened meanwhile.
+  session.copying = true
+  try {
+    const { editor } = session
+    // Compare immutable records too: the document may have changed and saved
+    // again while the duplicate request was in flight.
+    const records = Object.values(editor.store.serialize('document'))
+    const unchanged = () => {
+      if (current !== session || !session.canSave() || saveStateAtom.get().state !== 'saved') return false
+      const now = editor.store.serialize('document')
+      return records.length === Object.keys(now).length && records.every(r => now[r.id] === r)
+    }
+    await session.save()
+    if (!unchanged()) return
+    const copy = await duplicateProject(id, editor.getDocumentSettings().name)
+    if (!unchanged()) return
+    if (!copy) throw new Error(t('home.projectNotFound'))
+    openProject(copy)
+  } finally {
+    session.copying = false
   }
-  await session.save()
-  if (!unchanged()) return
-  const copy = await duplicateProject(id, editor.getDocumentSettings().name)
-  if (!unchanged()) return
-  if (!copy) throw new Error(t('home.projectNotFound'))
-  openProject(copy)
 }
 
 export function startAutosave(editor: Editor, id: string, canSave: () => boolean, onSaved: () => void) {

@@ -9,7 +9,7 @@ const editor = { store, getDocumentSettings: () => store.get(doc.id) }
 const opened: string[] = []
 let saveStatus = 503
 let copies = 0
-let reply = () => new Response(null, { status: 404 })
+let reply = (): Response | Promise<Response> => new Response(null, { status: 404 })
 Object.assign(globalThis, {
   window: Object.assign(new EventTarget(), { setTimeout, devicePixelRatio: 1 }),
   requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
@@ -40,8 +40,23 @@ await duplicate()
 assert.equal(copies, 3)
 assert.deepEqual(opened, [])
 store._flushHistory()
+// Opening the menu again while the server makes a copy must not write twice.
+const sent = Promise.withResolvers<void>()
+const release = Promise.withResolvers<Response>()
+reply = () => {
+  sent.resolve()
+  return release.promise
+}
+const first = duplicate()
+await sent.promise
+const repeated = duplicate()
+release.resolve(Response.json({ id: 'copy1234' }))
+await Promise.all([first, repeated])
+assert.equal(copies, 4)
+assert.deepEqual(opened, ['copy1234'])
 reply = () => Response.json({ id: 'copy1234' })
 await duplicate()
-assert.deepEqual(opened, ['copy1234'])
+assert.equal(copies, 5)
+assert.deepEqual(opened, ['copy1234', 'copy1234'])
 saver.stop()
 process.exit(0)
