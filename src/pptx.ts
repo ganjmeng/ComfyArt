@@ -84,11 +84,44 @@ async function originalImage(src: string) {
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
 const expandHex = (color: string) => /^#[\da-f]{3,4}$/i.test(color) ? '#' + color.slice(1).replace(/./g, '$&$&') : color
 
+// CSS Color 4 HSL to sRGB. OOXML requires six hex digits even when the
+// browser can paint the original functional color directly.
+function hslInk(value: string) {
+  const match = /^hsla?\(([^()]+)\)$/i.exec(value)
+  if (!match) return
+  const body = match[1].trim()
+  const [channels, alpha, extra] = body.split('/')
+  const legacy = channels.includes(',')
+  const parts = legacy ? channels.split(',').map(v => v.trim()) : channels.trim().split(/\s+/)
+  if (alpha !== undefined) {
+    if (extra !== undefined || legacy || parts.length !== 3) return
+    parts.push(alpha.trim())
+  } else if (!legacy && parts.length !== 3) return
+  const hue = /^([+-]?\d*\.?\d+)(deg|grad|rad|turn)?$/i.exec(parts[0])
+  if (!hue || parts.length < 3 || parts.length > 4 ||
+    !parts.slice(1, 3).every(v => /^[+-]?\d*\.?\d+%$/.test(v)) ||
+    (parts.length === 4 && !/^[+-]?\d*\.?\d+%?$/.test(parts[3]))) return
+  const unit = hue[2]?.toLowerCase()
+  const degrees = Number(hue[1]) * (unit === 'turn' ? 360 : unit === 'grad' ? 0.9 : unit === 'rad' ? 180 / Math.PI : 1)
+  if (!Number.isFinite(degrees)) return
+  const fraction = (v: string) => Math.max(0, Math.min(1, parseFloat(v) / (v.endsWith('%') ? 100 : 1)))
+  const lightness = fraction(parts[2])
+  const a = fraction(parts[1]) * Math.min(lightness, 1 - lightness)
+  const digits = [0, 8, 4].map(n => {
+    const k = (n + (degrees % 360) / 30 + 12) % 12
+    const channel = lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(channel * 255).toString(16).padStart(2, '0')
+  })
+  return { color: digits.join('').toUpperCase(), alpha: parts[3] ? fraction(parts[3]) : 1 }
+}
+
 // Use the same ink for text, native shapes and the board behind them.
 // Keep the decimal alpha until the layer and ancestor opacity are applied.
 function slideColor(value: string, opacity = 1) {
   let color = value.trim()
   if (color.toLowerCase() === 'transparent') color = '#00000000'
+  const hsl = hslInk(color)
+  if (hsl) return { color: hsl.color, transparency: (1 - hsl.alpha * opacity) * 100 }
   color = expandHex(color)
 
   const rgb = /^rgba?\(([^()]+)\)$/i.exec(color)

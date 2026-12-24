@@ -242,4 +242,12 @@ editor.toImage = async (ids, opts) => {
 }
 result['changed-image'] = await recordExport('changed-image', 'pptx', pair, 1)
 editor.toImage = raster
+// Functional CSS paints must survive as native slide colors, including layer and parent opacity.
+fills['shape:f3'] = 'hsl(120deg, 100%, 50%)'
+children['shape:f3'] = ['shape:r1', 'shape:t2']
+props['shape:t2'].color = 'hsla(-100grad, 100%, 50%, 0.4)'
+props['shape:t2'].letter = 0
+props['shape:r1'].fill = 'hsl(0.5turn 100% 50% / 80%)'
+props['shape:r1'].stroke = 'hsla(0rad 100% 50% / 40%)'
+result.hsl = await recordExport('hsl', 'pptx-text', ['shape:f3'], 1)
 console.log(JSON.stringify({ result, defaults, toImageCalls, net }))

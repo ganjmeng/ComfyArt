@@ -411,3 +411,17 @@ def test_pptx_rejects_mixed_revisions_and_retries_the_current_deck(exported):
     with zipfile.ZipFile(out / ("retry-" + retry["files"][0])) as deck:
         slide = ET.fromstring(deck.read("ppt/slides/slide2.xml"))
         assert [node.text for node in slide.findall(".//{*}t")] == ["11:45"]
+
+
+@needs_node
+def test_editable_slide_keeps_hsl_paints_and_nested_opacity(exported):
+    data, out = exported
+    result = data["result"]["hsl"]
+    assert result["closed"] and not result["errors"] and not result["calls"]
+    with zipfile.ZipFile(out / ("hsl-" + result["files"][0])) as deck:
+        slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+    assert slide.find(".//{*}bgPr/{*}solidFill/{*}srgbClr").get("val") == "00FF00"
+    assert slide.find(".//{*}pic") is None
+    for path, ink, alpha in (("rPr", "8000FF", "40000"), ("spPr", "00FFFF", "20000"), ("ln", "FF0000", "10000")):
+        colors = slide.findall(f".//{{*}}{path}/{{*}}solidFill/{{*}}srgbClr")
+        assert colors and all(c.get("val") == ink and c.find("{*}alpha").get("val") == alpha for c in colors)
