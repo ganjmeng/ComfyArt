@@ -722,6 +722,31 @@ def test_large_recent_row_result_omits_partial_values_in_a_parallel_step():
     assert "Recheck" in json.loads(result[-1]["content"])["omitted"]
 
 
+def test_parallel_export_compression_keeps_only_the_matching_review_crop():
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+
+    def export(uid, x):
+        args = {"id": "shape:" + uid, "width": 960, "height": 1280, "required_upload": "loose:0",
+                "keep_visible": {"left": .2, "top": .1, "right": .7, "bottom": .9}}
+        return step(uid, "export_artboard", args, {
+            **args, "status": "done", "format": "png", "url": "private" * 100,
+            "detail_checked": True, "required_detail_overlap": True,
+            "detail_crop": {"x": x, "y": 112, "width": 125, "height": 200},
+        })
+
+    batch, first = export("one", 71)
+    second, last = export("two", 462)
+    batch["tool_calls"] += second["tool_calls"]
+    result, changed = compress([batch, last, first], window=510, policy=policy)
+    assert changed and messages_tokens(result) <= 306
+    assert "private" in first["content"] and "private" not in str(result)
+    assert [m["tool_call_id"] for m in result[1:]] == ["two", "one"]
+    for message, x in zip(result[1:], (462, 71)):
+        note = json.loads(message["content"])
+        assert set(note) == {"omitted", "detail_crop", "required_detail_overlap"}
+        assert note["detail_crop"]["x"] == x
+
+
 def test_only_the_latest_complete_page_batch_can_prompt_a_review():
     from ComfyArt.bot.agent_loop import _page_followup
 

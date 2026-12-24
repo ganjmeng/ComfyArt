@@ -874,7 +874,7 @@ def _summary_parts(groups, previous):
         asks = {}
         skill_reads = set()
         skill_saves = set()
-        row_checks = set()
+        omitted_results = set()
         previews = set()
         pages = set()
         for m in _hide_unanswered_ask_choices(list(g)):
@@ -891,7 +891,7 @@ def _summary_parts(groups, previous):
                                 pages.add(tc["id"])
                             continue
                         if _download_check(fn):
-                            row_checks.add(tc.get("id"))
+                            omitted_results.add(tc.get("id"))
                             lines.append("- get_canvas: HTML bytes omitted. Inspect again before comparing.")
                             continue
                         if _bundle_preview(fn):
@@ -901,12 +901,19 @@ def _summary_parts(groups, previous):
                         # Never promote cell text or a partial source binding into the user summary.
                         if _row_check(fn):
                             if tc.get("id"):
-                                row_checks.add(tc["id"])
+                                omitted_results.add(tc["id"])
                             lines.append("- get_canvas: Rows omitted. Recheck against the source.")
                             continue
-                        if name == "export_artboard" and "required_rows" in (_parse_json(fn.get("arguments")) or {}):
-                            lines.append("- export_artboard (row arguments omitted)")
-                            continue
+                        if name == "export_artboard":
+                            args = _parse_json(fn.get("arguments")) or {}
+                            if "keep_visible" in args:
+                                # Old crop coordinates do not belong in a user-role summary.
+                                omitted_results.add(tc.get("id"))
+                                lines.append("- export_artboard: Recheck protected details after edits.")
+                                continue
+                            if "required_rows" in args:
+                                lines.append("- export_artboard (row arguments omitted)")
+                                continue
                         action = _skill_action(fn)
                         if action == "save":
                             # This summary is a user message. A proposed brief can be stale or unsaved.
@@ -928,10 +935,10 @@ def _summary_parts(groups, previous):
                     lines.append(_page_history(m.get("content")))
                     continue
                 uid = m.get("tool_call_id")
-                if uid in row_checks or uid in previews:
+                if uid in omitted_results or uid in previews:
                     continue
                 # Never put an orphaned inspection or placement reply into a user-role summary.
-                if (previews or row_checks or pages) and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
+                if (previews or omitted_results or pages) and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
                     continue
                 if m.get("tool_call_id") in skill_saves:
                     receipt = _parse_json(m.get("content")) or {}
@@ -1349,12 +1356,43 @@ def _omit_placed_html(group):
     return [{**group[0], "tool_calls": calls}, *group[1:]] if calls else group
 
 
+def _detail_reminder(args, content):
+    """Keep a bounded viewing target in the matching tool reply, never a delivery receipt."""
+    note = {"omitted": "Export receipt omitted. Recheck this board before delivery."}
+    data = _parse_json(content) or {}
+    crop = data.get("detail_crop")
+    if (data.get("status") != "done" or data.get("format") != "png" or "error" in data
+            or data.get("success") is False or data.get("ok") is False or data.get("detail_checked") is not True
+            or not isinstance(args.get("id"), str) or not args["id"] or data.get("id") != args["id"]
+            or not isinstance(crop, dict) or crop.keys() != {"x", "y", "width", "height"}):
+        return note
+    for axis, extent in (("x", "width"), ("y", "height")):
+        start, size, limit = crop[axis], crop[extent], args.get(extent)
+        if (any(type(v) is not int for v in (start, size, limit, data.get(extent)))
+                or limit != data[extent] or start < 0 or size < 1 or start + size > limit or limit >= 2**53):
+            return note
+    note["detail_crop"] = crop
+    # Keep this whole note below the 60-token cutoff even on a second fit.
+    for key in ("required_image_covered", "required_detail_covered", "required_detail_overlap"):
+        if data.get(key) is True:
+            note[key] = True
+            break
+    return note
+
+
 def _shorten_result(message, history=()):
     # The last batch may be too large even after folding everything else.
     # Match only this result's call, including in a batch with other tools.
     if message.get("role") == "tool" and (uid := message.get("tool_call_id")):
         batch = next((m for m in reversed(history) if m.get("role") == "assistant"), {})
         match = next((c.get("function") or {} for c in batch.get("tool_calls") or () if c.get("id") == uid), {})
+        if match.get("name") == "export_artboard":
+            args = _parse_json(match.get("arguments")) or {}
+            if "keep_visible" in args:
+                if sum(c.get("id") == uid for c in batch["tool_calls"]) != 1:
+                    args = {}
+                note = _detail_reminder(args, message["content"])
+                return {**message, "content": json.dumps(note, separators=(",", ":"))}
         if match.get("name") == "place_html":
             return {**message, "content": json.dumps(_page_receipt(message["content"]), separators=(",", ":"))}
         if _download_check(match):
