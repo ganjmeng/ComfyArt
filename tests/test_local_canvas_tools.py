@@ -1251,6 +1251,16 @@ def test_time_review_checks_the_event_even_when_clocks_match():
     ]) == {"row_count": 2, "rows": [1, 3]}
 
 
+def test_time_review_handles_morning_prefix_without_english_suffix():
+    assert canvas._time_review([
+        ["ok", "开门 上午８：４０", "Doors open 8:40 AM", "Ouverture des portes 8h40"],
+        ["midnight", "上午12:05", "12:05 a.m.", "0 h 05"],
+        ["noon", "下午12:05", "12:05 P.M.", "12 h 05"],
+        ["period", "上午9:10", "9:10 PM", "9 h 10"],
+        ["event", "开门 上午9:10", "Start 9:10 AM", "9 h 10"],
+    ]) == {"row_count": 2, "rows": [4, 5]}
+
+
 def test_time_review_keeps_order_and_clock_period():
     assert canvas._time_review([
         ["mid", "00:00", "12:00 AM", "0 h 00"],

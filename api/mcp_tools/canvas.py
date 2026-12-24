@@ -1079,7 +1079,7 @@ def _time_review(data: list[list[str]]) -> dict:
             period, hour, minute, suffix = match.groups()
             h = int(hour)
             if 1 <= h <= 12 and (period or suffix):
-                h = h % 12 + (12 if period == "下午" or suffix.lower() == "p" else 0)
+                h = h % 12 + (12 if period == "下午" or suffix in ("p", "P") else 0)
             values.append(60 * h + int(minute))
             return "\0"
 
