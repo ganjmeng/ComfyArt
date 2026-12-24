@@ -448,6 +448,50 @@ def test_earlier_route_edit_survives_feedback_on_a_rejected_style():
             summary = _summarize([], previous=({"content": "Earlier steps\n" + summary},), cap=cap)
 
 
+def test_selected_correction_outlives_a_long_label_with_superseded_copy():
+    from ComfyArt.bot.agent_loop import _ASK_ANSWER_LINE, _summarize
+
+    label = "丝网印刷工坊票面，原价 $48，地点 Pier 8。沿用靛蓝叠印和象牙白纸张，主标题下放日期，票面右下角保留编号和撕线。"
+    edit = "Use $36 at Pier 3. Do not print the earlier price or venue."
+    options = [{"id": "a", "label": label}, {"id": "b", "label": "Grid"}]
+    card = step("print", "ask_user", {"questions": [
+        {"id": "pass", "options": options, "collect_option_reasons": True},
+    ]}, {"status": "answered", "answers": {
+        "pass": {"selected": ["a"], "other_text": "A6", "option_reasons": {"a": edit, "b": "Busy"}},
+    }})
+    assert label in _summarize([card], cap=300)
+    summary = _summarize([card], cap=104)
+    for _ in range(2):
+        answer = json.loads(summary.splitlines()[0].removeprefix(_ASK_ANSWER_LINE))
+        assert answer["selected"] == [{"id": "a"}] and answer["labels_omitted"]
+        assert answer["other_text"] == "A6" and "$48" not in summary
+        assert answer["option_reasons"][0] == {"id": "a", "selected": True, "reason": edit}
+        summary = _summarize([], previous=({"content": "Earlier steps\n" + summary},), cap=104)
+
+
+def test_spare_room_restores_brief_only_with_complete_review_notes():
+    from ComfyArt.bot.agent_loop import _ASK_ANSWER_LINE
+
+    goal = [{"role": "user", "content": "Prepare a print pass."}]
+    brief = step("brief", "skill", {"action": "read", "id": "press"},
+                 {"id": "press", "instructions": "Keep registration marks. " * 34})
+    latest = step("inspect", "view_canvas", {"ids": ["proof"]}, {"note": "proof " * 240})
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 50}, env={})
+    limit = messages_tokens(goal + brief + latest) + 110
+    assert limit // 4 < messages_tokens(brief) <= limit // 2
+    for edit, fits in [("Use Pier 3.", True), ("Keep the ticket stub. " * 16, False)]:
+        ask = step("pass", "ask_user", {"questions": [
+            {"id": "pass", "collect_option_reasons": True, "options": [
+                {"id": "a", "label": "Stub"}, {"id": "b", "label": "Stamp " * 36}]},
+        ]}, {"status": "answered", "answers": {"pass": {"selected": ["a"], "option_reasons": {"a": edit}}}})
+        result, changed = compress(goal + brief + ask + latest, window=limit * 2, policy=policy,
+                                   active_skill="press")
+        assert changed and messages_tokens(result) <= limit
+        assert (brief[0] in result) == fits and (brief[1] in result) == fits
+        line = next(l for l in result[1]["content"].split("\n") if l.startswith(_ASK_ANSWER_LINE))
+        assert json.loads(line.removeprefix(_ASK_ANSWER_LINE))["option_reasons"][0]["reason"] == edit
+
+
 def test_oversized_option_label_keeps_id_and_user_copy():
     from ComfyArt.bot.agent_loop import _summarize, _ASK_ANSWER_LINE
 

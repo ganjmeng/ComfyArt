@@ -1214,16 +1214,25 @@ def _fit_option_reasons(core: str, full: str, budget: int, *, selected: bool) ->
     for reason in reasons:
         if reason.get("selected") is not selected:
             continue
-        variants = [reason]
-        if selected and "label" in reason:
-            # The chosen ID binds the edit even without repeating a long label.
-            variants.append({k: v for k, v in reason.items() if k != "label"})
-        for variant in variants:
+        variants = [(reason, record)]
+        if selected:
+            # Keep the label on the selection when possible. Only trade that
+            # label for a complete edit to the same option, never to a sibling.
+            edit = {k: v for k, v in reason.items() if k != "label"}
+            if "label" in reason:
+                variants.append((edit, record))
+            choices = record.get("selected")
+            if isinstance(choices, list):
+                trimmed = [{k: v for k, v in c.items() if k != "label"}
+                           if isinstance(c, dict) and c.get("id") == reason["id"] else c for c in choices]
+                if trimmed != choices:
+                    variants.append((edit, {**record, "selected": trimmed, "labels_omitted": True}))
+        for variant, row in variants:
             kept[reason["id"]] = variant
-            record["option_reasons"] = [kept[r["id"]] for r in reasons if r["id"] in kept]
-            candidate = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+            row["option_reasons"] = [kept[r["id"]] for r in reasons if r["id"] in kept]
+            candidate = _ASK_ANSWER_LINE + json.dumps(row, ensure_ascii=False, separators=(",", ":"))
             if text_tokens(candidate + "\n") <= budget:
-                best = candidate
+                best, record = candidate, row
                 break
             del kept[reason["id"]]
     return best
@@ -1281,6 +1290,28 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
         kept.append(line)
         cap -= size
     return "\n".join([*reversed(answer_lines), *reversed(kept)])
+
+
+def _keeps_answer_details(answers, summary):
+    """Permit label savings only for choices with their own user correction."""
+    def details(line):
+        row = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
+        if not row:
+            return line
+        reasons = row.get("option_reasons", [])
+        choices = row.get("selected", [])
+        if not isinstance(reasons, list) or not isinstance(choices, list):
+            return line
+        edits = [r.get("id") for r in reasons if isinstance(r, dict) and r.get("selected") is True]
+        for choice in choices + reasons:
+            if isinstance(choice, dict) and choice.get("id") in edits:
+                choice.pop("label", None)
+        row.pop("labels_omitted", None)
+        row.pop("option_reasons_partial", None)
+        return row
+
+    kept = [details(line) for line in summary.split("\n") if line.startswith(_ASK_ANSWER_LINE)]
+    return kept == [details(line) for line in reversed(dict.fromkeys(reversed(answers)))]
 
 
 def _shape_edit_hint(tracker: ProgressTracker, lang: str) -> str:
@@ -1772,6 +1803,19 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                         tail[1] = page
                         room = space - text_tokens(page["content"])
                         retained = candidates
+        # The usual summary reserve and quarter-window share can leave
+        # enough space for the entire brief unused. Borrow only when every
+        # answer and edit survives, keeping the half-window ceiling.
+        if active_skill and answer_room and not retained and room > answer_room:
+            extra = _design_reads(groups, len(old), active_skill, min(limit // 2, room - answer_room), img)
+            if extra:
+                cost = sum(messages_tokens(old[i], img) for i in extra)
+                cap = min(_SUMMARY_CAP, room - cost - header)
+                trial = _summarize(old, previous=previous, cap=cap)
+                original, _ = _summary_parts(old, previous)
+                if _keeps_answer_details(original, trial):
+                    retained = extra
+                    reserve = room - cost
         # Reserve answers, brief pages and the recent tail first. A partial
         # call (especially a long list of IDs) cannot be used for verification.
         check = _csv_recheck(groups, len(groups) - keep, active_skill)
