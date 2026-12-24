@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
 import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { cssFamily, pptxFontFace, withFontFallback } from './fontName'
 import { t } from './i18n'
 import { alphaOf } from './palette'
@@ -22,7 +23,7 @@ function slidesOf(editor: Editor, ids: TLShapeId[]): TLShapeId[][] {
   const frames = ids.filter((id) => editor.getShape(id)?.type === 'frame')
   if (!frames.length) return [ids]
   return frames.sort((a, b) => {
-    const [p, q] = [editor.getShapePageBounds(a)!, editor.getShapePageBounds(b)!]
+    const [p, q] = [pageBounds(editor, a), pageBounds(editor, b)]
     return p.y - q.y || p.x - q.x
   }).map((id) => [id])
 }
@@ -39,8 +40,16 @@ function leaves(editor: Editor, ids: TLShapeId[]): TLShape[] {
   return out
 }
 
+const changedArtboard = () => new Error(`${t('common.artboard')} · ${t('compose.changes')} · ${t('chatMessage.retry')}`)
+
+function pageBounds(editor: Editor, id: TLShapeId) {
+  const bounds = editor.getShapePageBounds(id)
+  if (!bounds) throw changedArtboard()
+  return bounds
+}
+
 function boundsOf(editor: Editor, ids: TLShapeId[]) {
-  const b = ids.map((id) => editor.getShapePageBounds(id)!)
+  const b = ids.map((id) => pageBounds(editor, id))
   const [x, y] = [Math.min(...b.map((r) => r.x)), Math.min(...b.map((r) => r.y))]
   return { x, y, w: Math.max(...b.map((r) => r.maxX)) - x, h: Math.max(...b.map((r) => r.maxY)) - y }
 }
@@ -448,10 +457,33 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
 }
 
 export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boolean, scale: number, name: string) {
+  // All pages belong to the same edit. Watch even the last one before
+  // waiting for fonts, image decoding, rasterization or PPTX serialization.
+  const watches = new Map<TLShapeId, ReturnType<typeof watchArtboardExport>>()
+  try {
+    if (!ids.length) throw changedArtboard()
+    for (const id of ids) {
+      const shape = editor.getShape(id)
+      if (!shape) throw changedArtboard()
+      if (shape.type === 'frame' && !watches.has(id)) watches.set(id, watchArtboardExport(editor, shape))
+    }
+    const blob = await buildPptx(editor, slidesOf(editor, ids), editable, scale)
+    for (const [id, watch] of watches) {
+      const current = editor.getShape(id)
+      if (watch.hasChanged() || current?.type !== 'frame' || artboardContentRevision(editor, current) !== watch.revision) {
+        throw changedArtboard()
+      }
+    }
+    download(blob, `${name}.pptx`)
+  } finally {
+    for (const watch of watches.values()) watch.dispose()
+  }
+}
+
+async function buildPptx(editor: Editor, groups: TLShapeId[][], editable: boolean, scale: number) {
   const ctx = editable && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
   if (ctx) await document.fonts?.ready
   const paints: VectorPaints = new Map()
-  const groups = slidesOf(editor, ids)
   const first = boundsOf(editor, groups[0])
   const slideH = SLIDE_W * first.h / first.w
   const pptx = new PptxGenJS()
@@ -510,5 +542,5 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
     }
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
-  download(new Blob([finishSlides(data, paints) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
+  return new Blob([finishSlides(data, paints) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' })
 }

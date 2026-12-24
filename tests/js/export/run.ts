@@ -94,6 +94,9 @@ const children: Record<string, string[]> = {
 const fills: Record<string, string> = { 'shape:f3': 'rgb(23 42 70)', 'shape:f4': '#defabc' }
 const toImageCalls: unknown[] = []
 const editor = {
+  getColorMode: () => 'light',
+  getBindingsFromShape: () => [],
+  getShapeAndDescendantIds: (ids: string[]) => new Set(ids.flatMap(id => [id, ...(children[id] ?? [])])),
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
     rotation: id === 'shape:ring' ? -Math.PI / 2 : 0, opacity: id === 'shape:veil' ? 0.78125 : id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   // The title and rectangle inherit their turns. The ellipse rotates locally.
@@ -192,7 +195,7 @@ for (const [name, fmt, scale] of [
   result[name] = await recordExport(name, fmt, ['shape:f1'], scale)
 }
 // Stable CSS font metrics for the editable text box. Keep real PptxGenJS serialization.
-g.document = { createElement: () => ({ getContext: () => ({
+g.document = { documentElement: { dataset: {} }, createElement: () => ({ getContext: () => ({
   save() {}, restore() {}, measureText: () => ({ fontBoundingBoxAscent: 22, fontBoundingBoxDescent: 5 }),
 }) }) }
 // #176: pptx now goes through download() too (written, then each paragraph's duplicate <a:pPr> stripped).
@@ -219,4 +222,24 @@ for (const [name, status, bytes] of [
   g.fetch = async () => new Response(bytes, { status, headers: { 'Content-Type': 'image/png' } })
   result[name] = await recordExport(name, 'pptx-text', ['shape:photo'], 1)
 }
+// A page can change while another page is waiting on a photo or rasterization.
+const pair = ['shape:f1', 'shape:f2']
+children[pair[0]] = ['shape:photo']
+children[pair[1]] = ['shape:time']
+shapes['shape:time'] = { type: 'ca-text', x: 10, y: 710, w: 360, h: 50 }
+props['shape:time'] = { ...props['shape:t2'], text: '10:15', transform: 'none', decoration: 'none' }
+g.fetch = async () => {
+  props['shape:time'].text = '11:45'
+  return new Response(png, { headers: { 'Content-Type': 'image/png' } })
+}
+result['changed-text'] = await recordExport('changed-text', 'pptx-text', pair, 1)
+result.retry = await recordExport('retry', 'pptx-text', pair, 1)
+const raster = editor.toImage
+editor.toImage = async (ids, opts) => {
+  const page = await raster(ids, opts)
+  if (ids[0] === pair[1]) fills[pair[0]] = '#123456'
+  return page
+}
+result['changed-image'] = await recordExport('changed-image', 'pptx', pair, 1)
+editor.toImage = raster
 console.log(JSON.stringify({ result, defaults, toImageCalls, net }))

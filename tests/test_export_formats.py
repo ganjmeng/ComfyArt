@@ -398,3 +398,16 @@ def test_editable_pptx_rejects_unreadable_originals_and_allows_retry(exported):
         media, = (p for p in deck.namelist() if p.startswith("ppt/media/") and not p.endswith("/"))
         with Image.open(io.BytesIO(deck.read(media))) as photo:
             assert photo.size == (400, 300) and photo.getpixel((0, 0)) == COLORS[photo.size]
+
+
+@needs_node
+def test_pptx_rejects_mixed_revisions_and_retries_the_current_deck(exported):
+    data, out = exported
+    for name in ("changed-text", "changed-image"):
+        result = data["result"][name]
+        assert result["errors"] and not result["closed"] and not result["files"]
+    retry = data["result"]["retry"]
+    assert retry["closed"] and not retry["errors"] and len(retry["files"]) == 1
+    with zipfile.ZipFile(out / ("retry-" + retry["files"][0])) as deck:
+        slide = ET.fromstring(deck.read("ppt/slides/slide2.xml"))
+        assert [node.text for node in slide.findall(".//{*}t")] == ["11:45"]
