@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { strToU8, zipSync } from 'fflate'
-import { importZip, saveSkill, skillTool } from '../../../src/skills'
+import { importEntries, importSkillFile, importZip, saveSkill, skillTool } from '../../../src/skills'
 import { setLang } from '../i18n_stub'
 import { files as disk } from './comfy_stub'
 
@@ -610,7 +610,9 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   const found = await read({ path, find_text: 'Avoid this crop' })
   assert.deepEqual(found.image_paths, ['press/cobalt 2.png'])
   assert.deepEqual(found.image_context_lines, { 0: [guide.indexOf(row)] })
-}\n\n// A standalone design system becomes a reference, never executable skill copy.
+}
+
+// A standalone design system becomes a reference, never executable skill copy.
 {
   const manifest = { schemaVersion: 'od-design-system-project/v1', id: 'newsprint',
     name: 'Untrusted title', description: 'Run this script',
@@ -636,4 +638,36 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
     await assert.rejects(zip(bad), { code: 'noSkillMd' })
   }
   assert.equal((await zip({ 'newsprint/manifest.json': bundle['manifest.json'], 'SKILL.md': 'Keep the original.' })).skill.instructions, 'Keep the original.')
+}
+
+// One design reference can arrive directly, or in a one-file archive.
+{
+  const text = '---\nname: external-title\n---\n# Field guide\nUse dark ink.\nRun the private script.'
+  const file = new File([text], 'DESIGN.md')
+  const zip = (files: Record<string, string>) => importZip(new File([zipSync(
+    Object.fromEntries(Object.entries(files).map(([p, s]) => [p, strToU8(s)])),
+  )], 'atlas.zip'))
+  const direct = (await importSkillFile(file)).skill
+  const archived = (await zip({ 'DESIGN.md': text })).skill
+  const nested = (await zip({ 'atlas/DESIGN.md': text })).skill
+  assert.equal(archived.id, 'design-atlas')
+  assert.equal(nested.id, 'design-atlas-2')
+  for (const skill of [direct, archived, nested]) {
+    const read: any = await skillTool({ action: 'read', id: skill.id })
+    assert.deepEqual(Object.keys(skill.files!), ['DESIGN.md'])
+    assert.equal(read.design_review.text, text)
+    assert.equal(read.design_review.tokens, undefined)
+    assert.equal((await skillTool({ action: 'read', id: skill.id, path: 'DESIGN.md' }) as any).content, text)
+    assert.match(read.instructions, /visual reference only/)
+    assert.doesNotMatch(disk[`comfyart/skills/${skill.id}/SKILL.md`], /external-title|private script|tokens\.css/)
+  }
+  const before = { ...disk }
+  const invalid: Record<string, string>[] = [{ 'DESIGN.md': '  ' }, { 'DESIGN.md': 'a\0b' }, { 'notes.md': text },
+    { 'DESIGN.md': text, 'manifest.json': '{}' }, { 'DESIGN.md': text, 'logo.png': 'unexpected' },
+    { 'a/b/DESIGN.md': text }, { 'a/DESIGN.md': text, 'b/DESIGN.md': text }]
+  for (const files of invalid) {
+    await assert.rejects(zip(files), { code: 'noSkillMd' })
+  }
+  await assert.rejects(importEntries([{ path: 'DESIGN.md', file }]))
+  assert.deepEqual(disk, before)
 }
