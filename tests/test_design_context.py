@@ -12,6 +12,28 @@ def step(uid, name, args, data):
             {"role": "tool", "tool_call_id": uid, "content": json.dumps(data)}]
 
 
+def test_only_complete_guides_reachable_from_the_current_read_survive():
+    def guide(path, target, **extra):
+        args = {"id": "folio", "action": "read", "path": path}
+        return step(path or "root", "skill", args, {
+            "id": "folio", "path": path, "content" if path else "instructions": "Read " + target,
+            "guide_line_offsets": {target: 0}, **extra,
+        })
+
+    root = guide("", "a/STYLE.md")
+    style = guide("a/STYLE.md", "a/limits.md")
+    rules = guide("a/limits.md", "a/STYLE.md")
+    other = guide("limits.md", "limits.md")
+    groups = [root, style, rules, other]
+    assert _design_reads(groups, 4, "folio", 5000, 1024) == {0, 1, 2}
+    budget = messages_tokens(root + style)
+    assert _design_reads(groups, 4, "folio", budget, 1024) == {0, 1}
+    assert _design_reads(groups, 4, "folio", budget - 1, 1024) == {0}
+    partial = guide("a/STYLE.md", "a/limits.md", offset=0, total_chars=100, has_more=True, next_offset=16)
+    assert _design_reads([root, partial, rules], 3, "folio", 5000, 1024) == {0}
+    assert _design_reads(groups + [guide("", "new.md")], 5, "folio", 5000, 1024) == {4}
+
+
 def test_review_tasks_survive_only_as_a_complete_read_of_the_active_skill():
     path = "review/print.md"
     args = {"id": "press", "action": "read", "path": path}

@@ -16,6 +16,18 @@ async function install(files: Record<string, string>) {
   }
 }
 
+const chainHead = '📗\r\n'
+const chain = await install({
+  'SKILL.md': chainHead + '[Print](print/style.md)\n[Missing](absent.md)',
+  'print/style.md': 'Skip `../limits.md`\nUse `limits.md` and [ink](ink.png).',
+  'print/limits.md': 'Keep the spine clear.', 'limits.md': 'Other edition.', 'print/ink.png': 'ink',
+})
+assert.deepEqual((await chain({ limit: 2 })).guide_line_offsets, { 'print/style.md': chainHead.length })
+const stylePage = await chain({ path: 'print/style.md' })
+assert.deepEqual(stylePage.guide_line_offsets, { 'print/limits.md': 20 })
+assert.deepEqual(stylePage.image_paths, ['print/ink.png'])
+assert.equal((await chain({ path: 'print/style.md', offset: 20 })).guide_line_offsets, undefined)
+
 const reviewPath = 'review/print.md'
 const examples = ['~~~md', '- [ ] Example', '~~~', '<!--', '- [ ] Hidden', '-->',
   '<pre>', '- [ ] Code', '</pre>', '- [x] Done', '𠮷'].join('\r\n') + '\r\n'

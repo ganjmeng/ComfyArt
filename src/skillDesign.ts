@@ -348,14 +348,28 @@ function* localImageLinks(source: string) {
 }
 
 // Resolve against this installed bundle, never a URL or a basename.
-function* bundledUses(source: string, images: Record<string, string>, documentPath: string) {
+function* bundledUses(source: string, files: Record<string, string> | Set<string>, documentPath: string) {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
   for (const { target, offset, tagEnd } of localImageLinks(source)) {
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
-    if (Object.hasOwn(images, path)) yield { path, offset, tagEnd }
+    if (files instanceof Set ? files.has(path) : Object.hasOwn(files, path)) yield { path, offset, tagEnd }
   }
+}
+
+// Use the same Markdown and local-path rules for a guide's text attachments.
+// A path index is a reading aid, never permission to open another file.
+export function linkedGuides(source: string, files: string[], documentPath: string) {
+  const paths = new Set(files.filter(p => p !== documentPath && /\.md$/i.test(p)))
+  const first = new Map<string, number>()
+  if (paths.size && mayReferenceImages(source)) {
+    for (const { path, offset } of bundledUses(source, paths, documentPath)) {
+      if (!first.has(path)) first.set(path, offset)
+      if (first.size === 12) break
+    }
+  }
+  return first
 }
 
 // Keep the first uses and final instruction even in a long guide.

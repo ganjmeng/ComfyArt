@@ -7,7 +7,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
-import { designFiles, designReference, designReview, firstOpenTask, linkedDesignImages, matchingDesignImages, mayReferenceImages, tokenLocations } from './skillDesign'
+import { designFiles, designReference, designReview, firstOpenTask, linkedDesignImages, linkedGuides, matchingDesignImages, mayReferenceImages, tokenLocations } from './skillDesign'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { BRAND } from './brand'
 
@@ -1667,6 +1667,17 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     addRepeats(designLines, true)
     return fields
   }
+  // Enrich the settled response, never change pagination or displace images.
+  const withGuides = (result: Record<string, unknown>, source: string, path = '') => {
+    if (range.offset || (path && !/\.md$/i.test(path))) return result
+    const links = [...linkedGuides(source, files, path)]
+    while (links.length) {
+      const indexed = { ...result, guide_line_offsets: Object.fromEntries(links) }
+      if (textPageFits(indexed)) return indexed
+      links.pop()
+    }
+    return result
+  }
   const indexImages = async (fields: Record<string, unknown>, content: string, path = '') => {
     if (range.offset || !mayReferenceImages(content)) return
     const links = linkedDesignImages(content, await images(), path)
@@ -1722,7 +1733,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       }
     }
     const whole = { ...fields, content }
-    if (!range.explicit && content.length <= SKILL_READ_PAGE && textPageFits(whole)) return whole
+    if (!range.explicit && content.length <= SKILL_READ_PAGE && textPageFits(whole)) return withGuides(whole, content, path)
     const page = skillReadPage(content, range, withImageLines(fields))
     if (page.offset && page.content && /\.md$/i.test(path) && mayReferenceImages(content)) {
       const note = 'Sample of images on lines starting on this page. Read full lines at image_line_offsets and check other uses before applying.'
@@ -1746,7 +1757,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
         if (textPageFits(indexed)) return indexed
       }
     }
-    return page
+    return withGuides(page, content, path)
   }
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
@@ -1792,9 +1803,9 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   }
   if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
     const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
-    if (textPageFits(whole)) return withImageLines(whole, true)
+    if (textPageFits(whole)) return withGuides(withImageLines(whole, true), skill.instructions)
   }
-  return skillReadPage(skill.instructions, range, withImageLines(fields))
+  return withGuides(skillReadPage(skill.instructions, range, withImageLines(fields)), skill.instructions)
 }
 
 /** #460/#461 — Explore wall + conversational creator (form kept as fallback). */

@@ -1200,6 +1200,14 @@ def _indexed_guide(data):
     return isinstance(images, list) and images and all(isinstance(p, str) and p.strip() for p in images)
 
 
+def _guide_targets(data):
+    links = data.get("guide_line_offsets")
+    if not isinstance(links, dict):
+        return []
+    return [path for path, offset in links.items()
+            if isinstance(path, str) and path.lower().endswith(".md") and type(offset) is int and offset >= 0]
+
+
 def _design_reads(groups, folded, active_skill, available, image_tokens):
     """Keep complete read exchanges under their original tool role, never as user instructions.
 
@@ -1213,9 +1221,10 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     design_version = ""
     primary, extra, sources, guides = [], [], [], []
     files = {}
+    roots = {}
 
     def fit():
-        return _fit_design_reads(primary + extra + sources + guides, files, groups,
+        return _fit_design_reads(primary + extra + sources + guides, files, roots, groups,
                                  folded, available, image_tokens)
 
     seen_pages = set()
@@ -1227,6 +1236,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         calls = group[0].get("tool_calls") or []
         pages = []
         records = []
+        targets = []
         for slot in reversed(range(len(calls))):
             call = calls[slot]
             fn = call.get("function") or {}
@@ -1312,12 +1322,16 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 complete_docs.add(path)
             if structured:
                 records.append((path, offset, data))
+            elif not offset:
+                targets.extend(_guide_targets(data))
             pages.append((uid, path, offset))
 
         # Charge the whole assistant/tool exchange once. A mixed or stale
         # batch still supersedes older pages, but cannot be replayed intact.
         if not pages or len({uid for uid, _, _ in pages}) != len(calls):
             continue
+        for target in targets:
+            roots.setdefault(target, index)
         for path, offset, data in records:
             files.setdefault(path, []).append((index, offset, data))
         docs = {path for _, path, offset in pages if path or offset == 0}
@@ -1331,34 +1345,57 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     return fit()
 
 
-def _fit_design_reads(candidates, files, groups, folded, available, image_tokens):
+def _fit_design_reads(candidates, files, roots, groups, folded, available, image_tokens):
+    # Follow only links from an accepted read. Remember the introducing
+    # turn so a large guide cannot disappear while its appendix survives.
+    complete = {path for path, reads in files.items() if _complete_file(reads)}
+    parents = dict(roots)
+    for path in files:
+        if path in complete and path.lower().endswith(".md") and _indexed_guide(files[path][-1][2]):
+            parents[path] = None  # independently eligible image guide or checklist
+    pending = list(parents)
+    for path in pending:
+        if path in complete:
+            index, _, first = files[path][-1]
+            for target in _guide_targets(first):
+                if target not in parents:
+                    parents[target] = index
+                    pending.append(target)
+
     # One turn may contain pages from multiple files. Link consecutive turns
     # for each file so that a missing page or a tight budget drops the whole set.
     links = {}
     incomplete = set()
     for path, reads in files.items():
         indices = [i for i, _, _ in reads if i < folded]
-        if not _complete_file(reads) or (path.lower().endswith(".md") and not _indexed_guide(reads[-1][2])):
+        if path not in complete or (path.lower().endswith(".md") and path not in parents):
             incomplete.update(indices)
+        parent = parents.get(path)
+        if indices and parent is not None and parent < folded:
+            links.setdefault(indices[-1], []).append(parent)
         # Recent turns contribute pages but are already paid for in the tail.
         for a, b in zip(indices, indices[1:]):
             links.setdefault(a, []).append(b)
             links.setdefault(b, []).append(a)
 
-    keep, seen = set(), set()
+    # A rejected appendix must leave its parent eligible on its own.
+    costs = {}
+    keep = set()
     for index in candidates:
-        if index in seen:
+        if index in keep:
             continue
         pending = [index]
         batch = set()
         while pending:
             current = pending.pop()
-            if current not in batch:
+            if current not in batch and current not in keep:
                 batch.add(current)
                 pending.extend(links.get(current, ()))
-        seen.update(batch)
         if incomplete.isdisjoint(batch):
-            cost = sum(messages_tokens(groups[i], image_tokens) for i in batch)
+            for i in batch:
+                if i not in costs:
+                    costs[i] = messages_tokens(groups[i], image_tokens)
+            cost = sum(costs[i] for i in batch)
             if cost <= available:
                 keep.update(batch)
                 available -= cost

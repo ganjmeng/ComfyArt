@@ -3647,6 +3647,8 @@ SPECS: dict[str, dict] = {
         "Read by installed id (preferred; takes precedence over name) or by name alone "
         "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
         "optionally filtered by query (part of a folder or file name). Keep the query and use offset=next_offset for more entries. "
+        "On opening a document, guide_line_offsets may map linked Markdown paths to source line offsets. "
+        "Read relevant guides with the same installed id and exact path. A link alone is not a read. "
         "Read the installed image path for skill_image and source_width/source_height before sizing place_image. Inspect it first with view_canvas(skill_image=...). "
         "Save with name and instructions to store a reusable workflow the "
         "user wants to keep, plus an optional one-line description. To edit an existing skill, save with its id "
