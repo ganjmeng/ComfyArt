@@ -437,3 +437,19 @@ def test_tracked_inline_alpha_protects_time_without_flattening_other_layers(expo
     assert len(slide.findall(".//{*}pic")) == 1
     assert [t.text for t in slide.findall(".//{*}t")].count("18:00") == 1
     assert slide.find(".//{*}rPr/{*}solidFill/{*}srgbClr/{*}alpha").get("val") == "50000"
+
+
+@needs_node
+def test_inline_sizes_resolve_before_slide_scaling(exported):
+    data, out = exported
+    result = data["result"]["units"]
+    assert result["closed"] and not result["errors"]
+    assert [c["ids"] for c in result["calls"]] == [["shape:root-size"]]
+    with zipfile.ZipFile(out / ("units-" + result["files"][0])) as deck:
+        slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+    runs = slide.findall(".//{*}r")
+    assert "".join(r.findtext("{*}t") for r in runs) == "ABCDEABCDE"
+    # 800 px on a 13.333 inch slide. Each row ends with an inherited size.
+    assert [int(r.find("{*}rPr").get("sz")) for r in runs] == [
+        4320, 3600, 2880, 2400, 2880, 5760, 4800, 2880, 2400, 3840,
+    ]

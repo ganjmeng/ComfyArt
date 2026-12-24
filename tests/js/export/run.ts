@@ -256,4 +256,22 @@ shapes['shape:doors'] = { type: 'ca-text', x: 80, y: 2200, w: 400, h: 300 }
 props['shape:doors'] = { ...props['shape:caption'], letter: 4 }
 children['shape:f4'] = ['shape:caption', 'shape:doors']
 result.tracked = await recordExport('tracked', 'pptx-text', ['shape:f4'], 1)
+// An imported span's relative size follows its layer, while points are absolute.
+const units = ['1.5em', '125%', '18pt', '20px', null]
+children['shape:f1'] = [24, 32].map((size, i) => {
+  const id = 'shape:units-' + size
+  shapes[id] = { type: 'ca-text', x: 20, y: 100 + 100 * i, w: 760, h: 90 }
+  props[id] = { ...props['shape:caption'], size, text: 'ABCDE', rich: { type: 'doc', content: [
+    { type: 'paragraph', content: units.map((fontSize, j) => ({ type: 'text', text: 'ABCDE'[j],
+      marks: [{ type: 'textStyle', attrs: { fontSize } }] })) },
+  ] } }
+  return id
+})
+// Relative to the root, not the layer. Keep this fallback local to its text box.
+shapes['shape:root-size'] = { type: 'ca-text', x: 20, y: 320, w: 200, h: 150 }
+props['shape:root-size'] = { ...props['shape:caption'], text: 'Fee', rich: { type: 'doc', content: [
+  { type: 'paragraph', content: [{ type: 'text', text: 'Fee', marks: [{ type: 'textStyle', attrs: { fontSize: '2rem' } }] }] },
+] } }
+children['shape:f1'].push('shape:root-size')
+result.units = await recordExport('units', 'pptx-text', ['shape:f1'], 1)
 console.log(JSON.stringify({ result, defaults, toImageCalls, net }))

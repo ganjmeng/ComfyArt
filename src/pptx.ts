@@ -179,16 +179,40 @@ function displayRuns(parts: string[], transform: string): string[] {
   })
 }
 
-function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, decoration: string, transform: string): PptxGenJS.TextProps[] {
+// RichView renders inline sizes relative to the text layer, before slide scaling.
+// Preserve legacy numeric px values. Context-dependent lengths need the canvas.
+function inlinePixels(size: unknown, base: number) {
+  if (typeof size === 'number') return size
+  if (typeof size !== 'string') return NaN
+  const match = /^(\+?\d*\.?\d+)(px|em|%|pt|pc|in|cm|mm|q)?$/i.exec(size.trim())
+  if (!match) return NaN
+  const n = Number(match[1])
+  switch (match[2]?.toLowerCase()) {
+    case 'em': return n * base
+    case '%': return n * base / 100
+    case 'pt': return n * 96 / 72
+    case 'pc': return n * 16
+    case 'in': return n * 96
+    case 'cm': return n * 96 / 2.54
+    case 'mm': return n * 96 / 25.4
+    case 'q': return n * 96 / 101.6
+    default: return n
+  }
+}
+
+function textRuns(doc: RichDoc, k: number, p: TextShape['props'], opacity: number): PptxGenJS.TextProps[] | null {
+  const { color: baseColor, decoration, transform } = p
   const paragraphs = doc.content ?? []
-  return paragraphs.flatMap((para, i) => {
+  let needsCanvas = false
+  const runs = paragraphs.flatMap((para, i) => {
     // Tiptap serializes empty paragraphs with either no content or an empty array.
     const nodes: RichDoc[] = para.content?.length ? para.content : [{ type: 'text', text: '' }]
     const text = displayRuns(nodes.map(n => n.type === 'hardBreak' ? '\n' : n.text ?? ''), transform)
     return nodes.map((n, j) => {
       const style = n.marks?.find((m) => m.type === 'textStyle')?.attrs ?? {}
       const color = style.color || baseColor
-      const size = parseFloat(style.fontSize)
+      const size = style.fontSize ? inlinePixels(style.fontSize, p.size) : undefined
+      if (size !== undefined && (!Number.isFinite(size) || size <= 0)) needsCanvas = true
       return {
         text: text[j],
         options: {
@@ -203,6 +227,7 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, d
       }
     })
   })
+  return needsCanvas ? null : runs
 }
 
 // #176: pptxgenjs 4.0.1 writes an <a:pPr> before *every run* of a multi-run paragraph (genXmlTextBody fills each run
@@ -384,7 +409,8 @@ function hasMixedMetrics(p: TextShape['props']) {
         if (mark.type !== 'textStyle') continue
         const { fontFamily, fontSize } = mark.attrs ?? {}
         if (fontFamily && cssFamily(fontFamily) !== cssFamily(p.font)) return true
-        if (fontSize && fontSize !== `${p.size}px`) return true
+        // Unit conversion (e.g. 6.35mm to 24px) can leave a fractional rounding error.
+        if (fontSize && Math.abs(inlinePixels(fontSize, p.size) - p.size) > 1e-6) return true
       }
     }
   }
@@ -444,9 +470,9 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       ((s.rotation || outline) && (p.transform !== 'none' || p.decoration !== 'none' || translucent))) {
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
-    const runs = p.rich ? textRuns(p.rich, k, p.color, opacity, p.decoration, p.transform) : undefined
+    const runs = p.rich ? textRuns(p.rich, k, p, opacity) : undefined
     // A translucent price or time can be clipped even on an opaque text layer.
-    if (p.letter > 0 && runs?.some(run => run.text?.trim() && (run.options?.transparency ?? 0) > 0)) {
+    if (runs === null || (p.letter > 0 && runs?.some(run => run.text?.trim() && (run.options?.transparency ?? 0) > 0))) {
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
     return slide.addText(runs ?? displayRuns([p.text], p.transform)[0], {
