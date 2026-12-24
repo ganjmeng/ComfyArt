@@ -688,8 +688,20 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
   let foreground = false
   let panel = false
   let detailCovered = false
-  for (let i = at + 1; i < siblings.length; i++) {
+  let label = false
+  // Text collides in either stacking order. Panels and images still have to be on top.
+  for (let i = shape.type === TEXT ? 0 : at + 1; i < siblings.length; i++) {
+    if (i === at) continue
     const layer = editor.getShape(siblings[i])
+    if (shape.type === TEXT && layer?.type === TEXT) {
+      if (!label && layer.props.h > 1 && layer.opacity > 0 && !editor.isShapeHidden(layer) &&
+          (layer.props.rich ? richText.plainOf(layer.props.rich) : layer.props.text).trim()) {
+        const matrix = editor.getShapeLocalTransform(layer)
+        label = intersects(matrix, layer.props.w, layer.props.h, matrix.clone().invert().applyToPoints(corners))
+      }
+      continue
+    }
+    if (i < at) continue
     // A label or a second photo can overlap a protected product feature.
     // Ignore text boxes awaiting measurement and do not infer pixel coverage.
     if (!foreground && (shape.type === TEXT || detail) &&
@@ -720,7 +732,7 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
     }
   }
   if (detailCovered) return 'detail'
-  if (foreground || panel) return detail ? 'detail_overlap' : { image: foreground, panel }
+  if (foreground || panel || label) return detail ? 'detail_overlap' : { image: foreground, panel, label }
 }
 
 function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShape, siblings: readonly TLShapeId[]) {
@@ -826,6 +838,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       const obstruction = boxObstruction(editor, shape, siblings, frame)
       if (obstruction === 'covered') return flag('covered')
       if (typeof obstruction === 'object') {
+        if (obstruction.label) flag('label_overlaps')
         if (obstruction.panel) flag('panel_overlaps')
         if (obstruction.image) return flag('image_overlaps')
       }

@@ -776,8 +776,23 @@ async function main() {
   const both = await LAYOUT_HANDLERS.export_artboard(preview, { ...table, ...exactText }, () => {}, '') as any
   assert.deepEqual(both.required_text_image_overlaps, [0])
   assert.equal(both.row_text_image_overlaps, undefined)
+  // A second label can collide even when the price or condition is above it.
+  const rival = { ...time, id: 'shape:second-label', x: 89, props: { ...time.props, text: 'Limit' } }
+  shapes.set(rival.id, rival)
+  const mixed = await contrast(exactText)
+  assert.deepEqual(mixed.required_text_label_overlaps, [0])
+  assert.deepEqual(mixed.required_text_image_overlaps, [0])
   photo.x = 90
   assert.equal(await overlaps(), undefined)
+  shapes.delete(time.id)
+  shapes.set(time.id, time)
+  assert.deepEqual((await contrast(table)).row_text_label_overlaps, [0])
+  rival.opacity = 0
+  assert.equal((await contrast(exactText)).required_text_label_overlaps, undefined)
+  rival.opacity = 1
+  rival.x = 90
+  assert.equal((await contrast(exactText)).required_text_label_overlaps, undefined)
+  shapes.delete(rival.id)
   Object.assign(globalThis, { createImageBitmap: bitmap })
   shapes.set(canvasCopy.id, duplicateImage)
   assets.delete(shapes.get(otherImage.id).props.assetId)
