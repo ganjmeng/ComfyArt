@@ -17,7 +17,7 @@ import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import * as richText from './richText'
 import { buildSlides } from './slides'
-import { exportImage } from './shapes/ArtboardShape'
+import { artboardStyle, exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -678,17 +678,22 @@ function textLuminance(color: string) {
   return .2126 * linear(0) + .7152 * linear(2) + .0722 * linear(4)
 }
 
-function textBoxLowContrast(editor: Editor, shape: TextShape, siblings: readonly TLShapeId[]) {
+function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShape, siblings: readonly TLShapeId[]) {
   const { w, h, color, stroke, rich } = shape.props
   if (shape.opacity !== 1 || !color || stroke || rich || !(w > 0)) return false
   const ink = textLuminance(readableTextColor(color))
-  if (ink === undefined) return false
+  const at = siblings.indexOf(shape.id)
+  if (ink === undefined || at < 0) return false
+  const faint = (fill: string) => {
+    const paper = textLuminance(fill)
+    return paper !== undefined && (Math.max(ink, paper) + .05) / (Math.min(ink, paper) + .05) < 3
+  }
 
   // Only use the first intersecting layer behind the label. Test containment
   // in that sibling's own coordinates, including relative rotations.
   const transform = editor.getShapeLocalTransform(shape)
   const corners = transform.applyToPoints(new Box(0, 0, w, h).corners)
-  for (let i = siblings.indexOf(shape.id) - 1; i >= 0; i--) {
+  for (let i = at - 1; i >= 0; i--) {
     const layer = editor.getShape(siblings[i])
     if (!layer) return false
     if (layer.opacity === 0 || editor.isShapeHidden(layer)) continue
@@ -704,10 +709,13 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, siblings: readonly
         box.maxX > width + 1e-6 || box.maxY > height + 1e-6) return false
     const p = layer.props
     if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' || p.stroke) return false
-    const paper = textLuminance(p.fill)
-    return paper !== undefined && (Math.max(ink, paper) + .05) / (Math.min(ink, paper) + .05) < 3
+    return faint(p.fill)
   }
-  return false
+  // Only an explicit fill is stable across transparent and themed exports.
+  // The corners are already in the direct parent's coordinate space.
+  const { fill, radius, stroke: border } = artboardStyle(frame)
+  return typeof fill === 'string' && !radius && !border && faint(fill) &&
+    corners.every(({ x, y }) => x >= 0 && y >= 0 && x <= frame.props.w && y <= frame.props.h)
 }
 
 function matchesImageSource(editor: Editor, shape: TLShape, source: string) {
@@ -771,7 +779,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       const obstruction = boxObstruction(editor, shape, siblings, frame)
       if (obstruction === 'covered') flag('covered')
       if (obstruction === 'image') flag('image_overlaps')
-      if (!obstruction && frame.opacity === 1 && textBoxLowContrast(editor, shape, siblings)) flag('low_contrast')
+      if (!obstruction && frame.opacity === 1 && textBoxLowContrast(editor, shape, frame, siblings)) flag('low_contrast')
     }
     const upload = args.required_upload
     const skillImage = args.required_skill_image

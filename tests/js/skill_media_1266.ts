@@ -542,6 +542,30 @@ async function main() {
   assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_low_contrast, [0])
   panel.props.fill = '#ffffff50'
   assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
+  // A translucent panel prevents attributing the background to the board.
+  const originalDocument = globalThis.document
+  const style = { fill: '#fff', radius: 0 }
+  shapes.set(frame.id, { ...frame, meta: { style } })
+  Object.assign(globalThis, { document: { documentElement: { dataset: { theme: 'light' } },
+    createElement: () => ({
+      getContext: () => ({ beginPath() {}, roundRect() {}, fill() {}, drawImage() {} }),
+      toBlob: (done: BlobCallback) => done(new Blob(['fixture'])),
+    }) } })
+  try {
+    const onBoard = { ...preview, getSortedChildIdsForParent: () => [panel.id, time.id] } as unknown as Editor
+    const read = async (selection: object) => await LAYOUT_HANDLERS.export_artboard(onBoard,
+      { id: frame.id, width: 200, height: 200, ...selection }, () => {}, '') as any
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    panel.x = 110
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    assert.deepEqual((await read({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+    style.radius = 40
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+  } finally {
+    Object.assign(globalThis, { document: originalDocument })
+    shapes.set(frame.id, frame)
+    panel.x = 5
+  }
   panel.props.fill = '#fff'
   time.props.color = '#224'
   assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
