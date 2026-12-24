@@ -244,6 +244,13 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
             if fmt == "pptx-text":
                 slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
     paras = [p for p in slide.iter(f"{a}p") if p.find(f"{a}r") is not None]
+    # Soft breaks stay in the styled paragraph. A blank paragraph remains a separate line.
+    first, blank, last = slide.find(".//{*}txBody").findall(f"{a}p")
+    assert [c.tag for c in first if c.tag in (f"{a}r", f"{a}br")] == [
+        f"{a}r", f"{a}r", f"{a}br", f"{a}br", f"{a}r",
+    ]
+    assert blank.find(f"{a}r") is None and blank.find(f"{a}br") is None
+    assert last.find(f"{a}r/{a}t").text == "第二段"
     # Both rich-text paragraphs and the plain-text paragraphs preserve their alignment.
     assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["He", "llo 可编辑文字", " Mixed"], ["第二段"], ["ai 设计 · 排版"], ["next"]]
     assert [p.find(f"{a}pPr").get("algn") for p in paras] == ["l", "l", "l", "l"]

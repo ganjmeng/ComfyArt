@@ -98,7 +98,8 @@ function displayRuns(parts: string[], transform: string): string[] {
 function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, decoration: string, transform: string): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
   return paragraphs.flatMap((para, i) => {
-    const nodes = para.content ?? [{ type: 'text', text: '' }]
+    // Tiptap serializes empty paragraphs with either no content or an empty array.
+    const nodes: RichDoc[] = para.content?.length ? para.content : [{ type: 'text', text: '' }]
     const text = displayRuns(nodes.map(n => n.type === 'hardBreak' ? '\n' : n.text ?? ''), transform)
     return nodes.map((n, j) => {
       const style = n.marks?.find((m) => m.type === 'textStyle')?.attrs ?? {}
@@ -123,9 +124,8 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, d
 // #176: pptxgenjs 4.0.1 writes an <a:pPr> before *every run* of a multi-run paragraph (genXmlTextBody fills each run
 // with the text box's align/indent/bullet and emits paragraph props per run). OOXML allows one pPr, as the first child of
 // <a:p>, so PowerPoint offers a repair. Align is set once on the text box, never per run; after writing we parse each
-// slide/layout/master part as XML and drop only the *extra* pPr children of each <a:p> (the first one stays; runs, rPr
-// and everything else are untouched). Parts with no duplicates are left byte-for-byte as written.
-// Recheck on any pptxgenjs upgrade: if it stops emitting per-run pPr this becomes a no-op and can be removed.
+// slide/layout/master part as XML and drop only the extra pPr children of each a:p. Keep the first.
+// Check this workaround and the slide-only hard break handling when upgrading pptxgenjs.
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const PART = /^ppt\/(slides|slideLayouts|slideMasters|notesSlides)\/[^/]+\.xml$/
 
@@ -172,9 +172,21 @@ function applyRamps(doc: Document, ramps: Gradients) {
   return changed
 }
 
-export function dropExtraParagraphProps(xml: string, ramps?: Gradients): string | null {
+export function dropExtraParagraphProps(xml: string, ramps?: Gradients, slide = false): string | null {
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
   let changed = ramps?.size ? applyRamps(doc, ramps) : false
+  // PptxGenJS 4 leaves a standalone rich hardBreak inside a:t. Use a:br
+  // within the same paragraph, retaining the break's own character style.
+  if (slide) {
+    for (const run of Array.from(doc.getElementsByTagNameNS(A_NS, 'r'))) {
+      if (run.getElementsByTagNameNS(A_NS, 't')[0]?.textContent !== '\n') continue
+      const br = doc.createElementNS(A_NS, 'a:br')
+      const style = run.getElementsByTagNameNS(A_NS, 'rPr')[0]
+      if (style) br.appendChild(style)
+      run.parentNode!.replaceChild(br, run)
+      changed = true
+    }
+  }
   for (const p of Array.from(doc.getElementsByTagNameNS(A_NS, 'p'))) {
     const pprs = Array.from(p.childNodes).filter((c) => c.nodeType === 1 && (c as Element).namespaceURI === A_NS && (c as Element).localName === 'pPr')
     for (const extra of pprs.slice(1)) {
@@ -189,7 +201,7 @@ function finishSlides(data: Uint8Array, ramps: Gradients) {
   const files = unzipSync(data)
   for (const name of Object.keys(files)) {
     if (!PART.test(name)) continue
-    const fixed = dropExtraParagraphProps(strFromU8(files[name]), ramps)
+    const fixed = dropExtraParagraphProps(strFromU8(files[name]), ramps, name.startsWith('ppt/slides/'))
     if (fixed !== null) files[name] = strToU8(fixed)
   }
   return zipSync(files)

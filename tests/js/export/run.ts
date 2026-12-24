@@ -45,7 +45,9 @@ const props: Record<string, Record<string, unknown>> = {
   'shape:t1': { w: 400, h: 100, transform: 'capitalize', text: 'hello 可编辑文字 mixed', font: "'Inter', sans-serif", size: 24, line: 1.25, letter: 6, color: '#112233', weight: 700, align: 'left',
     rich: { type: 'doc', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'he', marks: [{ type: 'strike' }] }, { type: 'text', text: 'llo 可编辑文字' },
+        { type: 'hardBreak' }, { type: 'hardBreak' },
         { type: 'text', text: ' mixed', marks: [{ type: 'italic' }, { type: 'strike' }, { type: 'underline' }, { type: 'textStyle', attrs: { color: '#AA0000', fontSize: '12px', fontFamily: 'Georgia' } }] }] },
+      { type: 'paragraph', content: [] },
       { type: 'paragraph', content: [{ type: 'text', text: '第二段', marks: [{ type: 'textStyle', attrs: { color: '#00AA00' } }] }] },
     ] } },
   'shape:t2': { decoration: 'line-through', transform: 'lowercase', text: 'AI 设计 · 排版\nNEXT', font: "'Noto Sans CJK SC', sans-serif", size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
