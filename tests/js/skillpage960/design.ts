@@ -476,3 +476,25 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.deepEqual(hits.image_line_offsets, [guide.indexOf(hit)])
   assert.deepEqual(hits.image_context_lines, { 0: [before, middle, last].map(row => guide.indexOf(row)) })
 }
+
+// A chapter jump can reach images beyond the opening sample. Resolve the
+// full document, including declarations and restrictions outside the page.
+{
+  const path = 'notes/atlas.md'
+  const early = Array.from({ length: 12 }, (_, i) => 'draft/' + i + '.png')
+  const before = '🎨 Use only the silhouette ![shape][cut]'
+  const prefix = early.map(p => '![](' + p + ')').join(' ') + '\r\n' + before + '\r\n'
+  const section = '## Release\r\n![front][cut] ![back](alt/bird.png)\r\n'
+  const after = 'No lettering ![back](alt/bird.png)'
+  const guide = prefix + section + after + '\r\n\r\n[cut]: bird.png'
+  const read = await install({
+    [path]: guide,
+    ...Object.fromEntries([...early, 'bird.png', 'alt/bird.png'].map(p => ['notes/' + p, p])),
+  })
+  const page = await read({ path, offset: prefix.length, limit: section.length })
+  assert.equal(page.content, section)
+  assert.equal(page.next_offset, guide.indexOf(after))
+  assert.deepEqual(page.image_paths, ['notes/bird.png', 'notes/alt/bird.png'])
+  assert.deepEqual(page.image_line_offsets, Array(2).fill(guide.indexOf('![front]')))
+  assert.deepEqual(page.image_context_lines, { 0: [guide.indexOf(before)], 1: [guide.indexOf(after)] })
+}

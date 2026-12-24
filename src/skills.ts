@@ -1392,6 +1392,34 @@ function fileRevision(text: string) {
   return bytesToHex(sha256(new TextEncoder().encode(text)))
 }
 
+// Add pointers only in unused wire space. Search results and text pages
+// must keep their original offsets, even for very long bundle paths.
+function withMatchedImages(hits: Record<string, unknown>, links: ReturnType<typeof matchingDesignImages>, note: string) {
+  const paths = [...links.keys()]
+  while (paths.length) {
+    const located = {
+      ...hits, image_paths: paths, image_line_offsets: paths.map(p => links.get(p)!.offset),
+      image_note: note,
+    }
+    if (textPageFits(located)) {
+      const context: Record<number, number[]> = {}
+      paths.forEach((p, i) => {
+        const { uses } = links.get(p)!
+        if (uses.length) context[i] = uses
+      })
+      if (!Object.keys(context).length) return located
+      const related = {
+        ...located, image_context_lines: context,
+        image_note: located.image_note + ' Check image_context_lines by zero-based image_paths index for '
+          + 'other uses in this guide, including earlier or later restrictions. Sample only.',
+      }
+      return textPageFits(related) ? related : located
+    }
+    paths.pop()
+  }
+  return hits
+}
+
 function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
   const total = text.length
   const revision = fileRevision(text)
@@ -1676,30 +1704,8 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       })
       if (!hits.line_offsets.length || !/\.md$/i.test(path) || !mayReferenceImages(raw)) return hits
       const links = matchingDesignImages(raw, await images(), path, hits)
-      const paths = [...links.keys()]
-      while (paths.length) {
-        const located = {
-          ...hits, image_paths: paths, image_line_offsets: paths.map(p => links.get(p)!.offset),
-          image_note: 'Sample of bundled images on matching lines, paired with each first matching line offset. '
-            + 'Check the full row and usage restrictions before reading a candidate by its exact path.',
-        }
-        if (textPageFits(located)) {
-          const context: Record<number, number[]> = {}
-          paths.forEach((p, i) => {
-            const { uses } = links.get(p)!
-            if (uses.length) context[i] = uses
-          })
-          if (!Object.keys(context).length) return located
-          const related = {
-            ...located, image_context_lines: context,
-            image_note: located.image_note + ' Check image_context_lines by zero-based image_paths index for '
-              + 'other uses in this guide, including earlier or later restrictions. Sample only.',
-          }
-          return textPageFits(related) ? related : located
-        }
-        paths.pop()
-      }
-      return hits
+      return withMatchedImages(hits, links, 'Sample of bundled images on matching lines, paired with each first matching line offset. '
+        + 'Check the full row and usage restrictions before reading a candidate by its exact path.')
     }
     const content = raw ?? ''
     const fields: Record<string, unknown> = { ...identity, path }
@@ -1709,6 +1715,15 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && textPageFits(whole)) return whole
     const page = skillReadPage(content, range, withImageLines(fields))
+    if (page.offset && page.content && /\.md$/i.test(path) && mayReferenceImages(content)) {
+      const note = 'Sample of images on lines starting on this page. Read full lines at image_line_offsets and check other uses before applying.'
+      if (textPageFits({ ...page, image_note: note })) {
+        const links = matchingDesignImages(content, await images(), path, {
+          from: page.offset, to: page.offset + page.content.length,
+        })
+        return withMatchedImages(page, links, note)
+      }
+    }
     // Keep the original text and page boundaries even if the index cannot fit.
     if (reference && content.length > SKILL_READ_PAGE && page.offset && !page.has_more && page.content) {
       const offsets = tokenLocations(path, content)

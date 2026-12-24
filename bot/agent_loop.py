@@ -1118,7 +1118,7 @@ def _complete_file(reads):
 
 
 def _indexed_guide(data):
-    # The package reader indexes linked local images on page zero only.
+    # Require the opening index. A later section may list only a subset of the references.
     images = data.get("image_paths")
     return isinstance(images, list) and images and all(isinstance(p, str) and p.strip() for p in images)
 

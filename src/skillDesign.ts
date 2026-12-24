@@ -332,8 +332,16 @@ export function linkedDesignImages(source: string, images: Record<string, string
 }
 
 export function matchingDesignImages(source: string, images: Record<string, string>, documentPath: string,
-  hits: { line_offsets: number[]; match_offsets: number[] }) {
-  const atLines = new Set(hits.line_offsets)
+  hits: { line_offsets: number[]; match_offsets: number[] } | { from: number; to: number }) {
+  const atLines = new Set('line_offsets' in hits ? hits.line_offsets : [])
+  const matchingLine = (offset: number, tagEnd?: number) => {
+    // Attribute a split line to one page. Decode against the entire guide
+    // so that fences, hidden elements and reference definitions still apply.
+    if ('from' in hits) return offset >= hits.from && offset < hits.to ? offset : undefined
+    if (atLines.has(offset)) return offset
+    // A wrapped <img> may put a searchable caption on a later line.
+    if (tagEnd !== undefined) return hits.line_offsets.find((start, i) => start > offset && hits.match_offsets[i] < tagEnd)
+  }
   const matches = new Map<string, { offset: number; uses: number[] }>()
   const seen = new Map<string, number[]>()
   // Captions and restrictions may precede the search hit, or follow it under
@@ -344,10 +352,7 @@ export function matchingDesignImages(source: string, images: Record<string, stri
       if (offset !== hit.offset) addUse(hit.uses, offset)
     } else if (matches.size < 12) {
       const uses = seen.get(path) ?? []
-      // A wrapped <img> may put the searchable caption on a later line.
-      // Exclude text after '>' on that same line and keep the opening context.
-      const line = atLines.has(offset) ? offset : tagEnd === undefined ? undefined
-        : hits.line_offsets.find((start, i) => start > offset && hits.match_offsets[i] < tagEnd)
+      const line = matchingLine(offset, tagEnd)
       if (line !== undefined) {
         if (line !== offset) addUse(uses, offset)
         matches.set(path, { offset: line, uses })
