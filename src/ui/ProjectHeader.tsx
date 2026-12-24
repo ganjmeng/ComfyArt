@@ -3,8 +3,10 @@ import { useValue, type Editor } from 'tldraw'
 
 import { libraryAtom } from '../library'
 import { confirmDelete } from '../home/confirmDelete'
-import { saveNow, saveStateAtom } from '../autosave'
-import { duplicateProject, newProject, openProject, openView, UNTITLED } from '../projects'
+import { errorText } from '../jobs'
+import { reportError } from './ErrorToasts'
+import { duplicateCurrentProject, saveNow, saveStateAtom } from '../autosave'
+import { newProject, openView, UNTITLED } from '../projects'
 import { importFiles } from './DropHandlers'
 import { historyAtom } from './HistoryDialog'
 import { BrandMark } from './BrandMark'
@@ -53,7 +55,7 @@ export function ProjectHeader({ editor, projectId, children }: { editor: Editor;
           <Item close={close} icon={Icons.folder} label={t('home.projectLibrary')} run={() => openView('projects')} />
           <Item close={close} icon={Icons.exit} label={t('home.waveSpeedTaskHistory')} title={t('home.waveSpeedTaskHistory')} testId="menu-ws-history" run={() => { window.open(WAVESPEED_HISTORY_URL, '_blank', 'noopener,noreferrer') }} />
           <Item close={close} icon={Icons.plus} label={t('projectHeader.newProject')} run={() => newProject()} />
-          <Item close={close} icon={Icons.page} label={t('projectHeader.duplicateProject')} run={() => void saveNow().then(() => duplicateProject(projectId)).then(openProject)} />
+          <Item close={close} icon={Icons.page} label={t('projectHeader.duplicateProject')} run={() => void duplicateCurrentProject(projectId).catch((e) => reportError(errorText(e)))} />
           <Item close={close} icon={Icons.trash} label={t('home.deleteCurrentProject')} danger run={() => confirmDelete([projectId], () => openView('projects'))} />
           <div className="ca-menu__sep" />
           <Item close={close} icon={Icons.restore} label={t('historyDialog.canvasHistory')} run={() => historyAtom.set(true)} />

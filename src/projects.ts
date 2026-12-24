@@ -13,20 +13,60 @@ export interface ProjectEntry { id: string; name: string; updated: number; cover
 const url = (id: string, rest = '') => `/comfyart/projects/${encodeURIComponent(id)}${rest}`
 const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-export async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
-  const res = await api(path, init)
-  if (res.status === 404) return null
+async function readBody<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(wsBodyError(body, t('err.requestFailed', res.status)))
   return body as T
 }
 
-export const loadProject = (id: string) => call<TLEditorSnapshot>(url(id))
+export async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const res = await api(path, init)
+  return res.status === 404 ? null : readBody<T>(res)
+}
+
+export async function loadProject(id: string, editor?: { creating: boolean }): Promise<TLEditorSnapshot | null> {
+  const res = await api(url(id))
+  if (res.status === 404) {
+    if (editor && !editor.creating) throw new Error(t('home.projectNotFound'))
+    return null
+  }
+  const snapshot = await readBody<TLEditorSnapshot & Partial<TLEditorSnapshot['document']>>(res)
+  if (editor) checkProjectSnapshot(snapshot)
+  return snapshot
+}
+
+export function checkProjectSnapshot(snapshot: TLEditorSnapshot & Partial<TLEditorSnapshot['document']>) {
+  // loadSnapshot accepts partial state, even {}. Don't replace the canvas
+  // with a missing document. A blank project still has a document and a page.
+  if (!snapshot || typeof snapshot !== 'object' || 'error' in snapshot ||
+    ('ok' in snapshot && snapshot.ok === false) || ('success' in snapshot && snapshot.success === false)) {
+    throw new Error(t('err.requestFailed', t('referencePanel.canvas')))
+  }
+  // Older projects store the StoreSnapshot directly, without session state.
+  const document = 'store' in snapshot ? snapshot : snapshot.document
+  const records = document?.store
+  if (!document?.schema || !records || typeof records !== 'object' || Array.isArray(records)) {
+    throw new Error(t('err.requestFailed', t('referencePanel.canvas')))
+  }
+  const entries = Object.values(records)
+  if (!entries.some(r => r?.typeName === 'document' && records[r.id] === r)
+    || !entries.some(r => r?.typeName === 'page' && records[r.id] === r)) {
+    throw new Error(t('err.requestFailed', t('referencePanel.canvas')))
+  }
+}
+
+// A 2xx alone can also be an empty response or an error envelope.
+function confirmsProject(entry: ProjectEntry | null, id: string): boolean {
+  return entry?.id === id && !('error' in entry)
+    && !('ok' in entry && entry.ok === false)
+    && !('success' in entry && entry.success === false)
+}
 
 export async function saveProject(id: string, snapshot: TLEditorSnapshot, name: string, covers: string[]): Promise<ProjectEntry> {
   const entry = await call<ProjectEntry>(url(id), send('PUT', { snapshot, name, covers }))
   // #305: call() treats HTTP 404 as null; that must not look like a successful save
   if (!entry) throw new Error(t('err.requestFailed', 404))
+  if (!confirmsProject(entry, id)) throw new Error(t('projectHeader.saveFailed'))
   return entry
 }
 
@@ -58,12 +98,15 @@ export async function deleteProjects(ids: string[]) {
   await Promise.all(ids.map((id) => call(url(id), { method: 'DELETE' })))
 }
 
-export async function duplicateProject(id: string): Promise<string> {
-  const entry = (await listProjects()).find((e) => e.id === id)
-  if (!entry) throw new Error(t('home.projectNotFound'))
+export async function duplicateProject(id: string, name?: string): Promise<string | null> {
+  if (name === undefined) {
+    const entry = (await listProjects()).find((e) => e.id === id)
+    if (!entry) throw new Error(t('home.projectNotFound'))
+    name = entry.name
+  }
   const copy = uuid().slice(0, 8)
-  await call(url(id, '/duplicate'), send('POST', { id: copy, name: t('projects.copyName', entry.name || UNTITLED) }))
-  return copy
+  const created = await call<ProjectEntry>(url(id, '/duplicate'), send('POST', { id: copy, name: t('projects.copyName', name || UNTITLED) }))
+  return confirmsProject(created, copy) ? copy : null
 }
 
 export function projectUrl(id: string, params: Record<string, string | string[]> = {}) {

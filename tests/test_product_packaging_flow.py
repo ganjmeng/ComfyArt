@@ -637,6 +637,10 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+RESTORE_CHANGED_LOCALE = {
+    "zh": "画布有新修改，已取消恢复并保留当前内容。",
+    "en": "The canvas changed during restore. Your latest edits were kept.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -646,6 +650,7 @@ LOCALE_EXTRAS = {
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
+           "historyDialog.changedDuringRestore": RESTORE_CHANGED_LOCALE[lang],
            **REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")
 }
