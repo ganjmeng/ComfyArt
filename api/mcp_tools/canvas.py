@@ -3016,7 +3016,7 @@ SPECS: dict[str, dict] = {
              "Scale each frame to this width. With required_text, text_coverage.font_px lists the minimum "
              "nominal size across exact layers per term, null if none. With find_text, text_hits.font_px "
              "gives the minimum matched size per layer id. Optional nearest_edge gives the smallest signed gap_px, "
-             "side and id among matching measured text boxes directly in that frame. Negative means overhang. "
+             "side and id among measured matches in the frame, including groups but not nested frames. Negative means overhang. "
              "Omitted for missing geometry or limited space. Inspect actual readability with view_canvas at this thumbnail_width."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
@@ -3515,7 +3515,7 @@ SPECS: dict[str, dict] = {
          "required_text": {**_REQUIRED_TEXT, "description":
              "Each identifying string must match exactly one whole editable text layer on this board before export. "
              "Checks include hidden layers. required_text_hidden lists zero-based indices of hidden or transparent "
-             "matches (zero opacity, including ancestors). For measured direct children, required_text_overflows reports "
+             "matches (zero opacity, including ancestors). For measured text, including groups but not nested frames, required_text_overflows reports "
              "zero-based string index and box overhang in pixels. required_text_covered lists zero-based indices "
              "of measured direct text boxes fully behind one opaque, solid hex-filled rectangular sibling "
              "with square corners and normal blend. required_text_panel_overlaps flags other boxes partially "

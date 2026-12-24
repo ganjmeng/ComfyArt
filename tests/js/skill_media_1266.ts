@@ -599,6 +599,22 @@ async function main() {
   shapes.set(note.id, time)
   const contrast = async (selection: object) => await LAYOUT_HANDLERS.export_artboard(preview,
     { id: frame.id, width: 200, height: 200, ...selection }, () => {}, '') as any
+  // Moving a group can clip a label even when the text itself never moved.
+  const band = { id: 'shape:band', type: 'group', parentId: frame.id, x: 115, y: 12 }
+  shapes.set(band.id, band)
+  shapes.set(note.id, { ...time, parentId: band.id })
+  const grouped = { ...preview, getShapeAndDescendantIds: () => new Set([frame.id, band.id, note.id]) } as unknown as Editor
+  const groupedGap = async () => (await LAYOUT_HANDLERS.get_canvas(grouped,
+    { ...search, preview_width: 100 }, () => {}, '') as any).text_hits[0].nearest_edge
+  const groupedExport = async () => (await LAYOUT_HANDLERS.export_artboard(grouped,
+    { id: frame.id, width: 200, height: 200, ...exactText }, () => {}, '') as any).required_text_overflows
+  assert.deepEqual(await groupedGap(), { id: note.id, side: 'right', gap_px: -2.5 })
+  assert.deepEqual(await groupedExport(), [{ index: 0, right: 5 }])
+  band.x = 96
+  assert.deepEqual(await groupedGap(), { id: note.id, side: 'right', gap_px: 7 })
+  assert.equal(await groupedExport(), undefined)
+  shapes.delete(band.id)
+  shapes.set(note.id, time)
   assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
   assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_low_contrast, [0])
   // Each opacity alone is legible. Together they wash the label out.

@@ -203,12 +203,19 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
-// Compare the measured box in its parent’s coordinates. Both the label and
-// the frame can rotate. Page-aligned bounds would lose the relative angle.
+// Compare the measured box in frame coordinates. Transform the original
+// corners through groups, without enclosing them in a box at each rotation.
 function textBoxOverhang(editor: Editor, shape: TextShape, frame: TLFrameShape) {
   const { w, h } = shape.props
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 1) return undefined // not measured yet
-  const corners = editor.getShapeLocalTransform(shape).applyToPoints(new Box(0, 0, w, h).corners)
+  let corners = editor.getShapeLocalTransform(shape).applyToPoints(new Box(0, 0, w, h).corners)
+  let parentId = shape.parentId
+  while (parentId !== frame.id) {
+    const group = editor.getShape(parentId as TLShapeId)
+    if (group?.type !== 'group') return undefined // Don't cross another clipping frame.
+    corners = editor.getShapeLocalTransform(group).applyToPoints(corners)
+    parentId = group.parentId
+  }
   const box = Box.FromPoints(corners)
   return {
     left: -box.minX, top: -box.minY,
@@ -805,13 +812,14 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       const flag = (kind: string) => { (visibility[`${prefix}_${kind}`] ??= []).push(index) }
       const isHidden = hidden(shape)
       if (isHidden) flag('hidden')
-      if (shape.parentId !== frame.id || !(shape.props.h > 1)) return
+      if (!(shape.props.h > 1)) return
       // Row overflow was measured during the revision-bound row check.
       if (prefix === 'required_text') {
         const edges = textBoxOverflow(editor, shape, frame)
         if (edges) requiredOverflows.push({ index, ...edges })
       }
-      if (isHidden) return
+      // Sibling paint checks still need the frame's own stacking context.
+      if (isHidden || shape.parentId !== frame.id) return
       const obstruction = boxObstruction(editor, shape, siblings, frame)
       if (obstruction === 'covered') return flag('covered')
       if (typeof obstruction === 'object') {
@@ -1091,9 +1099,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
         if (!shape || !matches(shape)) return false
         if (width !== undefined && shape.type === TEXT) {
           fontPx[child] = previewFont(shape, query, frame)
-          // Direct children share the frame's coordinate system. Keep the
-          // tightest measured box, including negative space beyond the edge.
-          const edges = shape.parentId === frame.id && textBoxOverhang(editor, shape, frame)
+          const edges = textBoxOverhang(editor, shape, frame)
           if (edges) {
             for (const [side, over] of Object.entries(edges)) {
               const gap = -over * width / frame.props.w
