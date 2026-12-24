@@ -541,6 +541,13 @@ def test_unnamed_exports_fill_each_size_once_per_request():
     live = {**LIVE, square["id"]: ArtboardState((1080, 1080), CURRENT_REVISION)}
     result = agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live)
     assert result.passed and result.placed_ids == [square["id"], FRAME]
+    for listed in ("Export PNGs at 1080x1080 and 2048x1152.", "请导出 PNG，尺寸为 1080×1080 和 2048×1152。"):
+        partial = agent_loop._check_delivery(listed, blocks[:2], canvas_export_revisions=live)
+        assert partial.missing == 1 and agent_loop._missing_export_sizes(listed, partial) == "1. 1080×1080"
+        done = agent_loop._check_delivery(listed, blocks, canvas_export_revisions=live)
+        assert done.passed and done.placed_ids == [square["id"], FRAME]
+    for ambiguous in ("Export one PNG at 1080x1080 and 2048x1152.", "Export PNGs at 1080x1080 or 2048x1152."):
+        assert not agent_loop._check_delivery(ambiguous, blocks, canvas_export_revisions=live).passed
     split = goal.replace("two PNGs", "two pages as separate PNGs")
     assert agent_loop._check_delivery(split, blocks, canvas_export_revisions=live).passed
     for separator in (" or ", " instead of "):

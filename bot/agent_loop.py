@@ -1375,9 +1375,9 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
 
 
 def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int]]:
-    """Only one counted list of unnamed sizes. Preserve ordered or reviewed bindings."""
+    """Match one list of unnamed sizes. Preserve ordered or reviewed bindings."""
     clauses = sc_mod._export_clauses(sc_mod._delivery_scope(text))
-    if len(clauses) != 1 or goal.reviewed or goal.count < 2:
+    if len(clauses) != 1 or goal.reviewed:
         return []
     clause, = clauses
     if sc_mod._CANVAS_REFERENCE.search(clause) or not sc_mod._EXPORT_TARGET.search(clause):
@@ -1385,8 +1385,25 @@ def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int
     counts = sc_mod._export_counts(sc_mod._EXPORT_DIMENSIONS.sub(" ", clause.strip()),
                                    sc_mod._ARTBOARD_COUNT, sc_mod._PNG_COUNT, _SPLIT_PNG_COUNT)
     items = list(sc_mod._EXPORT_DIMENSIONS.finditer(clause))
-    if set(counts) != {goal.count} or len(items) != goal.count:
+    if len(items) < 2:
         return []
+    if counts:
+        if set(counts) != {goal.count} or len(items) != goal.count:
+            return []
+    else:
+        # A bare list of PNG output sizes can specify the set without a
+        # separate total. Never infer multiplicity, source sizes or filenames.
+        prefix = clause[:items[0].start()].strip()
+        suffix = clause[items[-1].end():].strip()
+        if goal.count not in (1, len(items)):
+            return []
+        if prefix:
+            if not re.fullmatch(r"pngs\s+(?:at|in)|pngs?\s*[,，:：]?\s*尺寸(?:[为為]|[:：])?", prefix, re.I):
+                return []
+            if not re.fullmatch(r"(?:px|像素)?", suffix, re.I):
+                return []
+        elif not re.fullmatch(r"(?:(?:px|像素)\s*)?的?\s*pngs?", suffix, re.I):
+            return []
     if re.search(r"\b(?:respectively|in order|either|or|from|instead|not|sources?|references?)\b"
                  r"|分[别別]|依次|按[顺順]序|或|不要|而非|原[图圖]|[参參]考|素材", clause, re.I):
         return []
@@ -1395,6 +1412,8 @@ def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int
                for left, right in zip(items, items[1:])):
         return []
     sizes = [(int(m[1]), int(m[2])) for m in items]
+    if not counts and (len(set(sizes)) != len(sizes) or any(min(size) < 1 for size in sizes)):
+        return []
     return sizes if len(set(sizes)) > 1 else []
 
 
@@ -1577,6 +1596,7 @@ def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfChe
     # Verify each candidate with the same receipt, placement and live-revision
     # checks as single exports. The preflight must retain all candidates so a
     # newer valid file can take the place of a stale or unavailable one.
+    check.goal.count = len(sizes)
     slots = Counter(sizes)
     exports = {k: v for k, v in (sc_mod._artboard_exports(blocks) or {}).items() if v.size in slots}
     result = sc_mod._export_check(check.goal, exports, set(), evidence.get("canvas_export_revisions"),
