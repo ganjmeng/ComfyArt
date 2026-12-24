@@ -82,8 +82,9 @@ async function main() {
   // Resolve by ordinal, even when the HTML order differs from the package image list.
   const top = '<head><meta charset="utf-8"></head><body>'
   const imageSlot = (n: number) => `<img alt="Print ${n}" data-skill-image="${n}">`
-  const pair = top + '<!-- 🪴 -->' + imageSlot(2) + imageSlot(1)
-  const { slots } = pageImageSlots(pair, 2)
+  const pair = '\uFEFF' + top + '<!-- 🪴 -->' + imageSlot(2) + imageSlot(1)
+  const { head, slots } = pageImageSlots(pair, 2)
+  assert.equal(head, pair.indexOf('<meta'))
   assert.deepEqual(slots.map(({ start, end }) => pair.slice(start, end)),
     ['data-skill-image="1"', 'data-skill-image="2"'])
   for (const bad of [imageSlot(1) + imageSlot(1), `<template>${imageSlot(1)}</template>`, `<picture>${imageSlot(1)}</picture>`,
@@ -114,7 +115,7 @@ async function main() {
   }, () => {}, ''), /target id.*link 1/) // Abort before touching the editor.
 
   const cafe = '<a data-nav href="#caf%C3%A9">Menu</a><section id="café"></section>'
-  assert.equal(checkPageNavigation(navPage(cafe)), 1)
+  assert.equal(checkPageNavigation('\uFEFF' + navPage(cafe)), 1)
   for (const extra of ['<p id="caf%C3%A9"></p>', '<a name="caf%C3%A9"></a>']) {
     assert.throws(() => checkPageNavigation(navPage(cafe + extra)), /Ambiguous encoded/)
   }

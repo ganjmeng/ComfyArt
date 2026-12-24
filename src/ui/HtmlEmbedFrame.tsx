@@ -48,10 +48,17 @@ function validIds(ids: unknown): ids is string[] {
     && ids.every(id => typeof id === 'string' && /^\S{1,128}$/u.test(id))
 }
 
+// Pasted HTML can still start with a UTF-8 byte order mark. The parser
+// consumes a string, so it would treat the mark as body text before <head>.
+// A space keeps image and link offsets aligned with the original source.
+function parserInput(source: string) {
+  return source.replace(/^\uFEFF/, ' ')
+}
+
 // HTML recovery can silently split translated copy or discard the second value.
 // Limit diagnostics to checked placements. Opening a saved page stays permissive.
 export function parseCheckedPage(source: string, sourceCodeLocationInfo = false) {
-  return parse(source, {
+  return parse(parserInput(source), {
     sourceCodeLocationInfo,
     onParseError({ code, startLine, startCol, startOffset }) {
       const at = `${startLine}:${startCol}`
@@ -493,6 +500,7 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
 }
 
 function embeddedHtml(source: string) {
+  source = parserInput(source)
   const pending: { node: DefaultTreeAdapterTypes.Node; inTemplate: boolean }[] = [
     { node: parse(source, { sourceCodeLocationInfo: true }), inTemplate: false },
   ]
