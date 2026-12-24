@@ -510,33 +510,6 @@ def preview_transform(profile, mode):
         return None
 
 
-def _alpha_apng(im):
-    return im.format == "PNG" and im.mode in ("RGBA", "LA")
-
-
-def _load_animation_frame(im):
-    # Pillow's APNG OVER uses the patch as a paste mask, blending alpha twice.
-    # Keep its post-disposal backing store intact for the next PREVIOUS frame.
-    if (_alpha_apng(im) and im.info.get("blend") == 1
-            and getattr(im, "_prev_im", None) is not None):
-        box = im.dispose_extent
-        previous = im._new(im._prev_im).crop(box)
-        im.blend_op = 0  # Decode the source patch without Pillow's masked paste.
-        im.load()
-        patch = im.crop(box)
-        try:
-            merged = Image.alpha_composite(previous, patch)
-        except ValueError:
-            # Older Pillow accepts only RGBA. Preserve the decoder's native
-            # grayscale canvas for disposal and later seeks.
-            if im.mode != "LA":
-                raise
-            merged = Image.alpha_composite(previous.convert("RGBA"), patch.convert("RGBA")).convert("LA")
-        im.paste(merged, box)
-    else:
-        im.load()
-
-
 def _animation_preview(im, matte):
     profile = im.info.get("icc_profile")
     transform = preview_transform(profile, "RGBA")
@@ -547,8 +520,9 @@ def _animation_preview(im, matte):
 
     # Transform before compositing. The matte is already sRGB and must not be
     # converted with the artwork. Never recolor Pillow's inter-frame canvas.
-    def visible():
-        source = ImageOps.exif_transpose(im) if oriented else im
+    def visible(source=im):
+        if oriented:
+            source = ImageOps.exif_transpose(source)
         if transform is None and source.mode == "RGB" and "transparency" not in source.info:
             return source if oriented else source.copy()
         rgba = source if source.mode == "RGBA" else source.convert("RGBA")
@@ -592,38 +566,65 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     first = int("has_fallback_poster" in animation)
     size = im.size
 
-    def clear_poster():
-        # Pillow can blend the first APNG frame over the fallback poster.
-        # Start both decoding passes on a blank canvas instead.
-        if first:
-            im.seek(0)
-            im.load()
-            im.paste(0, (0, 0, *size))
+    apng = im.format == "PNG"
+    # Pillow may lose the PNG palette on rewind. Indices also cannot represent
+    # mixed colors or a transparent disposal if index zero is opaque.
+    palette = im.getpalette() if apng and im.mode == "P" else None
 
-    clear_poster()
+    canvas = Image.new("RGBA", size) if apng else None
+    if canvas is not None:
+        canvas.getexif()[274] = im.getexif().get(274, 1)
+
+    def decode(indices, compose=True):
+        if canvas is not None and compose:
+            canvas.paste(0, (0, 0, *size))
+        for i in indices:
+            try:
+                im.seek(first + i)
+            except EOFError:
+                break
+            if i == 900 or im.size != size:
+                raise ValueError("animated image requires 2-900 frames and a consistent canvas")
+            if apng:
+                # Decode source pixels only. Blend once in color space, never
+                # by palette index or with the separate fallback poster.
+                im.blend_op = 0
+            im.load()
+            if canvas is None or not compose:
+                yield i, im
+                continue
+            box = im.dispose_extent
+            patch = im.crop(box)
+            if palette is not None:
+                patch.putpalette(palette)
+            disposal = im.info.get("disposal")
+            previous = canvas.crop(box) if disposal == 2 else None
+            if patch.mode != "RGBA":
+                patch = patch.convert("RGBA")
+            if im.info.get("blend") == 1:
+                canvas.alpha_composite(patch, dest=box[:2])
+            else:
+                canvas.paste(patch, box)
+            del patch
+            yield i, canvas
+            if previous is not None:
+                canvas.paste(previous, box)
+            elif disposal == 1:
+                canvas.paste(0, box)
+
     # Store times, not a decoded movie. Only the flash detector needs thumbnails.
     starts, elapsed = [], 0
     previews = deque(maxlen=3)
     runs = _PreviewRuns()
     best = None
     # GIF.n_frames scans the entire file. Stop on the first excess frame instead.
-    for index in range(901):
-        try:
-            im.seek(first + index)
-        except EOFError:
-            break
-        if index == 900 or im.size != size:
-            raise ValueError("animated image requires 2-900 frames and a consistent canvas")
-        if transient:
-            _load_animation_frame(im)
-        else:
-            im.load()  # Timing pass only. Composite on the sampling pass.
+    for index, frame in decode(range(901), compose=transient):
         starts.append(elapsed)
         delay = im.info.get("duration", 0)
         # Chromium displays delays up to 10ms for 100ms. APNG also allows fractional ms.
         elapsed += 100 if delay <= 10 else Fraction(str(delay))
         if transient:
-            previews.append(_transient_preview(visible(), scan_box))
+            previews.append(_transient_preview(visible(frame), scan_box))
             runs.observe(previews, Fraction(starts[-1], 1000))
             if len(previews) == 3:
                 score, x, y = _reversal(*previews)
@@ -645,16 +646,14 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         ticks = _sample_ticks(elapsed, Fraction(1, 1000), count, start, end, at_s)
         indices = [bisect_right(starts, tick) - 1 for tick in ticks]
     # Decode selected frames in order, even for a loop seam or repeated times.
-    clear_poster()
     selected = {}
     wanted = set(indices)
-    # Seeking past a translucent patch would let Pillow mix it into every later frame.
-    decode = range(max(wanted) + 1) if _alpha_apng(im) else sorted(wanted)
-    for i in decode:
-        im.seek(first + i)
-        _load_animation_frame(im)
+    # Each APNG patch may depend on every preceding disposal and blend.
+    for i, frame in decode(range(max(wanted) + 1) if apng else sorted(wanted)):
         if i in wanted:
-            selected[i] = visible()
+            selected[i] = visible(frame)
+    if len(selected) != len(wanted):
+        raise ValueError("incomplete animated image cycle")
     frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
     if transient:
         candidate = _transient_report(n, frames[0][1].size, score, x, y, scan_box,

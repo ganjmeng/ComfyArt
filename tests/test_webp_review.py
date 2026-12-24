@@ -306,3 +306,21 @@ def test_apng_translucent_patch_survives_sparse_review(tmp_path, disposal, mode)
     final = frames[1][1]
     sparse, _, _, _ = animated_image(path, at_s=[.2])
     assert sparse[0][1].tobytes() == final.tobytes()
+
+
+def test_indexed_apng_blends_colors_after_rewind(tmp_path):
+    from ComfyArt.api.bot_media import animated_image
+
+    path = tmp_path / "palette.png"
+    base = Image.new("P", (32, 16))
+    base.putpalette([20, 40, 80, 244, 116, 30, 42, 200, 182, 0, 0, 0])
+    flash, tail = base.copy(), base.copy()
+    for layer, index, box in ((flash, 1, (8, 4, 20, 12)), (tail, 2, (14, 4, 26, 12))):
+        layer.paste(3, (0, 0, *base.size))
+        layer.paste(index, box)
+    base.save(path, save_all=True, append_images=[flash, tail], duration=100,
+              transparency=bytes([255, 128, 128, 0]), blend=[0, 1, 1], disposal=[0, 0, 0])
+    frames, _, _, _ = animated_image(path, at_s=[0, .1, .2])
+    assert [im.getpixel((16, 8)) for _, im in frames] == [(20, 40, 80), (132, 78, 55), (87, 139, 119)]
+    sparse, _, _, _ = animated_image(path, at_s=[.2])
+    assert sparse[0][1].tobytes() == frames[-1][1].tobytes()
