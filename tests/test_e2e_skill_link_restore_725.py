@@ -344,3 +344,28 @@ async def test_e2e_725_removed_preset_keeps_draft_without_base_skill(app_url, mo
             assert mock_ws["quotes"] == mock_ws["submits"] == []
         finally:
             await browser.close()
+
+
+async def test_e2e_725_uninstalled_skill_keeps_selection_and_roles_until_dismissed(app_url, mock_ws, fake_agent):  # noqa: F811
+    _write_refs()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p)
+        try:
+            key = "comfyart.skillLinkRestore.p725offline"
+            await pg.goto(app_url + "?project=p725offline&new=1&skill=missing-inkfold&preset=reserve"
+                          + f"&ask={DRAFT}{_ref_qs(1)}&refRole=Keep%20seal")
+            await _ready(pg)
+            await pw.expect(pg.locator(NOTICE)).to_be_visible()
+            await pg.locator(".ca-composer__input").fill("New date")
+            await pg.wait_for_function("key => JSON.parse(sessionStorage.getItem(key))?.draft === 'New date'", arg=key)
+            await pg.reload(wait_until="domcontentloaded")
+            await _ready(pg)
+            saved = await pg.evaluate("key => JSON.parse(sessionStorage.getItem(key))", key)
+            assert (saved["skillId"], saved["presetId"], saved["refs"][0]["notes"]) == ("missing-inkfold", "reserve", "Keep seal")
+            state = await _state(pg)
+            assert state["draft"] == "New date" and state["chip"] == state["canvas"] == 0
+            await pg.get_by_test_id("skill-hidden-notice-close").click()
+            await pg.wait_for_function("key => JSON.parse(sessionStorage.getItem(key))?.skillId === null", arg=key)
+            assert mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            await browser.close()

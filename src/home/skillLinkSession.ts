@@ -30,6 +30,23 @@ export function rememberHiddenSkillId(id: string | null, presetId?: string | nul
   unavailable = id ? { id, presetId: presetId ?? undefined } : null
 }
 
+/** A missing package and a catalog read error are both recoverable on refresh. */
+export async function loadDraftSelection(id: string | null) {
+  if (!id) return { skill: undefined, notice: null }
+  try {
+    const skill = await loadSelectedSkill(id)
+    return { skill, notice: skill ? null : t('skillsDialog.notFound', id) }
+  } catch {
+    return { skill: undefined, notice: t('skillsImport.error.unreadable') }
+  }
+}
+
+export function unavailableSkillLink(id: string, presetId: string | null | undefined, notice: string) {
+  rememberHiddenSkillId(id, presetId)
+  skillAtom.set(null)
+  skillNoticeAtom.set(notice)
+}
+
 /** #725 test-only: with localStorage comfyart.e2e=1, comfyart.e2e.hideSkills (comma ids)
  *  is treated as hidden for old-link attach/notice. Does not change HIDDEN_BUILTIN_SKILL_IDS. */
 export function e2eHiddenSkillIds(): Set<string> {
@@ -111,15 +128,20 @@ export function applyLooseRefsFromHandoff(urls: string[]) {
 }
 
 /** Apply a fresh skill handoff after attaching the skill; prepared items keep their project identity. */
-export function applySkillLinkHandoff(text: string, refs: string[], prepared: ProjectReference[] = []) {
+export function applySkillLinkHandoff(
+  text: string, refs: string[], prepared: ProjectReference[] = [], pending: ProjectReference[] = [],
+) {
   const s = store()
   // last-opened-link-wins: drop any earlier link's restore (including other projects) first
   if (s) clearAllSkillLinkRestores(s)
   draftAtom.set(text)
   const bySrc = new Map(prepared.map((ref) => [ref.src, ref]))
+  const roles = new Map(pending.map((ref) => [ref.src, ref.notes]))
   looseRefsAtom.set(looseRefsFromHandoff(refs).map((ref) => {
     const item = bySrc.get(ref.src)
-    return item ? { src: ref.src, name: referenceName(item), referenceKey: referenceKey(item) } : ref
+    if (item) return { src: ref.src, name: referenceName(item), referenceKey: referenceKey(item) }
+    const notes = roles.get(ref.src)
+    return notes ? { ...ref, notes } : ref
   }))
   const project = currentProject()
   persistReady = true
@@ -149,18 +171,12 @@ export async function applyPersistedSkillLinkRestore() {
     if (state.draft) draftAtom.set(state.draft)
     looseRefsAtom.set(dedupeLooseRefs(state.refs))
   }
-  let found: Skill | undefined
-  try {
-    if (state.skillId) found = await loadSelectedSkill(state.skillId)
-  } catch (error) {
-    // Keep the saved selection for a later refresh if the catalog is unavailable.
-    if (current() && unchanged()) restoreDraft()
-    throw error
-  }
+  const { skill: found, notice } = await loadDraftSelection(state.skillId)
   if (!current()) return
   markSkillLinkRestoreActive(s, project)
   if (unchanged()) {
     if (found) attachSkillForLink(found, state.presetId)
+    else if (state.skillId && notice) unavailableSkillLink(state.skillId, state.presetId, notice)
     restoreDraft()
   }
   persistReady = true

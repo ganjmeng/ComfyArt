@@ -3,12 +3,11 @@ import { react, transact, type Editor } from 'tldraw'
 import { availableDraftReferences, draftAtom, looseRefsAtom, type LooseRef } from './agent'
 import { chatIdAtom } from './bot'
 import { dedupeLooseRefs, isSkillLinkRestoreActive } from './home/skillLinkRestore'
-import { attachDraftSkill } from './home/skillLinkSession'
-import { t } from './i18n'
+import { attachDraftSkill, loadDraftSelection } from './home/skillLinkSession'
 import { readLocal } from './localPrefs'
 import { currentProject } from './notices'
 import { projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
-import { attachSkill, loadSelectedSkill, skillAtom, skillNoticeAtom } from './skills'
+import { attachSkill, skillAtom, skillNoticeAtom } from './skills'
 
 interface SavedReferenceDraft {
   skillId?: string
@@ -80,10 +79,14 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
       hasSavedDraft = saved !== null || replacingHandoff
       if (replace) {
         const other = loose.filter((ref) => !ref.referenceKey)
-        const apply = (draft: typeof saved, selected: typeof skill) => transact(() => {
+        const apply = (draft: typeof saved, selected: typeof skill, notice?: string | null) => transact(() => {
           draftAtom.set(draft?.text ?? '')
           looseRefsAtom.set([...other, ...(draft?.refs ?? [])])
-          if (!selected) attachSkill(null)
+          if (notice && draft?.skillId) {
+            unavailable = { skillId: draft.skillId, presetId: draft.presetId }
+            skillAtom.set(null)
+            skillNoticeAtom.set(notice)
+          } else if (!selected) attachSkill(null)
           else if (!attachDraftSkill(selected, draft?.presetId)) {
             unavailable = { skillId: selected.id, presetId: draft?.presetId }
           }
@@ -93,15 +96,15 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
         // installed Skill is still loading, or replace a newer selection after a switch.
         const request = pending = {}
         apply(null, null)
-        void loadSelectedSkill(saved.skillId)
-          .catch(() => undefined).then((found) => {
-            if (pending !== request || currentProject() !== project || key !== draftKey(project, chatIdAtom.get())) return
-            pending = null
-            const fresh = loadDraft(store, key, projectReferences(editor))
-            if (!fresh) return
-            apply(fresh, found ?? null)
-            if (!found) skillNoticeAtom.set(t('skillsDialog.notFound', saved.skillId!))
-          })
+        const initialRefs = looseRefsAtom.get()
+        void loadDraftSelection(saved.skillId).then(({ skill: found, notice }) => {
+          if (pending !== request || currentProject() !== project || key !== draftKey(project, chatIdAtom.get())) return
+          pending = null
+          const fresh = loadDraft(store, key, projectReferences(editor))
+          if (fresh && fresh.skillId === saved.skillId && looseRefsAtom.get() === initialRefs) {
+            apply(fresh, found ?? null, notice)
+          }
+        })
         return
       }
     }

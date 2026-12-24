@@ -11,7 +11,7 @@ import { placeMedia, toMedia, type ErrorSink } from '../jobs'
 import { currentProject } from '../notices'
 import { addProjectReferences } from '../projectReferences'
 import { CREATE_ENTRY_CHIP_KEY, loadSelectedSkill, skillAtom, skillCreatorAtom } from '../skills'
-import { applyPersistedSkillLinkRestore, applySkillLinkHandoff, attachSkillForLink, endSkillLinkRestore } from './skillLinkSession'
+import { applyPersistedSkillLinkRestore, applySkillLinkHandoff, attachSkillForLink, endSkillLinkRestore, loadDraftSelection, unavailableSkillLink } from './skillLinkSession'
 import { chatViewAtom } from '../ui/AgentPanel'
 import { audioDialogAtom } from '../ui/AudioDialog'
 import { revealPreparedReferences } from '../ui/SidePanel'
@@ -197,7 +197,7 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
   agentModeAtom.set(mode)
   if (skillId) {
     const initial = { project: currentProject(), skill: skillAtom.get(), draft: draftAtom.get(), refs: looseRefsAtom.get() }
-    const skill = await loadSelectedSkill(skillId)
+    const { skill, notice } = await loadDraftSelection(skillId)
     if (initial.project !== currentProject() || initial.skill !== skillAtom.get()
         || initial.draft !== draftAtom.get() || initial.refs !== looseRefsAtom.get()) return
     // #725: visible and hidden old ?skill= links both restore refs into the composer only (never the canvas)
@@ -205,17 +205,22 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
     // A listed form-only preset never supplied a prompt. It can still open as before.
     const preset = skill?.presets?.find((p) => p.id === presetId)
     if (skill) attachSkillForLink(skill, preset && !preset.prompt ? null : presetId)
+    else if (notice) unavailableSkillLink(skillId, presetId, notice)
     // New form handoffs identify their image roles in field order. Legacy links have only ref.
-    const prepared = skill && mode === 'agent' && refRoles.length > 0 && refRoles.length === refs.length
-      ? addProjectReferences(editor, refs.flatMap((src, index) => {
+    const inputs = mode === 'agent' && refRoles.length > 0 && refRoles.length === refs.length
+      ? refs.flatMap((src, index) => {
         if (!isViewUrl(src) || refKind(src) !== 'image') return []
         const file = refFromUrl(src)
         if (file.type !== 'input' || !file.filename) return []
         const notes = refRoles[index]?.trim()
-        return [{ src, name: file.filename, source: 'upload', ...(notes ? { notes } : {}) }]
-      }))
+        return [{ src, name: file.filename, source: 'upload' as const, ...(notes ? { notes } : {}) }]
+      })
       : []
-    if (prepared.length) {
+    if (!skill && inputs.length) {
+      // Preserve validated roles in the draft only until the package is available.
+      applySkillLinkHandoff(text, refs, [], inputs)
+    } else if (inputs.length) {
+      const prepared = addProjectReferences(editor, inputs)
       applySkillLinkHandoff(text, refs, prepared)
       revealPreparedReferences(true)
       await saveNow()
