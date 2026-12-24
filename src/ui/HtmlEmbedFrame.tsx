@@ -389,6 +389,7 @@ function inlineBarrier(element: PageElement, link = true,
   scope?: { table?: PageElement; styles: Map<string, ReturnType<typeof inlineStyles>> }) {
   let visibility: string | undefined
   let pointer: string | undefined
+  let zeroSize: boolean | undefined
   let unpainted = false
   let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
@@ -407,6 +408,10 @@ function inlineBarrier(element: PageElement, link = true,
       if (scope && visible === 'collapse' && ['tr', 'thead', 'tbody', 'tfoot'].includes(node.tagName)) return 'hidden'
       if (visible === 'initial') visibility ??= 'visible'
       if (visible === 'visible' || visible === 'hidden' || visible === 'collapse') visibility ??= visible
+      // For plain CSV copy the closest absolute size wins. Percentages and em
+      // still inherit a zero size. Link labels have their own descendant walk.
+      const size = values.get('font-size')
+      if (size === 'zero' || size === 'reset') zeroSize ??= size === 'zero'
       const events = values.get('pointer-events')
       if (events === 'none' || events === 'auto') pointer ??= events
     }
@@ -415,6 +420,7 @@ function inlineBarrier(element: PageElement, link = true,
   }
   if (visibility === 'hidden' || visibility === 'collapse') return 'hidden'
   if (link && pointer === 'none') return 'pointer'
+  if (scope && zeroSize && element.childNodes.some(child => 'value' in child && named(child.value))) return 'paint'
   if (unpainted) return 'paint'
 }
 

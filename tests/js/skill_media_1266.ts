@@ -244,6 +244,9 @@ async function main() {
   assert.deepEqual(checkHours('<div style="opacity:0">' + hoursCopy + '</div>').copy_style_review,
     { row_count: 1, rows: [1] })
   assert.equal(checkHours(hoursCopy.replace('<p ', '<p style="pointer-events:none" ')).copy_style_review, undefined)
+  assert.deepEqual(checkHours('<div style="font-size:0">' + hoursCopy + '</div>').copy_style_review?.rows, [1])
+  assert.equal(checkHours('<div style="font-size:0">' + hoursCopy.replace('<p ', '<p style="font-size:1rem" ')
+    + '</div>').copy_style_review, undefined)
   const hoursSpan = hoursCopy.replace('<p ', '<span ').replace('</p>', '</span>')
   const closed = '<details><summary>Hours</summary>' + hoursSpan + '</details>'
   assert.deepEqual(checkHours(closed).disclosure_review, { row_count: 1, rows: [1] })
@@ -289,6 +292,10 @@ async function main() {
     { table_id: 'fare', row: 1, column: 3, attribute: 'hidden' },
   ])
 
+  const tiny = fares(tariff.replace('<tbody>', '<tbody style="font-size:0!important">')
+    .replace('<td>Ferry', '<td style="font-size:16px">Ferry')
+    .replace('<td>€5', '<td style="font-size:100%">€5'))
+  assert.deepEqual(tiny.table_hidden_cells?.map(cell => [cell.column, cell.attribute]), [[2, 'style'], [3, 'style']])
   const dim = fares(tariff.replace('<tbody>', '<tbody style="visibility:hidden">')
     .replace('<td>Ferry', '<td style="visibility:visible">Ferry'))
   assert.deepEqual(dim.table_hidden_cells?.map(cell => [cell.column, cell.attribute]), [[2, 'style'], [3, 'style']])
