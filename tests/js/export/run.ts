@@ -46,7 +46,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
 const gradient = { kind: 'rect', fillType: 'linear', dash: 'solid', blend: 'normal', stroke: '', strokeWidth: 0, radius: 0 }
 const opaqueStops = [{ offset: 0, color: '#112233' }, { offset: 1, color: '#AABBCC' }]
 const props: Record<string, Record<string, unknown>> = {
-  'shape:t1': { w: 400, h: 100, transform: 'capitalize', text: 'hello 可编辑文字 mixed', font: "'Inter', sans-serif", size: 24, line: 1.25, letter: 6, color: '#112233', weight: 700, align: 'left',
+  'shape:t1': { w: 400, h: 100, autoSize: true, transform: 'capitalize', text: 'hello 可编辑文字 mixed', font: "'Inter', sans-serif", size: 24, line: 1.25, letter: 6, color: '#112233', weight: 700, align: 'left',
     rich: { type: 'doc', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'he', marks: [{ type: 'strike' }] }, { type: 'text', text: 'llo 可编辑文字' },
         { type: 'hardBreak' }, { type: 'hardBreak' },
@@ -54,7 +54,7 @@ const props: Record<string, Record<string, unknown>> = {
       { type: 'paragraph', content: [] },
       { type: 'paragraph', content: [{ type: 'text', text: '第二段', marks: [{ type: 'textStyle', attrs: { color: '#0a0' } }] }] },
     ] } },
-  'shape:t2': { decoration: 'line-through', transform: 'lowercase', text: 'AI 设计 · 排版\nNEXT', font: "'Noto Sans CJK SC', sans-serif", size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
+  'shape:t2': { autoSize: false, decoration: 'line-through', transform: 'lowercase', text: 'AI 设计 · 排版\nNEXT', font: "'Noto Sans CJK SC', sans-serif", size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
   'shape:caption': { text: 'Entry 18:00\nStart 19:00', font: 'Arial', size: 24, weight: 400, line: 1.6,
     letter: 0, color: '#112233', align: 'left', transform: 'none', decoration: 'none',
     rich: { type: 'doc', content: [

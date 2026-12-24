@@ -459,7 +459,9 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       ...nativeBox(editor, s as TextShape, at, k),
       fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       ...decorations(p.decoration),
-      charSpacing: p.letter * k * PT_PER_IN, outline,
+      // Match the canvas's white-space: pre for auto-sized text. A small
+      // difference in font metrics should not push the last word onto a new line.
+      wrap: !p.autoSize, charSpacing: p.letter * k * PT_PER_IN, outline,
       ...ink,
       bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
     })

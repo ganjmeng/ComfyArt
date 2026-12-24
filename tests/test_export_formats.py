@@ -281,6 +281,9 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
     assert [int(n.get("val")) if n is not None else None for n in pitches[2:]] == [round(24 * 1.6 * 13.333 / 800 * 72 * 100)] * 2
     # CSS baseline (38.4 + 22 - 5)/2 versus exact spacing's 38.4 - 24/5, in slide EMUs.
     rich, plain = slide.findall(f".//{a}bodyPr")[:2]
+    # Auto width keeps only the author's line breaks above. The fixed box can also wrap.
+    assert rich.get("wrap") == "none"
+    assert plain.get("wrap", "square") == "square"
     assert rich.get("tIns") == "0"
     assert int(plain.get("tIns")) == round(-5.9 * 13.333 / 800 * EMU)
     # Colour and underline alone must not reset the line pitch or first baseline.
