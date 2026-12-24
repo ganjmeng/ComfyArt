@@ -407,6 +407,29 @@ async def test_required_text_preview_needs_exact_sizes(monkeypatch):
             await read(args)
 
 
+async def test_series_copy_cues_rank_whole_labels_and_count_mentions_per_frame(monkeypatch):
+    args = {"ids": ["shape:a", "shape:b", "shape:c"], "preview_width": 240,
+            "required_text": ["系列", "春日", "春", "特刊", "盛夏"]}
+    rows = [
+        {"exact": [1, 2, 1, 1, 0], "partial": [0, 0, 2, 0, 0], "font_px": [36, 20, 48, 36, None]},
+        {"exact": [1, 0, 0, 1, 1], "partial": [0, 0, 1, 0, 0], "font_px": [10, None, None, 20, 16]},
+        {"exact": [1, 0, 0, 1, 1], "partial": [0, 0, 1, 0, 0], "font_px": [40, None, None, 20, 16]},
+    ]
+
+    async def submit(action, fields, *_, **kwargs):
+        return {"page": "page:1", "required_text": fields["required_text"], "preview_width": 240,
+                "text_coverage": [dict(row, frame=f) for row, f in zip(rows, fields["ids"])]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    coverage = (await read(args))["text_coverage"]
+    assert [r["only_here"] for r in coverage] == [[1], [], []]
+    assert [r["also_elsewhere"] for r in coverage] == [[2, 0, 3], [3, 4, 0], [0, 3, 4]]
+    rows[2]["font_px"][4] = False
+    with pytest.raises(ValueError, match="Text coverage unavailable"):
+        await read(args)
+
+
 async def test_find_text_preview_width_requires_complete_font_receipt(monkeypatch):
     search = {"ids": ["shape:f", "shape:g"], "find_text": "20:00"}
     hits = [{"frame": "shape:f", "ids": ["shape:a"], "font_px": {"shape:a": 6.5}},

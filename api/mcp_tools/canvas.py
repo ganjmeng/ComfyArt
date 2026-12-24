@@ -725,6 +725,18 @@ def _confirmed_text_coverage(args, result):
     return True
 
 
+def _rank_copy_cues(rows):
+    """Rank queried whole labels by minimum nominal size, keeping ties in query order."""
+    # Count frames, not layers. An embedded mention elsewhere also rules out uniqueness.
+    mentions = [sum(row["exact"][i] + row["partial"][i] > 0 for row in rows)
+                for i in range(len(rows[0]["exact"]))]
+    for row in rows:
+        sizes = row["font_px"]
+        ranked = sorted((i for i, n in enumerate(row["exact"]) if n), key=sizes.__getitem__, reverse=True)
+        yield {**row, "only_here": [i for i in ranked if mentions[i] == 1],
+               "also_elsewhere": [i for i in ranked if mentions[i] > 1]}
+
+
 def _confirmed_font_sizes(width, result):
     if type(result.get("preview_width")) is not int or result["preview_width"] != width:
         return False
@@ -2078,8 +2090,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or not isinstance(info.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", info["sha256"])):
                 raise ValueError("HTML download check unavailable. Refresh the editor and check the layer id.")
             return {"page": page, "html_download": {key: info[key] for key in ("id", "bytes", "sha256")}}
-        if action == "get_canvas" and "required_text" in args and not _confirmed_text_coverage(args, result):
-            raise ValueError("Text coverage unavailable. Refresh the editor and check frame ids.")
+        if action == "get_canvas" and "required_text" in args:
+            if not _confirmed_text_coverage(args, result):
+                raise ValueError("Text coverage unavailable. Refresh the editor and check frame ids.")
+            if "preview_width" in args and len(args["ids"]) > 1:
+                return {**result, "text_coverage": list(_rank_copy_cues(result["text_coverage"]))}
         if action == "get_canvas" and "find_text" in args:
             if not _confirmed_frame_search(args["ids"], result, "text_hits"):
                 raise ValueError("Frame text search unavailable. Reload the updated editor and check frame ids.")
@@ -3006,7 +3021,9 @@ SPECS: dict[str, dict] = {
              "Check required copy across 1–12 frame ids, optional page and preview_width. Each text_coverage row lists "
              "editable layer counts in query order. exact counts whole plain-text matches including case and "
              "spaces. partial counts other layers containing the string, even if negated. Includes obscured "
-             "layers. No OCR. Up to 128 UTF-16 units per string."},
+             "layers. With preview_width and multiple frames, only_here and also_elsewhere list zero-based "
+             "exact term indices by descending font_px. Any exact or partial mention in another selected "
+             "frame puts a term in also_elsewhere. No OCR. Up to 128 UTF-16 units per string."},
          "find_text": {"type": "string", "description":
              "Find a nonblank literal substring (case sensitive, up to 512 UTF-16 units) in editable text "
              "within 1–12 frame ids on one page. Optional page and preview_width. Returns text_hits in frame order, "
