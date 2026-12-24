@@ -84,24 +84,45 @@ export function designReview(source: string | undefined, files: string[]) {
   // Keep both the opening direction and final exclusions in document order.
   const main: { heading: string, offset: number }[] = []
   const extra: typeof main = []
+  const underlined: typeof main = []
   const ignored = inertMarkup.test(source) ? galleryImages(source).ignored : undefined
-  for (const { line, offset } of markdownProse(source)) {
-    // ATX headings allow up to three leading spaces and optional closing hashes.
-    const match = /^ {0,3}(#{1,6})(?=[ \t])/.exec(line)
-    if (!match || ignored?.[offset]) continue
-    const heading = line.slice(match[0].length).trimEnd().replace(/[ \t]#+$/, '').trim()
-    if (!heading || heading.length > 72) continue
-    const group = match[1] === '##' ? main : extra
+  const add = (group: typeof main, heading: string, offset: number) => {
+    if (!heading || heading.length > 72) return
     group.push({ heading, offset })
     if (group.length > 12) group.splice(6, 1)
   }
+  // Avoid treating list entries, quotes, code, tables and image rows as titles.
+  const block = /^(?: {4}| {0,3}(?:\t|[<>|#]|!\[|(?:[-+*]|\d+[.)])[ \t]|\[.*?\]:))/
+  let previousEnd = -1
+  let candidate: typeof main[number] | undefined
+  for (const { line, offset } of markdownProse(source)) {
+    // Only index a standalone Setext title and its immediately adjacent
+    // underline. Blank lines, skipped examples and comments break the pair.
+    const adjacent = previousEnd >= 0 && /^(?:\r\n?|\n)$/.test(source.slice(previousEnd, offset))
+    const title = adjacent ? candidate : undefined
+    previousEnd = -1
+    candidate = undefined
+    if (ignored?.[offset] || !line.trim()) continue
+    const match = /^ {0,3}(#{1,6})(?=[ \t])/.exec(line)
+    if (match) {
+      const heading = line.slice(match[0].length).trimEnd().replace(/[ \t]#+$/, '').trim()
+      add(match[1] === '##' ? main : extra, heading, offset)
+    } else if (/^ {0,3}(?:=+|-+)[ \t]*$/.test(line)) {
+      if (title) add(underlined, title.heading, title.offset)
+    } else {
+      previousEnd = offset + line.length
+      if (!adjacent && !block.test(line)) candidate = { heading: line.trim(), offset }
+    }
+  }
   // Preserve the existing level-two index. Use spare room for other levels
   // without letting a long list of subsections displace a design constraint.
-  while (main.length + extra.length > 12 || JSON.stringify([...main, ...extra], null, 1).length > 1450) {
-    if (extra.length) extra.splice(Math.floor((extra.length - 1) / 2), 1)
+  const combined = () => [...main, ...extra, ...underlined]
+  while (combined().length > 12 || JSON.stringify(combined(), null, 1).length > 1450) {
+    if (underlined.length) underlined.splice(Math.floor(underlined.length / 2), 1)
+    else if (extra.length) extra.splice(Math.floor((extra.length - 1) / 2), 1)
     else main.splice(Math.floor(main.length / 2), 1)
   }
-  const sections = [...main, ...extra].sort((a, b) => a.offset - b.offset)
+  const sections = combined().sort((a, b) => a.offset - b.offset)
   return {
     ...review, sections,
     read: 'Partial index. Read by path and offset before creating. Follow next_offset.',

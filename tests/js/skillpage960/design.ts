@@ -114,6 +114,18 @@ assert.deepEqual(index, [{ heading: 'Poster', offset: 0 }, { heading: 'Safe area
   { heading: 'C#', offset: nestedSource.indexOf('#### C#') }])
 assert.equal((await nestedGuide({ path, offset: index[1].offset })).content, nestedSource.slice(nestedSource.indexOf(rule)))
 
+// Underlined release sections in an imported brief can follow a long mood board.
+{
+  const release = '  窄屏交付'
+  const spec = ['Cover', '===', '🎨'.repeat(525), '', '## Type', '---', '~~~', 'Draft', '---', '~~~',
+    'Retired', '', '---', '<!--', 'Ignore', '===', '-->', '', release, '---', 'Keep the date above the fold.'].join('\r\n')
+  const guide = await install({ [path]: spec })
+  const sections = (await guide()).design_review.sections
+  assert.deepEqual(sections, [{ heading: 'Cover', offset: 0 }, { heading: 'Type', offset: spec.indexOf('##') },
+    { heading: '窄屏交付', offset: spec.indexOf(release) }])
+  assert.equal((await guide({ path, offset: sections[2].offset })).content, spec.slice(spec.indexOf(release)))
+}
+
 // Standalone review documents must remain discoverable even when the file list is paged.
 const checklist = 'design-contract.md', handoff = 'implementation-handoff.md'
 const lean = await install({
