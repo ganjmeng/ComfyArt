@@ -1024,7 +1024,25 @@ def _currency_review(data: list[list[str]]) -> dict:
         before = prefix.search(text, max(0, start - 16), start)
         return periods[before[1]] if before else ""
 
-    def amounts(text: str, marker: str) -> tuple[list[str], dict[str, list[str]], list[tuple[str, str]]]:
+    # Keep qualifiers attached to their amount even if translated entries move.
+    # Do not pick up a later sentence about people or total capacity.
+    basis_after = re.compile(
+        r"[ \t]*(?:(?P<person>(?:/|(?:per|par)\b)[ \t]*(?:person(?:ne)?\b|人\b)|每人)"
+        r"|(?P<total>(?:au[ \t]+)?total\b|合计|总价)(?=[ \t]*(?:\Z|[.,;!?·•/|。；、)\r\n])))",
+        re.IGNORECASE,
+    )
+    basis_before = re.compile(
+        r"(?:(?P<person>每人|\b(?:per[ \t]+person|par[ \t]+personne))"
+        r"|(?P<total>合计|总价|\btotal(?:[ \t]+price)?))[ \t]*:?[ \t]*\Z", re.IGNORECASE,
+    )
+
+    def price_basis(text: str, start: int, end: int) -> str:
+        match = basis_after.match(text, end) or basis_before.search(text, max(0, start - 32), start)
+        return match.lastgroup if match and match.lastgroup else ""
+
+    def amounts(text: str, marker: str) -> tuple[
+        list[str], dict[str, list[str]], list[tuple[str, str]], list[tuple[str, str, str]]
+    ]:
         unit = re.escape(marker)
         if marker.isalpha():
             unit = rf"(?<![A-Za-z]){unit}(?![A-Za-z])"
@@ -1036,7 +1054,7 @@ def _currency_review(data: list[list[str]]) -> dict:
         price = re.compile(
             rf"{unit}\s*{number}(?![0-9]|[.,][0-9])|(?<![A-Za-z0-9.,])(?<![A-Za-z]-){number}\s*{unit}(?![+−-]?[0-9])"
         )
-        values, by_label, rates = [], {}, []
+        values, by_label, rates, bases = [], {}, [], []
         text = unicodedata.normalize("NFKC", text)
         for segment in re.finditer(r"[^/|;·•\n]+", text):
             part = segment[0]
@@ -1044,7 +1062,10 @@ def _currency_review(data: list[list[str]]) -> dict:
             found = [normalized(m[1] or m[2]) for m in matches]
             values.extend(found)
             for m, value in zip(matches, found):
-                period = billing_period(text, segment.start() + m.start(), segment.start() + m.end())
+                start, end = segment.start() + m.start(), segment.start() + m.end()
+                period = billing_period(text, start, end)
+                if basis := price_basis(text, start, end):
+                    bases.append((value, period, basis))
                 if period:
                     rates.append((value, period))
             if len(matches) == 1:
@@ -1052,20 +1073,22 @@ def _currency_review(data: list[list[str]]) -> dict:
                 key = label(part[:m.start()] + " " + part[m.end():])
                 if key:
                     by_label.setdefault(key, []).append(found[0])
-        return sorted(values), {k: sorted(v) for k, v in by_label.items()}, sorted(rates)
+        return sorted(values), {k: sorted(v) for k, v in by_label.items()}, sorted(rates), sorted(bases)
 
     def compare(cells: list[str], units: set[str]) -> str:
         reason = ""
         for marker in units:
-            source, labels, rates = amounts(cells[0], marker)
+            source, labels, rates, bases = amounts(cells[0], marker)
             for cell in cells[1:]:
-                target, other, translated_rates = amounts(cell, marker)
+                target, other, translated_rates, translated_bases = amounts(cell, marker)
                 if source != target:
                     return "different_amounts"
                 if len(source) > 1 and labels.keys() == other.keys() and labels != other:
                     reason = "different_price_pairs"
                 elif rates != translated_rates and not reason:
                     reason = "different_billing_periods"
+                elif bases != translated_bases and not reason:
+                    reason = "different_price_basis"
         return reason
 
     rows = []
@@ -3284,6 +3307,7 @@ SPECS: dict[str, dict] = {
              "(symbols and selected codes) or differing amounts by marker, including grouped prices. "
              "different_price_pairs flags changed prices for matching sizes or model codes in separate entries. "
              "different_billing_periods flags an unmatched day/week/month/year rate next to a price. "
+             "different_price_basis flags mismatched per-person or total labels next to prices (English, French, Chinese). "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "including % and ‰, leading limits such as ≤ or ≥, selected scalar labels in English, French "

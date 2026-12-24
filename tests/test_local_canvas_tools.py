@@ -1201,6 +1201,22 @@ def test_localized_rates_follow_amounts_across_reordered_copy():
     ]}
 
 
+def test_price_review_keeps_per_person_and_total_with_their_amount():
+    assert canvas._currency_review([
+        ["match", "€25 per person · €50 total", "50 € au total · 25 € par personne", "每人 €25 · 总价 €50"],
+        ["swap", "€25/person · €50 total", "25 € au total · 50 € par personne"],
+        ["lost", "每人 €２５", "€25"],
+        ["change", "Total: £50", "每人 £50"],
+        ["note", "€25/month. Each person gets a pass. Total capacity: 50.", "每月 €25。每人可领一张通行证。"],
+        ["price", "€25 per person", "总价 €50"],
+    ]) == {"row_count": 4, "rows": [
+        {"row": 2, "reason": "different_price_basis"},
+        {"row": 3, "reason": "different_price_basis"},
+        {"row": 4, "reason": "different_price_basis"},
+        {"row": 6, "reason": "different_amounts"},
+    ]}
+
+
 def test_localized_price_groups_preserve_leading_digits():
     assert canvas._currency_review([
         ["pass", "€1,480.50", "1.840,50 €"],
