@@ -4,7 +4,7 @@ import { refFromUrl, refKind } from '../comfy'
 import { currentProject } from '../notices'
 import { referenceKey, referenceName, type ProjectReference } from '../projectReferences'
 import { t } from '../i18n'
-import { attachSkill, hiddenSkillNotice, loadSkills, skillAtom, skillNoticeAtom, withPreset, type Skill } from '../skills'
+import { attachSkill, hiddenSkillNotice, loadSelectedSkill, skillAtom, skillNoticeAtom, withPreset, type Skill } from '../skills'
 import {
   clearAllSkillLinkRestores,
   clearSkillLinkRestore,
@@ -151,7 +151,7 @@ export async function applyPersistedSkillLinkRestore() {
   }
   let found: Skill | undefined
   try {
-    if (state.skillId) found = (await loadSkills()).find((x) => x.id === state.skillId)
+    if (state.skillId) found = await loadSelectedSkill(state.skillId)
   } catch (error) {
     // Keep the saved selection for a later refresh if the catalog is unavailable.
     if (current() && unchanged()) restoreDraft()

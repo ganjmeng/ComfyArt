@@ -8,7 +8,7 @@ import { t } from './i18n'
 import { readLocal } from './localPrefs'
 import { currentProject } from './notices'
 import { projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
-import { attachSkill, loadSkills, skillAtom, skillNoticeAtom } from './skills'
+import { attachSkill, loadSelectedSkill, skillAtom, skillNoticeAtom } from './skills'
 
 interface SavedReferenceDraft {
   skillId?: string
@@ -93,7 +93,7 @@ export function startProjectReferenceDraft(editor: Editor, project: string, rest
         // installed Skill is still loading, or replace a newer selection after a switch.
         const request = pending = {}
         apply(null, null)
-        void loadSkills().then((skills) => skills.find((item) => item.id === saved.skillId))
+        void loadSelectedSkill(saved.skillId)
           .catch(() => undefined).then((found) => {
             if (pending !== request || currentProject() !== project || key !== draftKey(project, chatIdAtom.get())) return
             pending = null

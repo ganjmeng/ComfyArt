@@ -10,7 +10,7 @@ import { createGenerator } from '../generate'
 import { placeMedia, toMedia, type ErrorSink } from '../jobs'
 import { currentProject } from '../notices'
 import { addProjectReferences } from '../projectReferences'
-import { CREATE_ENTRY_CHIP_KEY, loadSkills, skillAtom, skillCreatorAtom } from '../skills'
+import { CREATE_ENTRY_CHIP_KEY, loadSelectedSkill, skillAtom, skillCreatorAtom } from '../skills'
 import { applyPersistedSkillLinkRestore, applySkillLinkHandoff, attachSkillForLink, endSkillLinkRestore } from './skillLinkSession'
 import { chatViewAtom } from '../ui/AgentPanel'
 import { audioDialogAtom } from '../ui/AudioDialog'
@@ -164,8 +164,8 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
   if (!skillId) endSkillLinkRestore()
   if (editSkill) {
     // #462 Edit in chat: one auto-sent turn in this fresh project; the composer stays empty with its normal placeholder
-    const skill = (await loadSkills()).find((s) => s.custom && s.id === editSkill)
-    if (!skill) return onError(t('skillsDialog.notFound', editSkill))
+    const skill = await loadSelectedSkill(editSkill)
+    if (!skill?.custom) return onError(t('skillsDialog.notFound', editSkill))
     agentModeAtom.set('agent')
     await refreshBot()
     return startSkillEdit(editor, skill, (text, s, context) => sendToAgent(editor, text, [], s, [], [], context))
@@ -197,7 +197,7 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
   agentModeAtom.set(mode)
   if (skillId) {
     const initial = { project: currentProject(), skill: skillAtom.get(), draft: draftAtom.get(), refs: looseRefsAtom.get() }
-    const skill = (await loadSkills()).find((s) => s.id === skillId)
+    const skill = await loadSelectedSkill(skillId)
     if (initial.project !== currentProject() || initial.skill !== skillAtom.get()
         || initial.draft !== draftAtom.get() || initial.refs !== looseRefsAtom.get()) return
     // #725: visible and hidden old ?skill= links both restore refs into the composer only (never the canvas)

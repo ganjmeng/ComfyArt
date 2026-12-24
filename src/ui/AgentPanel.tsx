@@ -7,7 +7,7 @@ import { chatFrameOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
 import { libraryAtom } from '../library'
 import { discardUnboundReferenceDraft } from '../projectReferenceDraft'
-import { BUILTIN_SKILLS, blockHiddenSkill, loadSkills, skillCreatorAtom, skillNoticeAtom, withPreset, type Skill } from '../skills'
+import { BUILTIN_SKILLS, blockHiddenSkill, loadSelectedSkill, skillCreatorAtom, skillNoticeAtom, withPreset, type Skill } from '../skills'
 import { botSettingsOpenAtom } from './AgentPicker'
 import { dockAtom } from './chatDock'
 import { libraryTabAtom } from './LibraryPanel'
@@ -80,7 +80,7 @@ async function resend(editor: Editor, m: BotMessage) {
   const matches = (s: Skill) => chip?.skill_id ? s.id === chip.skill_id : s.name === chip?.name
   // #673: a hidden built-in is refused before any lookup — notice only, zero requests, nothing is sent
   if (blockHiddenSkill(BUILTIN_SKILLS.find(matches))) return
-  const skill = chip ? (await loadSkills()).find(matches) ?? null : null
+  const skill = chip ? (await loadSelectedSkill(chip.skill_id, chip.name)) ?? null : null
   if (m.chat_id !== chatIdAtom.get() || messagesAtom.get().at(-2)?.id !== m.id) return
   if (blockHiddenSkill(skill)) return
   if (chip?.skill_id && !skill) {
