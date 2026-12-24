@@ -677,6 +677,41 @@ def _latest_bundle_preview(groups, folded, active_skill):
             return
 
 
+def _text_lookup(fn):
+    if fn.get("name") == "get_canvas":
+        args = _parse_json(fn.get("arguments")) or {}
+        if "find_text" in args or "required_text" in args:
+            return args
+
+
+def _text_reminder(args, content):
+    # Keep only a reading target in the tool turn. Never present a partial
+    # list as a complete search or authorize edits from an earlier measurement.
+    note = {"omitted": "Recheck text in smaller batches before editing."}
+    frames, width = args.get("ids"), args.get("preview_width")
+    if (not isinstance(args.get("find_text"), str) or not args["find_text"].strip()
+            or args.keys() - {"ids", "find_text", "preview_width", "page"}
+            or type(width) is not int or not 64 <= width <= 512
+            or not isinstance(frames, list) or not 1 <= len(frames) <= 12):
+        return note
+    from ..api.mcp_tools.canvas import _confirmed_font_sizes, _confirmed_frame_search, _distinct_shape_ids
+
+    data = _parse_json(content) or {}
+    if (not _distinct_shape_ids(frames) or "error" in data or data.get("cancelled")
+            or data.get("status") not in (None, "ok", "success") or data.get("ok") is False
+            or data.get("success") is False or not _confirmed_frame_search(frames, data, "text_hits")
+            or not _confirmed_font_sizes(width, data)):
+        return note
+    # One example, even for ties. Unmeasured frames still need to be read.
+    edges = [(edge["gap_px"], i, edge["side"]) for i, hit in enumerate(data["text_hits"], 1)
+             if (edge := hit.get("nearest_edge"))]
+    if edges:
+        _, frame, side = min(edges)
+        note["omitted"] += " Recheck the indicated frame first (1-based request order)."
+        note.update(recheck_frame=frame, side=side)
+    return note
+
+
 def _download_check(fn):
     if fn.get("name") == "get_canvas":
         args = _parse_json(fn.get("arguments")) or {}
@@ -901,6 +936,10 @@ def _summary_parts(groups, previous):
                         if name == "place_html":
                             if tc.get("id"):
                                 pages.add(tc["id"])
+                            continue
+                        if _text_lookup(fn):
+                            omitted_results.add(tc.get("id"))
+                            lines.append("- get_canvas: Text search omitted. Recheck the current layout.")
                             continue
                         if _download_check(fn):
                             omitted_results.add(tc.get("id"))
@@ -1407,6 +1446,10 @@ def _shorten_result(message, history=()):
                 return {**message, "content": json.dumps(note, separators=(",", ":"))}
         if match.get("name") == "place_html":
             return {**message, "content": json.dumps(_page_receipt(message["content"]), separators=(",", ":"))}
+        if lookup := _text_lookup(match):
+            if sum(c.get("id") == uid for c in batch["tool_calls"]) != 1:
+                lookup = {}
+            return {**message, "content": json.dumps(_text_reminder(lookup, message["content"]))}
         if _download_check(match):
             return {**message, "content": '{"omitted":"Inspect HTML download again."}'}
         if _bundle_preview(match):

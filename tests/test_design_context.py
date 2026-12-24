@@ -747,6 +747,28 @@ def test_parallel_export_compression_keeps_only_the_matching_review_crop():
         assert note["detail_crop"]["x"] == x
 
 
+def test_compressed_search_marks_a_frame_without_promoting_old_copy_or_bounds():
+    from ComfyArt.bot.agent_loop import _shorten_result, _summary_parts
+
+    frames = ["shape:a", "shape:b"]
+    args = {"ids": frames, "find_text": "private-query", "preview_width": 320}
+    hits = [{"frame": frame, "ids": [sid], "font_px": {sid: 16},
+             "nearest_edge": {"id": sid, "side": "right", "gap_px": gap}}
+            for frame, sid, gap in zip(frames, ["shape:x", "shape:y"], [18, -3])]
+    result = {"page": "page:one", "preview_width": 320, "text_hits": hits, "extra": "private-copy"}
+    call, reply = step("text", "get_canvas", args, result)
+    short = _shorten_result(reply, [call])
+    note = json.loads(short["content"])
+    assert note["recheck_frame"] == 2 and note["side"] == "right" and "omitted" in note
+    assert "private" not in str(note) and "shape:" not in str(note)
+    required = step("required", "get_canvas", {"required_text": ["private-label"]}, {"text": "private-value"})
+    _, lines = _summary_parts([[call, reply], [call, short], required], ())
+    assert "Text search omitted" in str(lines) and "private" not in str(lines) and "right" not in str(lines)
+    for bad in ({"cancelled": True}, {"text_hits": hits[::-1]}, {"preview_width": 300}):
+        reduced = _shorten_result({**reply, "content": json.dumps({**result, **bad})}, [call])
+        assert set(json.loads(reduced["content"])) == {"omitted"}
+
+
 def test_only_the_latest_complete_page_batch_can_prompt_a_review():
     from ComfyArt.bot.agent_loop import _page_followup
 
