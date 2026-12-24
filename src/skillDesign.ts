@@ -291,7 +291,7 @@ function galleryImages(source: string) {
   return { images, ignored }
 }
 
-function* localImageLinks(source: string) {
+function* localImageLinks(source: string, guides: boolean) {
   const { images, ignored } = galleryImages(source)
   const references = new Map<string, string>()
   if ((source.includes('![') || source.includes('][')) && source.includes(']:')) {
@@ -339,7 +339,11 @@ function* localImageLinks(source: string) {
       if (!target || target.length > 768) continue
       try {
         const tagEnd = continuation ? end + continuation[0].length : image?.end
-        yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset, tagEnd }
+        // A Markdown guide can link to a section. Split before decoding so
+        // an encoded '#' in a filename never selects a different document.
+        const section = guides && !tag && !wrapped && alt === undefined && text[match.index - 1] !== '!'
+        const path = section ? target.split('#', 1)[0] : target
+        yield { target: decodeURIComponent(path.replace(/\\([()])/g, '$1')), offset, tagEnd }
       } catch {
         // Ignore only the malformed destination.
       }
@@ -350,7 +354,7 @@ function* localImageLinks(source: string) {
 // Resolve against this installed bundle, never a URL or a basename.
 function* bundledUses(source: string, files: Record<string, string> | Set<string>, documentPath: string) {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
-  for (const { target, offset, tagEnd } of localImageLinks(source)) {
+  for (const { target, offset, tagEnd } of localImageLinks(source, files instanceof Set)) {
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue

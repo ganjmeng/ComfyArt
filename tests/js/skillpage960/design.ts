@@ -28,6 +28,23 @@ assert.deepEqual(stylePage.guide_line_offsets, { 'print/limits.md': 20 })
 assert.deepEqual(stylePage.image_paths, ['print/ink.png'])
 assert.equal((await chain({ path: 'print/style.md', offset: 20 })).guide_line_offsets, undefined)
 
+// Anchors address sections inside a guide. Keep the source line for the reader.
+{
+  const lead = '🪶 River count\r\n'
+  const rule = 'Map 📍\n'
+  const read = await install({
+    'SKILL.md': lead + '[Map](print/field%20manual.md#cover)\n[Web](https://example.org/web.md#map)',
+    'print/field manual.md': rule + '[Meet][gate]\n\n[gate]: limits.md#arrival\n'
+      + '[Parent](../bad.md#x) [Encoded](other.md%23ink) [Query](other.md?v=2#ink) ![Art](bird.png#tail)',
+    'print/limits.md': 'EAST LOCK', 'print/other.md': 'Wrong', 'print/bird.png': 'art',
+    'limits.md': 'Other edition', 'web.md': 'Wrong', 'bad.md': 'Wrong',
+  })
+  assert.deepEqual((await read()).guide_line_offsets, { 'print/field manual.md': lead.length })
+  const page = await read({ path: 'print/field manual.md' })
+  assert.deepEqual(page.guide_line_offsets, { 'print/limits.md': rule.length })
+  assert.equal(page.image_paths, undefined)
+}
+
 const reviewPath = 'review/print.md'
 const examples = ['~~~md', '- [ ] Example', '~~~', '<!--', '- [ ] Hidden', '-->',
   '<pre>', '- [ ] Code', '</pre>', '- [x] Done', '𠮷'].join('\r\n') + '\r\n'
