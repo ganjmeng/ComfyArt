@@ -407,6 +407,19 @@ def test_parallel_brief_and_menu_survive_together_only_with_complete_prices():
         reply = {**menu[1], "content": json.dumps({**data, **change})}
         assert not _design_reads([[*batch[:-1], reply]], 1, "market", room * 2, 1024)
 
+    # The price crosses a page boundary. Its first digit must never stand alone.
+    cents = ".75"
+    offset = data["total_chars"] - len(cents)
+    first = {**data, "content": text.removesuffix(cents), "has_more": True, "next_offset": offset}
+    batch[-1] = {**menu[1], "content": json.dumps(first)}
+    tail = step("cents", "skill", {**args, "path": "menu.csv", "offset": offset},
+                {**data, "offset": offset, "content": cents})
+    room = messages_tokens(batch + tail)
+    assert _design_reads([batch, tail], 2, "market", room, 1024) == {0, 1}
+    assert not _design_reads([batch, tail], 2, "market", room - 1, 1024)
+    assert _design_reads([batch, tail], 1, "market", messages_tokens(batch), 1024) == {0}
+    assert not _design_reads([batch], 1, "market", room, 1024)
+
 
 def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
     source = ["item,amount\n🍵,1", "2.50\nFig,Market"]

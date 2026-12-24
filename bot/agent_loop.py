@@ -962,7 +962,7 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
 def _complete_file(reads):
     """Check one file in read order. Offsets are JavaScript UTF-16 units."""
     offset, total = 0, None
-    for _, _, requested, data in reversed(reads):
+    for _, requested, data in reversed(reads):
         text = data.get("content")
         if ("error" in data or "omitted" in data or requested != offset
                 or not isinstance(text, str) or not text):
@@ -983,15 +983,6 @@ def _complete_file(reads):
     return offset == total
 
 
-def _complete_data_reads(pages, folded, image_tokens):
-    for reads in pages.values():
-        if not _complete_file(reads):
-            continue
-        older = [(index, group) for index, group, _, _ in reversed(reads) if index < folded]
-        if older:
-            yield [i for i, _ in older], sum(messages_tokens(group, image_tokens) for _, group in older)
-
-
 def _indexed_guide(data):
     # The package reader indexes linked local images on page zero only.
     images = data.get("image_paths")
@@ -1006,18 +997,12 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     """
     if not active_skill or available <= 0:
         return set()
-    primary, extra = [], []
+    primary, extra, sources, guides = [], [], [], []
     files = {}
-    guides = {}
-    guide_batches = []
 
     def fit():
-        # Keep the brief and complete data files ahead of optional image guides.
-        candidates = primary + extra + list(_complete_data_reads(files, folded, image_tokens))
-        for path, reads in guides.items():
-            if _indexed_guide(reads[-1][3]):
-                candidates.extend(_complete_data_reads({path: reads}, folded, image_tokens))
-        return _fit_design_reads(candidates + guide_batches, available)
+        return _fit_design_reads(primary + extra + sources + guides, files, groups,
+                                 folded, available, image_tokens)
 
     seen_pages = set()
     seen_docs = set()
@@ -1027,6 +1012,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         group = groups[index]
         calls = group[0].get("tool_calls") or []
         pages = []
+        records = []
         for slot in reversed(range(len(calls))):
             call = calls[slot]
             fn = call.get("function") or {}
@@ -1075,16 +1061,6 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 if revisions.setdefault(path, revision) != revision:
                     complete_docs.add(path)
                     continue
-            if structured:
-                if len(calls) == 1 and data.get("path") == path:
-                    bucket = guides if path.lower().endswith(".md") else files
-                    bucket.setdefault(path, []).append((index, group, offset, data))
-                    continue
-                # Retain a parallel brief and its source values as one tool turn.
-                # Never splice in a page from a different exchange.
-                if (len(calls) == 1 or not _complete_file([(index, group, offset, data)])
-                        or (path.lower().endswith(".md") and not _indexed_guide(data))):
-                    continue
             if "error" in data or "omitted" in data or data.get("offset", 0) != offset:
                 continue
             if path:
@@ -1102,29 +1078,58 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             # Walk newest first so a newer partial read still keeps its other sections.
             if not offset and ("offset" not in data or data.get("has_more") is False):
                 complete_docs.add(path)
+            if structured:
+                records.append((path, offset, data))
             pages.append((uid, path, offset))
 
         # Charge the whole assistant/tool exchange once. A mixed or stale
         # batch still supersedes older pages, but cannot be replayed intact.
         if not pages or len({uid for uid, _, _ in pages}) != len(calls):
             continue
+        for path, offset, data in records:
+            files.setdefault(path, []).append((index, offset, data))
         docs = {path for _, path, offset in pages if path or offset == 0}
         if index < folded:
-            bucket = primary if docs - seen_docs else extra
-            if not any(not path or path in _DESIGN_DOCUMENTS for _, path, _ in pages):
-                bucket = guide_batches
-            bucket.append(([index], messages_tokens(group, image_tokens)))
+            if len(records) < len(pages):
+                bucket = primary if docs - seen_docs else extra
+            else:
+                bucket = guides if any(p.lower().endswith(".md") for p in docs) else sources
+            bucket.append(index)
         seen_docs.update(docs)
     return fit()
 
 
-def _fit_design_reads(candidates, available):
-    # First offer each document its newest page, then fill with older sections.
-    keep = set()
-    for indices, cost in candidates:
-        if cost <= available:
-            keep.update(indices)
-            available -= cost
+def _fit_design_reads(candidates, files, groups, folded, available, image_tokens):
+    # One turn may contain pages from multiple files. Link consecutive turns
+    # for each file so that a missing page or a tight budget drops the whole set.
+    links = {}
+    incomplete = set()
+    for path, reads in files.items():
+        indices = [i for i, _, _ in reads if i < folded]
+        if not _complete_file(reads) or (path.lower().endswith(".md") and not _indexed_guide(reads[-1][2])):
+            incomplete.update(indices)
+        # Recent turns contribute pages but are already paid for in the tail.
+        for a, b in zip(indices, indices[1:]):
+            links.setdefault(a, []).append(b)
+            links.setdefault(b, []).append(a)
+
+    keep, seen = set(), set()
+    for index in candidates:
+        if index in seen:
+            continue
+        pending = [index]
+        batch = set()
+        while pending:
+            current = pending.pop()
+            if current not in batch:
+                batch.add(current)
+                pending.extend(links.get(current, ()))
+        seen.update(batch)
+        if incomplete.isdisjoint(batch):
+            cost = sum(messages_tokens(groups[i], image_tokens) for i in batch)
+            if cost <= available:
+                keep.update(batch)
+                available -= cost
     return keep
 
 
