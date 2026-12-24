@@ -37,7 +37,7 @@ def _review_poster(path, box, **options):
             raise ValueError("crop must fit the displayed poster")
         image = image.crop(box)
         result["crop_px"] = box
-    preview = jpeg(image, SHEET_PX)
+    preview = jpeg(image, SHEET_PX, preserve_chroma=True)
     result["_images"] = [{"data": preview["data"], "mime": preview["media_type"]}]
     return result
 
@@ -97,7 +97,8 @@ async def _view_video(args: dict) -> dict:
     if box and (len(sizes) != 1 or box[2] > frames[0][1].width or box[3] > frames[0][1].height):
         raise ValueError("crop must fit every sampled frame of a fixed display size")
     sheet = await asyncio.to_thread(
-        lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=True, crop_box=box), SHEET_PX)
+        lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=True, crop_box=box),
+                     SHEET_PX, preserve_chroma=True)
     )
     result = {**metadata, "duration_s": round(duration, 3 if "cycle_frames" in metadata else 2),
               "frames_at_s": [round(at, 6) for at, _ in frames],

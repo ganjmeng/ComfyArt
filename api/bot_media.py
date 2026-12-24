@@ -18,6 +18,7 @@ from ._common import view_path
 
 _ATTACH_MAX_PX = 1024
 _ATTACH_JPEG_QUALITY = 85
+_REVIEW_444_MAX_BYTES = 512 * 1024
 # Planner copy only. EL long edge 1568; product floor is that this maximum stay ≥ 768.
 # The stored upload and WaveSpeed refs are not passed through this.
 PLANNER_LONG_EDGE = 1568
@@ -862,11 +863,17 @@ def planner_jpeg(data: bytes) -> dict:
             Image.MAX_IMAGE_PIXELS = previous
 
 
-def jpeg(im: Image.Image, max_px: int = _ATTACH_MAX_PX) -> dict:
+def jpeg(im: Image.Image, max_px: int = _ATTACH_MAX_PX, *, preserve_chroma: bool = False) -> dict:
     im = im.convert("RGB")
     im.thumbnail((max_px, max_px))
     buf = io.BytesIO()
-    im.save(buf, "JPEG", quality=_ATTACH_JPEG_QUALITY)
+    # Keep fine colored type in motion reviews. For dense sheets limit the
+    # 4:4:4 upgrade only, falling back to the usual JPEG without resizing again.
+    if preserve_chroma:
+        im.save(buf, "JPEG", quality=_ATTACH_JPEG_QUALITY, subsampling=0)
+    if not preserve_chroma or buf.tell() > _REVIEW_444_MAX_BYTES:
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=_ATTACH_JPEG_QUALITY)
     return {"data": base64.b64encode(buf.getvalue()).decode("ascii"), "media_type": "image/jpeg"}
 
 

@@ -278,3 +278,36 @@ async def test_loop_boundary_finds_a_flash_at_either_end(fresh_user_dir):
         url = _clip(fresh_user_dir, clip_ticks, flash=flash)
         result = await view({"url": url, "loop_boundary": True})
         assert "seam_reversal" not in result
+
+
+async def test_motion_preview_preserves_thin_color_strokes(fresh_user_dir):
+    import base64
+    import io
+
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    path = fresh_user_dir / "output" / "strokes.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Equal-luma strokes disappear with 2x2 chroma subsampling. Keep the
+    # single sampled frame at native scale, with its caption below the art.
+    art = Image.new("RGB", (1536, 64), "#009fa0")
+    for x in range(32, 96, 2):
+        art.paste("#e04040", (x, 8, x + 1, 56))
+    second = art.copy()
+    second.paste("white", (0, 0, 16, 16))
+    art.save(path, save_all=True, default_image=True, append_images=[art, second], duration=100)
+    view = TOOLS["view_video"]["handler"]
+    for route in ({"poster_only": True}, {"at_s": [0.05]}):
+        result = await view({"url": "/api/view?filename=strokes.png&type=output", **route})
+        with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as preview:
+            assert preview.getpixel((64, 32))[0] - preview.getpixel((65, 32))[0] > 150
+
+
+def test_motion_preview_falls_back_to_attachment_encoding(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    art = Image.new("RGB", (64, 64), "red")
+    default = bot_media.jpeg(art)
+    assert bot_media.jpeg(art, preserve_chroma=True) != default
+    monkeypatch.setattr(bot_media, "_REVIEW_444_MAX_BYTES", 1)
+    assert bot_media.jpeg(art, preserve_chroma=True) == default
