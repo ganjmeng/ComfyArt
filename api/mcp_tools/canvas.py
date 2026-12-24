@@ -3907,21 +3907,24 @@ def _panel_grid(image: Image.Image) -> tuple[int, int] | None:
 def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool, tuple[int, int] | None]:
     # Compare exact visible samples only. Avoid truncating high-depth data or
     # equating images with different color spaces or display orientation.
-    if depth > 8 or image.width * image.height > 4096 * 4096:
+    if depth > 8 or "exif" in image.info:
         return None, False, None
-    if "icc_profile" in image.info or "exif" in image.info:
+    # Color profiles and large prints exclude pixel matching, but not alpha geometry.
+    key = None
+    if "icc_profile" not in image.info and image.width * image.height <= 4096 ** 2:
+        color = tuple(image.info.get(k) for k in ("srgb", "gamma", "chromaticity"))
+        key = hashlib.sha256(repr((image.size, color)).encode())
+    elif "A" not in image.getbands() and "transparency" not in image.info:
         return None, False, None
-    color = tuple(image.info.get(k) for k in ("srgb", "gamma", "chromaticity"))
-    key = hashlib.sha256(repr((image.size, color)).encode())
     # Limit temporary RGBA buffers to a strip instead of copying a second board.
-    uniform = True
+    uniform = key is not None
     reference = None
     left, top, right, bottom = image.width, image.height, 0, 0
     small = True
     rows = max(1, 262144 // image.width)
     for y in range(0, image.height, rows):
         strip = image.crop((0, y, image.width, min(image.height, y + rows)))
-        if strip.mode != "RGBA":
+        if strip.mode != "RGBA" and (key is not None or "A" not in strip.getbands()):
             strip = strip.convert("RGBA")
         alpha = strip.getchannel("A")
         low, high = alpha.getextrema()
@@ -3934,6 +3937,10 @@ def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool, 
                 small = 4 * (right - left) <= image.width and 4 * (bottom - top) <= image.height
             else:
                 small = False  # One full-width row is enough to rule it out.
+        if key is None:
+            if not small:
+                break
+            continue
         if low == 0:
             strip.paste(0, mask=alpha.point([255] + [0] * 255))
         if uniform:
@@ -3944,7 +3951,7 @@ def _pixel_summary(image: Image.Image, depth: int) -> tuple[bytes | None, bool, 
             uniform = strip.getextrema() == reference
         key.update(strip.tobytes())
     extent = (right - left, bottom - top) if small and right else None
-    return key.digest(), uniform, extent
+    return key.digest() if key is not None else None, uniform, extent
 
 
 def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:

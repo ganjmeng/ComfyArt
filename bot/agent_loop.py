@@ -1959,19 +1959,22 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
     wrap_risk = label_overlap = False
     outside_image = covered_image = covered_detail = detail_overlap = False
     uniform = False
-    grid = extent = None
+    grid = None
+    extents = []
 
     def flagged(indices):
         return isinstance(indices, list) and any(type(i) is int and i >= 0 for i in indices)
 
-    for observation in obs:
+    for position, observation in enumerate(obs, 1):
         receipt = _parse_json(observation.result) or {}
         digest = receipt.get("sha256")
         if isinstance(digest, str):
             from ..api.mcp_tools.canvas import artboard_grid_hint, artboard_small_extent, uniform_artboard_png
 
             uniform = uniform or uniform_artboard_png(digest)
-            extent = extent or artboard_small_extent(digest)
+            # Observations follow tool results, which can differ from call order.
+            if not getattr(observation, "failed", False) and (extent := artboard_small_extent(digest)):
+                extents.append(f"#{position} ({extent[0]}×{extent[1]} px)")
             if series and not grid:
                 grid = artboard_grid_hint(digest)
         for prefix in ("required_text", "row_text"):
@@ -2001,12 +2004,12 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     f"A PNG in this batch has dividers resembling a {cells} grid. If separate files are required, "
                     "check each page and its order with view_canvas if allowed. A preview cannot replace individual finals. "
                     "Keep intentional panels. Do not crop a preview into finals or start paid work.\n")
-    if extent:
-        bounds = f"{extent[0]}×{extent[1]} px"
-        warning += (f"至少一张 PNG 的非透明内容仅占 {bounds}，宽高均不超过画布的四分之一。"
+    if extents:
+        bounds = ", ".join(extents[:4]) + (" …" if len(extents) > 4 else "")
+        warning += (f"按本批工具结果顺序，以下 PNG 的非透明内容宽高均不超过画布的四分之一。请复核 {bounds}。"
                     "按实际使用尺寸核对主体与小字，保留有意留白和定位，不要自动裁切。"
                     if lang == "zh" else
-                    f"One PNG has nontransparent bounds of {bounds}, at most a quarter of each canvas dimension. "
+                    f"Check nontransparent bounds in tool result order {bounds}, at most a quarter of each canvas dimension. "
                     "Check the subject and fine text at the intended display size. Preserve deliberate spacing "
                     "and placement. Do not crop automatically. ")
     if uniform:
@@ -2060,7 +2063,7 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False, 
                     if lang == "zh" else
                     "An upper layer intersects the protected region, possibly only transparency or whitespace. "
                     "If permitted, inspect the artboard using detail_crop from this export. ")
-    if (extent or hidden or layout or wrap_risk or label_overlap or covered or image_overlap or panel_overlap or low_contrast
+    if (extents or hidden or layout or wrap_risk or label_overlap or covered or image_overlap or panel_overlap or low_contrast
             or outside_image or covered_image or covered_detail or detail_overlap):
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"

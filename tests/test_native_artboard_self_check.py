@@ -908,6 +908,40 @@ def test_export_review_checks_transparent_padding_across_strips(saved_export_png
     assert "256×128 px" in followup(small)
 
 
+def test_export_review_keeps_coverage_without_pixel_equivalence(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    path, receipt = saved_export_png()
+
+    batch = []
+
+    def extent(image, **options):
+        image.save(path, **options)
+        _, digest = canvas.verified_artboard_png(receipt["url"], image.size)
+        batch.append(SimpleNamespace(result=json.dumps({"sha256": digest})))
+        assert canvas.artboard_pixel_keys()[digest] is None
+        assert not canvas.uniform_artboard_png(digest)
+        return canvas.artboard_small_extent(digest)
+
+    label = Image.new("RGBA", (320, 400), (140, 90, 60, 0))
+    label.paste((0, 0, 0, 1), (5, 20, 85, 120))
+    assert extent(label, icc_profile=b"profile") == (80, 100)
+    label.putpixel((85, 20), (0, 0, 0, 1))
+    assert extent(label, icc_profile=b"profile") is None
+
+    indexed = Image.new("P", (320, 400))
+    indexed.putpalette([0, 0, 0, 20, 60, 90, 255, 255, 255])
+    indexed.putpixel((0, 0), 1)
+    indexed.paste(2, (100, 160, 130, 250))
+    assert extent(indexed, icc_profile=b"profile", transparency=bytes([0, 0, 1])) == (30, 90)
+    hint = agent_loop._export_followup(batch, "en")
+    assert "#1 (80×100 px)" in hint and "#3 (30×90 px)" in hint and "#2" not in hint
+    batch[0].failed = True
+    hint = agent_loop._export_followup(batch, "zh", partial=True)
+    assert "#3 (30×90 px)" in hint and "#1" not in hint
+
+
 def test_series_grid_hint_requires_verified_crossing_rules(saved_export_png):
     from types import SimpleNamespace
     from ComfyArt.api.mcp_tools import canvas
