@@ -826,38 +826,56 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
   // in each sibling's own coordinates, including relative rotations.
   const transform = editor.getShapeLocalTransform(shape)
   const corners = transform.applyToPoints(new Box(0, 0, w, h).corners)
-  for (let i = at - 1; i >= 0; i--) {
+  // undefined misses the label. null means the paint is unknown or uneven.
+  const panelAt = (i: number) => {
     const layer = editor.getShape(siblings[i])
-    if (!layer) return false
-    if (layer.opacity === 0 || editor.isShapeHidden(layer)) continue
-    if (layer.type !== VECTOR && layer.type !== TEXT && layer.type !== 'image') return false
+    if (!layer) return null
+    if (layer.opacity === 0 || editor.isShapeHidden(layer)) return
+    if (layer.type !== VECTOR && layer.type !== TEXT && layer.type !== 'image') return null
     const { w: width, h: height } = layer.props
-    if (!(width > 0 && height > 0) || (layer.type === TEXT && height <= 1)) return false
+    if (!(width > 0 && height > 0) || (layer.type === TEXT && height <= 1)) return null
     const matrix = editor.getShapeLocalTransform(layer)
     const local = matrix.clone().invert().applyToPoints(corners)
     const box = Box.FromPoints(local)
-    if (!overlapsBox(box, width, height)) continue
+    if (!overlapsBox(box, width, height)) return
     const points = matrix.applyToPoints(new Box(0, 0, width, height).corners)
-    if (!overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)) continue
-    if (layer.type !== VECTOR || !(layer.opacity > 0 && layer.opacity <= 1)) return false
+    if (!overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)) return
+    if (layer.type !== VECTOR || !(layer.opacity > 0 && layer.opacity <= 1)) return null
     const p = layer.props
-    if ((p.kind !== 'rect' && p.kind !== 'ellipse') || p.stroke || p.blend !== 'normal') return false
+    if ((p.kind !== 'rect' && p.kind !== 'ellipse') || p.stroke || p.blend !== 'normal') return null
     // A label in the unused corner sees the layer below. A label crossing
     // the curve has no single background to compare against.
     const contact = panelContact(p, local)
-    if (!contact) continue
-    if (contact !== 'covered' || p.fillType !== 'solid') return false
+    if (!contact) return
+    if (contact !== 'covered' || p.fillType !== 'solid') return null
     const paint = hexPaint(p.fill)
-    if (!paint) return false
+    if (!paint) return null
     paint.a *= layer.opacity
-    if (paint.a === 1) return lowTextContrast(ink, paint, shape.opacity, overlays)
+    return paint
+  }
+  const tints: typeof overlays = []
+  for (let i = at + 1; i < siblings.length; i++) {
+    const paint = panelAt(i)
+    // An incomplete stack can't predict the final pixels. Keep the
+    // underlying contrast check when any foreground layer is uncertain.
+    if (paint === null) {
+      tints.length = 0
+      break
+    }
+    if (paint && paint.a > 0) tints.push(paint)
+  }
+  for (let i = at - 1; i >= 0; i--) {
+    const paint = panelAt(i)
+    if (paint === null) return false
+    if (!paint) continue
+    if (paint.a === 1) return lowTextContrast(ink, paint, shape.opacity, overlays, tints)
     if (paint.a > 0) overlays.push(paint)
   }
   // Only an explicit fill is stable across transparent and themed exports.
   // The corners are already in the direct parent's coordinate space.
   const { fill, radius, stroke: border } = artboardStyle(frame)
   return typeof fill === 'string' && !border &&
-    lowTextContrast(ink, hexPaint(fill), shape.opacity, overlays) &&
+    lowTextContrast(ink, hexPaint(fill), shape.opacity, overlays, tints) &&
     panelContact({ kind: 'rect', w: frame.props.w, h: frame.props.h, radius: radius ?? 0 }, corners) === 'covered'
 }
 

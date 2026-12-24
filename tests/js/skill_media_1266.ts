@@ -767,6 +767,18 @@ async function main() {
     shade.opacity = 1
     order.splice(0, 2, shade.id, panel.id)
     assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    // The same two tints above white text on black cross 3:1 when reversed.
+    shade.opacity = .35
+    order.splice(0, 3, time.id, shade.id, panel.id)
+    style.fill = '#000'
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    assert.deepEqual((await read({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+    order.splice(1, 2, panel.id, shade.id)
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    shade.x = 50
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    style.fill = '#fff'
+    order.splice(0, 3, shade.id, panel.id, time.id)
     shapes.delete(shade.id)
     order.shift()
     time.props.color = '#aaa'

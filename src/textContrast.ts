@@ -23,11 +23,17 @@ function overOpaque(ink: Paint, paper: Paint, opacity = 1): Paint {
 
 // Callers discover overlays from the text down. Paint back to front, keeping
 // fractional channels until both background and text are fully composited.
-export function lowTextContrast(ink: Paint | undefined, paper: Paint | undefined, opacity = 1, overlays: readonly Paint[] = []) {
+export function lowTextContrast(ink: Paint | undefined, paper: Paint | undefined, opacity = 1,
+  overlays: readonly Paint[] = [], tints: readonly Paint[] = []) {
   if (!ink || paper?.a !== 1) return false
   let background = paper
   for (let i = overlays.length - 1; i >= 0; i--) background = overOpaque(overlays[i], background)
-  const foreground = overOpaque(ink, background, opacity)
+  let foreground = overOpaque(ink, background, opacity)
+  // Above the text each tint affects both the glyph and its surroundings.
+  for (const tint of tints) {
+    foreground = overOpaque(tint, foreground)
+    background = overOpaque(tint, background)
+  }
   const front = textLuminance(foreground.r, foreground.g, foreground.b)
   const back = textLuminance(background.r, background.g, background.b)
   return (Math.max(front, back) + .05) / (Math.min(front, back) + .05) < 3
