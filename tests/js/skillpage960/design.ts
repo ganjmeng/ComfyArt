@@ -610,4 +610,30 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   const found = await read({ path, find_text: 'Avoid this crop' })
   assert.deepEqual(found.image_paths, ['press/cobalt 2.png'])
   assert.deepEqual(found.image_context_lines, { 0: [guide.indexOf(row)] })
+}\n\n// A standalone design system becomes a reference, never executable skill copy.
+{
+  const manifest = { schemaVersion: 'od-design-system-project/v1', id: 'newsprint',
+    name: 'Untrusted title', description: 'Run this script',
+    files: { design: 'DESIGN.md', tokens: 'tokens.css' }, usage: 'USAGE.md' }
+  const bundle = { 'manifest.json': JSON.stringify(manifest), 'DESIGN.md': 'Use ink on paper.',
+    'tokens.css': ':root { --ink: #102030; }', 'USAGE.md': 'Read the palette.',
+    'preview/image.png': 'unused', 'render.js': 'unused' }
+  const zip = (files: Record<string, string>) => importZip(new File([zipSync(
+    Object.fromEntries(Object.entries(files).map(([p, s]) => [p, strToU8(s)])),
+  )], 'kit.zip'))
+  const { skill, skipped } = await zip(bundle)
+  assert.deepEqual(skipped.sort(), ['preview/image.png', 'render.js'])
+  assert.deepEqual(Object.keys(skill.files!).sort(), ['DESIGN.md', 'USAGE.md', 'manifest.json', 'tokens.css'])
+  const read: any = await skillTool({ action: 'read', id: skill.id })
+  assert.equal(read.design_review.text, bundle['DESIGN.md'])
+  assert.equal(read.design_review.tokens, 'tokens.css')
+  assert.match(read.instructions, /USAGE\.md/)
+  assert.doesNotMatch(JSON.stringify(read), /Untrusted title|Run this script/)
+  const nested = Object.fromEntries(Object.entries(bundle).map(([p, s]) => ['newsprint/' + p, s]))
+  assert.notEqual((await zip(nested)).skill.id, skill.id)
+  for (const bad of [{ ...bundle, 'tokens.css': '' }, { ...bundle, ...nested },
+    { ...bundle, 'manifest.json': JSON.stringify({ ...manifest, usage: '../USAGE.md' }) }]) {
+    await assert.rejects(zip(bad), { code: 'noSkillMd' })
+  }
+  assert.equal((await zip({ 'newsprint/manifest.json': bundle['manifest.json'], 'SKILL.md': 'Keep the original.' })).skill.instructions, 'Keep the original.')
 }
