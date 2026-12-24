@@ -685,13 +685,13 @@ def _text_lookup(fn):
 
 
 def _text_reminder(args, content):
-    # Keep only a reading target in the tool turn. Never present a partial
-    # list as a complete search or authorize edits from an earlier measurement.
+    # Keep only reading targets. Do not carry copy, dimensions or edit approval forward.
     note = {"omitted": "Recheck text in smaller batches before editing."}
     frames, width = args.get("ids"), args.get("preview_width")
-    if (not isinstance(args.get("find_text"), str) or not args["find_text"].strip()
-            or args.keys() - {"ids", "find_text", "preview_width", "page"}
-            or type(width) is not int or not 64 <= width <= 512
+    visible = args.get("exclude_hidden", False)
+    field = "find_text" if "find_text" in args else "required_text"
+    if (args.keys() - {"ids", field, "preview_width", "page", "exclude_hidden"}
+            or type(visible) is not bool or type(width) is not int or not 64 <= width <= 512
             or not isinstance(frames, list) or not 1 <= len(frames) <= 12):
         return note
     from ..api.mcp_tools.canvas import _confirmed_font_sizes, _confirmed_frame_search, _distinct_shape_ids
@@ -699,16 +699,37 @@ def _text_reminder(args, content):
     data = _parse_json(content) or {}
     if (not _distinct_shape_ids(frames) or "error" in data or data.get("cancelled")
             or data.get("status") not in (None, "ok", "success") or data.get("ok") is False
-            or data.get("success") is False or not _confirmed_frame_search(frames, data, "text_hits")
-            or not _confirmed_font_sizes(width, data)):
+            or data.get("success") is False or data.get("exclude_hidden", False) is not visible):
         return note
-    # One example, even for ties. Unmeasured frames still need to be read.
-    edges = [(edge["gap_px"], i, edge["side"]) for i, hit in enumerate(data["text_hits"], 1)
-             if (edge := hit.get("nearest_edge"))]
-    if edges:
-        _, frame, side = min(edges)
-        note["omitted"] += " Recheck the indicated frame first (1-based request order)."
-        note.update(recheck_frame=frame, side=side)
+    if field == "required_text":
+        from ..api.mcp_tools.canvas import _confirmed_text_coverage
+
+        terms = args.get(field)
+        if (not visible or not isinstance(terms, list) or not 1 <= len(terms) <= 12
+                or not all(isinstance(t, str) and t.strip() for t in terms) or len(set(terms)) != len(terms)
+                or not _confirmed_text_coverage(args, data)):
+            return note
+        sizes = ((px, i, j) for i, row in enumerate(data["text_coverage"], 1)
+                 for j, px in enumerate(row["font_px"], 1) if px is not None)
+        if smallest := min(sizes, default=None):
+            note.update(smallest_exact_frame=smallest[1], term=smallest[2])
+    else:
+        if (not isinstance(args[field], str) or not args[field].strip()
+                or not _confirmed_frame_search(frames, data, "text_hits")
+                or not _confirmed_font_sizes(width, data)):
+            return note
+        hits = list(enumerate(data["text_hits"], 1))
+        edges = [(edge["gap_px"], i, edge["side"]) for i, hit in hits if (edge := hit.get("nearest_edge"))]
+        if edges:
+            _, frame, side = min(edges)
+            note.update(recheck_frame=frame, side=side)
+        # Unfiltered font measurements can include hidden variants.
+        if visible:
+            fonts = ((px, i) for i, hit in hits for px in hit["font_px"].values())
+            if smallest := min(fonts, default=None):
+                note["smallest_font_frame"] = smallest[1]
+    if len(note) > 1:
+        note["omitted"] += " Check these examples in 1-based request order."
     return note
 
 

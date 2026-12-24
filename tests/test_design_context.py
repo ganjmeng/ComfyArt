@@ -810,6 +810,37 @@ def test_compressed_search_marks_a_frame_without_promoting_old_copy_or_bounds():
         assert set(json.loads(reduced["content"])) == {"omitted"}
 
 
+def test_visible_text_recheck_separates_small_type_from_tight_edges():
+    from ComfyArt.bot.agent_loop import _shorten_result
+
+    frames = ["shape:a", "shape:b"]
+    query = dict(ids=frames, preview_width=176, exclude_hidden=True)
+    result = dict(page="page:p", preview_width=176, exclude_hidden=True)
+
+    def reminder(args, data):
+        call, reply = step("read", "get_canvas", {**query, **args}, {**result, **data})
+        note = json.loads(_shorten_result(reply, [call])["content"])
+        assert "shape:" not in str(note) and "private" not in str(note) and "4.84" not in str(note)
+        return note
+
+    lookup = {"find_text": "private"}
+    hits = [{"frame": f, "ids": [sid], "font_px": {sid: size}}
+            for f, sid, size in zip(frames, ["shape:x", "shape:y"], [12, 4.84])]
+    hits[0]["nearest_edge"] = {"id": "shape:x", "gap_px": 1, "side": "left"}
+    note = reminder(lookup, {"text_hits": hits})
+    assert note["recheck_frame"] == 1 and note["side"] == "left" and note["smallest_font_frame"] == 2
+    for flag in (False, 1, None):
+        assert set(reminder(lookup, dict(text_hits=hits, exclude_hidden=flag))) == {"omitted"}
+
+    exact = {"required_text": ["private", "date"]}
+    rows = [dict(frame=f, exact=[0, 1], partial=[1, 0], font_px=[None, n]) for f, n in zip(frames, [9, 7])]
+    data = {**exact, "text_coverage": rows}
+    note = reminder(exact, data)
+    assert note["smallest_exact_frame"] == 2 and note["term"] == 2 and "side" not in note
+    assert set(reminder(exact, {**data, "required_text": ["date", "private"]})) == {"omitted"}
+    assert set(reminder({**exact, "exclude_hidden": False}, {**data, "exclude_hidden": False})) == {"omitted"}
+
+
 def test_only_the_latest_complete_page_batch_can_prompt_a_review():
     from ComfyArt.bot.agent_loop import _page_followup
 
