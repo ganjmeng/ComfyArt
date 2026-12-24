@@ -236,12 +236,13 @@ def _transient_preview(image, scan_box):
 
 
 class _PreviewRuns:
-    """Track consecutive identical scan previews without retaining any extra images."""
+    """Track holds and reversals with at most one extra 128x128 scan preview."""
 
     def __init__(self):
         self.length = self.longest = 0
         self.first = self.last = self.duration = 0
         self.best = self.timed = None
+        self.before = self.held = None
 
     def _close_run(self, end_s):
         # The next distinct frame ends a run. At video EOF only the final
@@ -265,6 +266,20 @@ class _PreviewRuns:
     def observe(self, previews, start_s):
         # PIL equality includes changing APNG delay and disposal metadata. Compare RGB alone.
         if len(previews) < 2 or previews[-1].tobytes() != previews[-2].tobytes():
+            # A -> B -> B -> A has no three-frame flash. Compare a complete
+            # hold with its distinct neighbors, separately from single frames.
+            if self.length >= 2 and self.before is not None:
+                image, before_s = self.before
+                score, x, y = _reversal(image, previews[-2], previews[-1])
+                if before_s >= 0 and score and (self.held is None or score > self.held[0]):
+                    self.held = score, x, y, {
+                        "frames": self.length,
+                        "duration_ms": round(float((start_s - self.first) * 1000), 3),
+                        "at_s": [float((before_s + self.first) / 2), float((self.first + start_s) / 2),
+                                 math.nextafter(float(start_s), math.inf)],
+                    }
+            if len(previews) >= 2:
+                self.before = previews[-2], self.last
             self._close_run(start_s)
             self.length, self.first = 1, start_s
         else:
@@ -310,18 +325,24 @@ def transient_frames(path: str, *, scan_box=None, matte: str | None = None, meta
         score, x, y, chosen = best
         frames = [(float((f.pts - origin) * stream.time_base),
                    _display_frame(f, stream, matte=matte, metadata=metadata)) for f in chosen]
-        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs.report())
+        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs)
         return frames, video_duration(container, origin, last=frame, metadata=metadata), report
 
 
-def _transient_report(count, size, score, x, y, scan_box, repeated):
+def _transient_report(count, size, score, x, y, scan_box, runs, end_s=None):
     left, top, right, bottom = scan_box or (0, 0, *size)
     w, h = right - left, bottom - top
     if min(w, h) < 8:
         raise ValueError("transient requires a fixed display size of at least 8x8")
-    box = [left + x * w // 8, top + y * h // 8, left + (x + 1) * w // 8, top + (y + 1) * h // 8]
-    report = {"frames_scanned": count, "score": score, "box_px": box if score else None}
-    report.update(repeated)
+
+    def box(col, row):
+        return [left + col * w // 8, top + row * h // 8, left + (col + 1) * w // 8, top + (row + 1) * h // 8]
+
+    report = {"frames_scanned": count, "score": score, "box_px": box(x, y) if score else None}
+    report.update(runs.report(end_s))
+    if runs.held:
+        strength, col, row, hold = runs.held
+        report["held_reversal"] = {**hold, "score": strength, "box_px": box(col, row)}
     if scan_box is not None:
         report["scan_px"] = scan_box
     return report
@@ -568,7 +589,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
     if transient:
         candidate = _transient_report(n, frames[0][1].size, score, x, y, scan_box,
-                                      runs.report(Fraction(elapsed, 1000)))
+                                      runs, Fraction(elapsed, 1000))
     animation = {"cycle_frames": n, "preview_matte": matte}
     if profile:
         animation["preview_icc"] = "converted_to_srgb" if transform is not None else "unapplied"

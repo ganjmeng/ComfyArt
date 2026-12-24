@@ -71,7 +71,7 @@ async def test_video_review_sees_alpha_only_flash(fresh_user_dir):
         stream = out.add_stream("ffv1", rate=4)
         codec = stream.codec_context
         codec.width, codec.height, codec.pix_fmt = 65, 48, "bgra"
-        for tick, alpha in enumerate((0, 0, 128, 0)):
+        for tick, alpha in enumerate((0, 0, 128, 0, 0, 255, 255, 0)):
             # Constant RGB. Only the opacity of the mark changes.
             row = bytes((24, 48, 96, alpha)) * 65
             frame = av.VideoFrame(65, 48, "bgra")
@@ -89,8 +89,15 @@ async def test_video_review_sees_alpha_only_flash(fresh_user_dir):
     assert visible["preview_matte"] == "#ffffff"
     assert visible["frames_at_s"] == [0.25, 0.5, 0.75]
     assert visible["transient"]["score"] == 116
+    # The stronger change lasts two frames. The single-frame sheet stays on
+    # the first flash, with separate seek times to inspect the held one.
+    hold = visible["transient"]["held_reversal"]
+    assert (hold["frames"], hold["duration_ms"], hold["score"]) == (2, 500, 231)
+    check = await view({"url": args["url"], "matte": "#ffffff", "at_s": hold["at_s"]})
+    assert check["frames_at_s"] == [1, 1.5, 1.75]
     hidden = await view({**args, "matte": "#603018"})
     assert hidden["transient"]["score"] == 0
+    assert "held_reversal" not in hidden["transient"]
 
 
 async def test_view_video_uses_video_duration_with_an_audio_tail(fresh_user_dir):

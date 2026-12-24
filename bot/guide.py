@@ -242,6 +242,8 @@ AGENT_GUIDE = (
     "at the same times on each requested color. Keep matte when checking details and the loop seam. "
     "If a brief flash is suspected, use view_video(url, transient=true) and compare the middle "
     "frame to both neighbors. A candidate alone neither proves a defect nor rules out others. "
+    "For transient.held_reversal, recheck its at_s list on the same matte. Look for details that "
+    "change for multiple frames then revert, even when the single-frame score is zero. "
     "If motion elsewhere masks a suspected local flash, repeat with transient=true, crop and "
     "scan_crop=true. Verify transient.scan_px matches crop_px. Compare the three images in context. "
     "For unexpected pauses compare longest_hold.duration_ms to median_ms and inspect at_s=[longest_hold.at_s]. "
