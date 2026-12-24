@@ -31,6 +31,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:pill': { type: 'ca-vector', x: 140, y: 2230, w: 320, h: 80 },
   'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
   'shape:g1': { type: 'frame', x: 0, y: 2600, w: 400, h: 300 },
+  'shape:veil': { type: 'ca-vector', x: 230, y: 2740, w: 120, h: 80 },
   'shape:g2': { type: 'frame', x: 0, y: 3000, w: 400, h: 300 },
   'shape:badge': { type: 'ca-vector', x: 240, y: 2620, w: 120, h: 60 },
   'shape:orb': { type: 'ca-vector', x: 240, y: 3020, w: 100, h: 120 },
@@ -79,19 +80,22 @@ Object.assign(props, {
     opaqueStops[0], { offset: 0.35, color: '#FF8844' }, opaqueStops[1],
   ] },
   'shape:rotated-parent': { ...gradient, angle: 0, stops: opaqueStops },
-  'shape:translucent': { ...gradient, angle: 90, stops: opaqueStops },
+  'shape:veil': { ...gradient, angle: 0, stops: [
+    { offset: 0, color: '#2040A004' }, { offset: 0.5, color: '#E0408080' }, { offset: 1, color: '#50B070CC' },
+  ] },
+  'shape:translucent': { ...gradient, angle: 90, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'center' },
 })
 const children: Record<string, string[]> = {
   'shape:f3': ['shape:t1', 'shape:r1', 'shape:t2'],
   'shape:f4': ['shape:bleed', 'shape:pill', 'shape:ring', 'shape:caption'],
-  'shape:g1': ['shape:horizontal', 'shape:badge', 'shape:radial', 'shape:rotated-parent'],
+  'shape:g1': ['shape:horizontal', 'shape:badge', 'shape:radial', 'shape:rotated-parent', 'shape:veil'],
   'shape:g2': ['shape:vertical', 'shape:orb', 'shape:inset', 'shape:diagonal', 'shape:translucent'],
 }
 const fills: Record<string, string> = { 'shape:f3': '#172a46', 'shape:f4': '#defabc' }
 const toImageCalls: unknown[] = []
 const editor = {
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
-    rotation: 0, opacity: id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
+    rotation: 0, opacity: id === 'shape:veil' ? 0.78125 : id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   // The rich title and rectangle inherit opposite quarter turns. Only page bounds swap axes.
   getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' ? { a: 0, b: -1 }
     : s.id === 'shape:r1' ? { a: 0, b: 1 } : { a: 1, b: 0 },
@@ -105,6 +109,7 @@ const editor = {
   },
   getShapeAncestors: (ref: string | { id: string }) => {
     const id = typeof ref === 'string' ? ref : ref.id
+    if (id === 'shape:veil') return [{ meta: {}, rotation: 0, opacity: 0.8 }]
     if (id === 'shape:r1') return [{ meta: {}, rotation: Math.PI / 2, opacity: 0.5 }]
     return id === 'shape:rotated-parent' ? [{ meta: {}, rotation: Math.PI / 4, opacity: 1 }] : []
   },

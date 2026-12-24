@@ -129,14 +129,16 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, d
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const PART = /^ppt\/(slides|slideLayouts|slideMasters|notesSlides)\/[^/]+\.xml$/
 
-type VectorPaints = Map<string, VectorShape['props']>
+type VectorPaints = Map<string, { props: VectorShape['props']; opacity: number }>
 
-function nativeRamp(editor: Editor, s: VectorShape) {
+function nativeRamp(editor: Editor, s: VectorShape, opacity: number) {
   const p = s.props
   if (p.fillType !== 'linear' || !Number.isFinite(p.angle) || !(p.w > 0 && p.h > 0) || p.stops.length < 2) return false
   // Impress centers DrawingML inset pens. Preserve the original gradient bounds.
-  if (p.stroke && p.strokeWidth && p.strokeAlign === 'inside') return false
-  if ([s, ...editor.getShapeAncestors(s.id)].some(a => a.rotation || a.opacity < 1)) return false
+  // A translucent stroke overlaps the fill. Fading both separately would
+  // double-paint their intersection instead of fading the finished object.
+  if (p.stroke && p.strokeWidth && (p.strokeAlign === 'inside' || opacity < 1)) return false
+  if (editor.getShapeAncestors(s.id).some(a => a.rotation)) return false
   return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stop.color))
 }
 
@@ -193,8 +195,9 @@ function applyVectorPaints(doc: Document, paints: VectorPaints) {
   for (const sp of Array.from(doc.getElementsByTagNameNS(ns, 'sp'))) {
     const name = sp.getElementsByTagNameNS(ns, 'cNvPr')[0]?.getAttribute('name')
     if (!name) continue
-    const paint = paints.get(name)
-    if (!paint) continue
+    const entry = paints.get(name)
+    if (!entry) continue
+    const { props: paint, opacity } = entry
     let props = sp.getElementsByTagNameNS(ns, 'spPr')[0]
     if (paint.stroke && paint.strokeWidth) {
       if (paint.strokeAlign === 'inside') props.getElementsByTagNameNS(A_NS, 'ln')[0].setAttribute('algn', 'in')
@@ -216,7 +219,7 @@ function applyVectorPaints(doc: Document, paints: VectorPaints) {
       stop.setAttribute('pos', String(Math.round((0.5 + (offset - 0.5) / span) * 100000)))
       const rgb = stop.appendChild(node('srgbClr'))
       rgb.setAttribute('val', hex(color))
-      rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(color) * 100000)))
+      rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(color) * opacity * 100000)))
     }
     const line = fill.appendChild(node('lin'))
     line.setAttribute('ang', String(Math.round((degrees + 360) * 60000) % 21600000))
@@ -373,14 +376,14 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
   if (s.type === VECTOR) {
     const p = (s as VectorShape).props
     const simple = (p.kind === 'rect' || p.kind === 'ellipse') && p.dash === 'solid' && p.blend === 'normal'
-    if (simple && (p.fillType === 'solid' || nativeRamp(editor, s as VectorShape))) {
+    if (simple && (p.fillType === 'solid' || nativeRamp(editor, s as VectorShape, opacity))) {
       const ramp = p.fillType === 'linear'
       // A gradient changes only the fill. Keep the same geometry as a solid shape.
       const stroke = p.stroke ? p.strokeWidth : 0
       const outside = p.strokeAlign === 'outside'
       const aligned = stroke && (p.strokeAlign === 'inside' || (outside && p.fill && alphaOf(p.fill) > 0))
       const objectName = ramp || aligned ? (ramp ? 'Gradient ' : 'Outline ') + (paints.size + 1) : undefined
-      if (objectName) paints.set(objectName, p)
+      if (objectName) paints.set(objectName, { props: p, opacity })
       const fill = ramp ? p.stops[0].color : p.fill
       // PptxGenJS expects inches and computes the DrawingML adjustment itself.
       const radius = p.kind === 'rect' ? Math.max(0, Math.min(p.radius, p.w / 2, p.h / 2)) : 0

@@ -332,7 +332,12 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
             slide = ET.fromstring(deck.read(name))
             shapes = slide.findall(".//p:sp/p:spPr", ns)
             if angle == 0:
-                shape, extra = shapes
+                shape, extra, veil = shapes
+                # Compose stop, layer and parent alpha before rounding to DrawingML units.
+                assert [(s.get("pos"), s.find("a:srgbClr/a:alpha", ns).get("val"))
+                        for s in veil.findall("a:gradFill/a:gsLst/a:gs", ns)] == [
+                    ("0", "980"), ("50000", "31373"), ("100000", "50000"),
+                ]
                 line = extra.find("a:ln", ns)
             else:
                 shape, outline, extra, diagonal = shapes
