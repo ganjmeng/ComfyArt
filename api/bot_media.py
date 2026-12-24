@@ -423,15 +423,20 @@ def loop_review(path: str, *, matte: str | None = None,
         return frames, duration, _longest_hold(edges, includes_last=False)
 
 
+def _animation_matte(matte):
+    if not isinstance(matte, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", matte):
+        raise ValueError("matte must be a solid #RRGGBB color")
+    return matte.lower()
+
+
 def animated_image(path: str, *, boundary=False, transient=False, scan_box=None, count=8,
                    start=0.0, end=None, at_s=None, matte="#e5e5e5"):
     """Inspect one playback cycle. Dispatch by signature, including APNG stored as .png."""
-    if not isinstance(matte, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", matte):
-        raise ValueError("matte must be a solid #RRGGBB color")
+    matte = _animation_matte(matte)
     with _open_animation(path) as im:
         if im is None:
             return None
-        return _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte.lower())
+        return _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte)
 
 
 def motion_preview(url: str) -> bool:
@@ -519,7 +524,7 @@ def _load_animation_frame(im):
         im.load()
 
 
-def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte):
+def _animation_preview(im, matte):
     profile = im.info.get("icc_profile")
     transform = preview_transform(profile, "RGBA")
 
@@ -540,6 +545,27 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         frame.paste(rgba, mask=rgba.getchannel("A"))
         return frame
 
+    animation = {"preview_matte": matte}
+    if profile:
+        animation["preview_icc"] = "converted_to_srgb" if transform is not None else "unapplied"
+    if im.format == "PNG" and im.info.get("default_image"):
+        animation["has_fallback_poster"] = True
+    return visible, animation
+
+
+def animation_poster(path: str, matte="#e5e5e5"):
+    """Decode the still shown by non-animating readers, outside the playback clock."""
+    matte = _animation_matte(matte)
+    with _open_animation(path) as im:
+        if im is None or im.format != "PNG" or not im.info.get("default_image"):
+            raise ValueError("poster_only requires an APNG with a separate fallback poster")
+        im.load()
+        visible, metadata = _animation_preview(im, matte)
+        return visible(), metadata
+
+
+def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte):
+    visible, animation = _animation_preview(im, matte)
     # GIF counts repeats after the first play. APNG and WebP count total plays.
     # A GIF without a loop extension plays once. Explicit zero means forever.
     plays = im.info.get("loop")
@@ -550,7 +576,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
             plays += 1
 
     # The optional APNG fallback poster has no place on the playback clock.
-    first = int(im.format == "PNG" and im.info.get("default_image", False))
+    first = int("has_fallback_poster" in animation)
     size = im.size
 
     def clear_poster():
@@ -620,9 +646,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     if transient:
         candidate = _transient_report(n, frames[0][1].size, score, x, y, scan_box,
                                       runs, Fraction(elapsed, 1000))
-    animation = {"cycle_frames": n, "preview_matte": matte}
-    if profile:
-        animation["preview_icc"] = "converted_to_srgb" if transform is not None else "unapplied"
+    animation["cycle_frames"] = n
     if isinstance(plays, int):
         animation["play_count"] = plays
     if boundary:

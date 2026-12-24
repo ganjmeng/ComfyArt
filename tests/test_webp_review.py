@@ -159,6 +159,19 @@ async def test_view_video_reviews_animation_clock(fresh_user_dir, extension):
     result = await TOOLS["view_video"]["handler"]({"url": url, "at_s": times})
     assert result["cycle_frames"] == 3
     assert result["duration_s"] == 0.44
+    inspect = TOOLS["view_video"]["handler"]
+    if extension == "png":
+        assert result["has_fallback_poster"] is True
+        still_preview = await inspect({"url": url, "poster_only": True})
+        assert still_preview["poster_only"] and "frames_at_s" not in still_preview
+        with Image.open(io.BytesIO(base64.b64decode(still_preview["_images"][0]["data"]))) as cover:
+            assert cover.getpixel((16, 24)) == pytest.approx((245, 220, 25), abs=4)
+        with pytest.raises(ValueError, match="poster_only"):
+            await inspect({"url": url, "poster_only": True, "at_s": [0]})
+    else:
+        assert "has_fallback_poster" not in result
+        with pytest.raises(ValueError, match="poster_only"):
+            await inspect({"url": url, "poster_only": True})
     assert result["play_count"] == (2 if extension == "gif" else 1)
     assert "seam_timing_ms" not in result
     seam = await TOOLS["view_video"]["handler"]({"url": url, "loop_boundary": True})

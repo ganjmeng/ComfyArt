@@ -2,7 +2,7 @@ import asyncio
 import math
 
 from .._common import view_path
-from ..bot_media import animated_image, contact_sheet, jpeg, loop_change, loop_reversal, loop_review, transient_frames, video_frames
+from ..bot_media import animated_image, animation_poster, contact_sheet, jpeg, loop_change, loop_reversal, loop_review, transient_frames, video_frames
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
@@ -29,6 +29,19 @@ def _review_motion(path, *, transient=False, boundary=False, scan_box=None, **sa
     return frames, duration, None, metadata
 
 
+def _review_poster(path, box, **options):
+    image, metadata = animation_poster(path, **options)
+    result = {**metadata, "poster_only": True, "source_px": list(image.size)}
+    if box:
+        if box[2] > image.width or box[3] > image.height:
+            raise ValueError("crop must fit the displayed poster")
+        image = image.crop(box)
+        result["crop_px"] = box
+    preview = jpeg(image, SHEET_PX)
+    result["_images"] = [{"data": preview["data"], "mime": preview["media_type"]}]
+    return result
+
+
 async def _view_video(args: dict) -> dict:
     path = view_path(str(args.get("url") or ""))
     box = None
@@ -39,6 +52,14 @@ async def _view_video(args: dict) -> dict:
             raise ValueError("crop requires nonnegative integer x/y and positive integer width/height")
         x, y = rect["x"], rect["y"]
         box = [x, y, x + rect["width"], y + rect["height"]]
+    poster = args.get("poster_only", False)
+    if not isinstance(poster, bool):
+        raise ValueError("poster_only must be a boolean")
+    if poster:
+        if args.keys() - {"url", "poster_only", "matte", "crop"}:
+            raise ValueError("use poster_only only with url and optional crop and matte")
+        options = {"matte": args["matte"]} if "matte" in args else {}
+        return await asyncio.to_thread(_review_poster, path, box, **options)
     scan = args.get("scan_crop", False)
     if not isinstance(scan, bool) or (scan and (args.get("transient") is not True or not box)):
         raise ValueError("scan_crop requires transient=true and a crop")
@@ -113,6 +134,8 @@ TOOLS: dict[str, dict] = {
         "description": (
             "Look inside a video or one animated WebP, GIF or APNG cycle (2-900 frames, up to 64 MiB, "
             "8,847,360 pixels/frame, separate poster excluded). "
+            "has_fallback_poster=true means an APNG includes a separate static image. "
+            "Pass poster_only=true with url and optional crop and matte to inspect it without timestamps. "
             "For animated images and video decoded with alpha, matte sets a #RRGGBB background for preview "
             "and visual checks (default #e5e5e5). preview_matte reports the color. The file is unchanged. "
             "For tagged animations preview_icc reports converted_to_srgb before compositing or unapplied. "
@@ -174,6 +197,7 @@ TOOLS: dict[str, dict] = {
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},
             "matte": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+            "poster_only": {"type": "boolean"},
             "transient": {"type": "boolean"}, "scan_crop": {"type": "boolean"},
             "crop": {"type": "object", "properties": _RECT, "required": list(_RECT), "additionalProperties": False},
             "at_s": {"type": "array", "items": {"type": "number", "minimum": 0},

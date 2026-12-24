@@ -238,6 +238,8 @@ AGENT_GUIDE = (
     "results even if suggestions are missing. Skip previews already inspected. Identify unverified items. "
     "Check stills individually at each required thumbnail size before reviewing a contact sheet. "
     "For animated WebP, GIF or APNG, inspect the returned URL with view_video. "
+    "If has_fallback_poster is true, check view_video(url, poster_only=true) against the brief too. "
+    "A static preview can show different lettering or artwork from playback. "
     "For transparent artwork set matte to the intended solid background. Check the mark and lettering "
     "at the same times on each requested color. Keep matte when checking details and the loop seam. "
     "If a brief flash is suspected, use view_video(url, transient=true) and compare the middle "
