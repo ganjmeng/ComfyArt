@@ -1845,7 +1845,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result.pop("navigation_checked", None)
                 result.pop("link_ids_checked", None)
                 result["navigation_unverified"] = (
-                    "Inline styles may hide a required label or block a link or destination. Keep the placed id. "
+                    "Inline styles or a closed dialog or popover may hide a label, link or destination. Keep the placed id. "
                     "Check visibility and tap through each menu at its intended width."
                     if nav_style else "Check unavailable. Keep the placed id and inspect manually.")
         if thumbnail:
@@ -3167,6 +3167,7 @@ SPECS: dict[str, dict] = {
          "width": _POINT, "height": _POINT, "check_navigation": {"type": "boolean", "description":
              "Before placement require one device-width viewport in head, no base and at least one a[data-nav]. "
              "Each marked link must point to a unique local id without onclick, download or a different target. "
+             "Fragment links do not open a closed dialog or popover. Check navigation_unverified. "
              "checked_links counts static links only. Visibility and interactions remain untested."},
          "skill_images": {"type": "array", "minItems": 1, "maxItems": 12, "items": _SKILL_IMAGE,
              "description": "Offline static pages only. Embed approved installed raster originals (4 MiB total) "

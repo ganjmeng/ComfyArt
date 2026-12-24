@@ -180,6 +180,17 @@ async function main() {
   assert.throws(() => checkCompact(compactLink('', '<span inert>More</span>')), /label.*small/)
   assert.equal(checkCompact(`<span inert>${navLink}</span><details><summary>Menu</summary>${navLink}</details>`), 3)
 
+  // A hash match is not enough to open a dialog or popover. Keep native disclosure menus.
+  for (const target of ['<dialog id="details"></dialog>', '<aside popover>' + reveal + '</aside>']) {
+    const page = navPage(wideNav + smallNav + target)
+    assert.equal(checkPageNavigation(page), undefined)
+    assert.equal(checkPageNavigation(page, requiredNavigation), undefined)
+  }
+  assert.equal(checkPageNavigation(navPage(navLink + '<dialog open>' + navTarget + '</dialog>')), 1)
+  const drawer = '<dialog>' + navLink + '</dialog>'
+  assert.equal(checkCompact(drawer), undefined)
+  assert.equal(checkCompact(drawer + navLink), 3)
+
   const blocked = compactLink('style="pointer-events:none"', 'Details')
   assert.equal(checkCompact(blocked), undefined)
   assert.equal(checkCompact(compactLink('', '<span style="opacity:0">Details</span>')), undefined)

@@ -1311,7 +1311,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       return { id, ...tables, ...copy, ...(actions !== undefined && { checked_actions: actions }),
         ...(checked !== undefined && { checked_links: checked }),
         ...(args.required_actions && actions === undefined && { action_style_review: true }),
-        ...(required && checked === undefined && { navigation_style_review: true }),
+        ...(args.check_navigation === true && checked === undefined && { navigation_style_review: true }),
         ...(required && checked !== undefined && { navigation_checked: true }),
         ...(required?.link_ids && checked !== undefined && { link_ids_checked: true }) }
     }

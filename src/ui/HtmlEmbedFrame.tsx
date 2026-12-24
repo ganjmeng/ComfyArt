@@ -115,22 +115,25 @@ export function pageImageSlots(source: string, count: number) {
 
 type PageSource = string | DefaultTreeAdapterTypes.Document
 
+// A fragment can reveal folded details, but cannot open these overlays.
+function closedOverlay(node: PageElement) {
+  return node.namespaceURI === html.NS.HTML && (
+    node.attrs.some(a => !a.namespace && a.name === 'popover')
+    || (node.tagName === 'dialog' && !node.attrs.some(a => !a.namespace && a.name === 'open')))
+}
+
 // Source state only. A matching label can require an extra interaction.
 // In a closed details only the first direct HTML summary stays exposed.
 function behindDisclosure(element: PageElement) {
   let branch: PageElement | undefined
   let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
-    if (node.namespaceURI === html.NS.HTML) {
-      if (node.attrs.some(a => !a.namespace && a.name === 'popover')) return true
-      if (!node.attrs.some(a => !a.namespace && a.name === 'open')) {
-        if (node.tagName === 'dialog') return true
-        if (node.tagName === 'details') {
-          const first = node.childNodes.find(child => 'tagName' in child
-            && child.namespaceURI === html.NS.HTML && child.tagName === 'summary')
-          if (!branch || first !== branch) return true
-        }
-      }
+    if (closedOverlay(node)) return true
+    if (node.namespaceURI === html.NS.HTML && node.tagName === 'details'
+      && !node.attrs.some(a => !a.namespace && a.name === 'open')) {
+      const first = node.childNodes.find(child => 'tagName' in child
+        && child.namespaceURI === html.NS.HTML && child.tagName === 'summary')
+      if (!branch || first !== branch) return true
     }
     branch = node
     node = node.parentNode
@@ -471,7 +474,8 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
   }
   type Menu = Map<string, PageElement[]>
   const menus = new Map<string, Menu>()
-  const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Menu }[] = [
+  const obscured = new Set<PageElement>()
+  const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Menu; overlay?: boolean }[] = [
     { node: typeof source === 'string' ? parseCheckedPage(source) : source },
   ]
   const ids = new Map<string, PageElement | null>()
@@ -481,6 +485,7 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
   while (pending.length) {
     const entry = pending.pop()!
     const { node } = entry
+    const overlay = entry.overlay || ('tagName' in node && closedOverlay(node))
     let menu = entry.menu
     if (required && 'tagName' in node && node.namespaceURI === html.NS.HTML && node.tagName === 'nav') {
       // A nested nav owns its links, even if it isn't one of the requested menus.
@@ -492,12 +497,13 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
       }
     }
     if ('childNodes' in node) {
-      for (let i = node.childNodes.length - 1; i >= 0; i--) pending.push({ node: node.childNodes[i], menu })
+      for (let i = node.childNodes.length - 1; i >= 0; i--) pending.push({ node: node.childNodes[i], menu, overlay })
     }
     if (!('tagName' in node)) continue
     const { attrs } = node
     const attr = (key: string) => attrs.find(a => !a.namespace && a.name === key)?.value
     const id = attr('id')
+    if (overlay && (id || node.tagName === 'a')) obscured.add(node)
     if (id) ids.set(id, ids.has(id) ? null : node)
     if (node.namespaceURI === html.NS.HTML) {
       const name = node.tagName === 'a' && attr('name')
@@ -532,15 +538,17 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     throw new Error('Use one viewport meta in head with width=device-width')
   }
   if (!targets.length) throw new Error('Mark same-page links with a[data-nav] and href="#id"')
+  let review = false
   for (const [i, { raw, target }] of targets.entries()) {
     // A literal percent-encoded id or legacy anchor can win before UTF-8 decoding.
     const anchor = namedAnchors.get(raw)
     if (raw !== target && (ids.has(raw) || (anchor && anchor !== ids.get(target)))) {
       throw new Error(`Ambiguous encoded destination for a[data-nav] link ${i + 1}`)
     }
-    if (!ids.get(target)) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
+    const destination = ids.get(target)
+    if (!destination) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
+    if (obscured.has(destination)) review = true
   }
-  let review = false
   if (required) {
     for (const [row, id] of required.nav_ids.entries()) {
       const links = menus.get(id)
@@ -565,7 +573,7 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
           }
           throw new Error('Add a text label or aria-label to an enabled, exposed link to "#' + target + '" in nav "' + id + '"')
         }
-        if (!barriers.includes(undefined)) review = true
+        if (!barriers.some((reason, i) => !reason && !obscured.has(candidates[i]))) review = true
       }
     }
   }
