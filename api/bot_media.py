@@ -413,14 +413,17 @@ def _open_animation(path):
             raise ValueError(f"cannot decode animated {fmt}") from exc
 
 
-def _animation_transform(profile):
-    """Compile once per animation. A missing CMS or unusable profile is not a decode failure."""
+def preview_transform(profile, mode):
+    """Share the sRGB conversion across thumbnails and all frames of a review."""
+    if not profile:
+        return None
     try:
         from PIL import ImageCms
     except ImportError:
         return None
     try:
-        return ImageCms.buildTransform(io.BytesIO(profile), ImageCms.createProfile("sRGB"), "RGBA", "RGBA")
+        target = "RGBA" if mode == "RGBA" else "RGB"
+        return ImageCms.buildTransform(io.BytesIO(profile), ImageCms.createProfile("sRGB"), mode, target)
     except (ImageCms.PyCMSError, OSError, ValueError, TypeError):
         return None
 
@@ -441,7 +444,7 @@ def _load_animation_frame(im):
 
 def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, matte):
     profile = im.info.get("icc_profile")
-    transform = _animation_transform(profile) if profile else None
+    transform = preview_transform(profile, "RGBA")
 
     # Keep seek, disposal and poster clearing in encoded coordinates. Apply EXIF
     # only to completed frames, before scanning or cropping in display pixels.

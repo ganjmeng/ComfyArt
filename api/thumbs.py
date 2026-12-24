@@ -7,7 +7,7 @@ from aiohttp import web
 from PIL import Image, ImageOps
 
 from ._common import app_path, routes, view_path
-from .bot_media import VIDEO_EXT, video_frames
+from .bot_media import VIDEO_EXT, preview_transform, video_frames
 from .svg_image import isolated_admit, read_limited
 
 SIZES = (256, 512, 1024)
@@ -19,6 +19,27 @@ def _size(max_edge: int) -> int:
     return next((s for s in SIZES if max_edge <= s), SIZES[-1])
 
 
+def _thumbnail(im: Image.Image, size: int) -> Image.Image:
+    # WebP previews carry no source profile. Preserve the original channels
+    # through downsampling, then convert only the bounded pixels to sRGB.
+    alpha = "A" in im.getbands() or "transparency" in im.info
+    mode = "RGBA" if alpha else "RGB"
+    source = {"L": "L", "LA": "L", "CMYK": "CMYK"}.get(im.mode, mode)
+    transform = preview_transform(im.info.get("icc_profile"), source)
+    if transform is not None:
+        mode = "LA" if source == "L" and alpha else source
+    if im.mode != mode:
+        im = im.convert(mode)
+    im.thumbnail((size, size), Image.LANCZOS)
+    if transform is None:
+        return im
+    if mode == "LA":
+        rgb = transform.apply(im.getchannel("L"))
+        rgb.putalpha(im.getchannel("A"))
+        return rgb
+    return transform.apply(im)
+
+
 def thumb_for(url: str, max_edge: int) -> str:
     src = view_path(url)
     if src.lower().endswith(".svg"):
@@ -26,7 +47,7 @@ def thumb_for(url: str, max_edge: int) -> str:
     size = _size(max_edge)
     video = src.lower().endswith(VIDEO_EXT)
     st = os.stat(src)
-    version = "|display-v2" if video else ""
+    version = "|display-v2" if video else "|srgb-v1"
     key = hashlib.sha1(f"{src}|{st.st_size}|{st.st_mtime_ns}|{size}{version}".encode()).hexdigest()
     dest = app_path("thumbs", f"{key}.webp")
     if os.path.isfile(dest):
@@ -34,9 +55,7 @@ def thumb_for(url: str, max_edge: int) -> str:
     with (video_frames(src, 1)[0][0][1] if video else Image.open(src)) as im:
         if not video and not getattr(im, "is_animated", False) and max(im.size) <= size * SKIP_FACTOR:
             return src
-        im = ImageOps.exif_transpose(im)
-        im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
-        im.thumbnail((size, size), Image.LANCZOS)
+        im = _thumbnail(ImageOps.exif_transpose(im), size)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         tmp = f"{dest}.{uuid.uuid4().hex[:8]}.tmp"
         im.save(tmp, format="WEBP", quality=QUALITY)
