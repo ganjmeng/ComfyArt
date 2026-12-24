@@ -335,7 +335,14 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
                 shape, extra = shapes
                 line = extra.find("a:ln", ns)
             else:
-                shape, outline, extra = shapes
+                shape, outline, extra, diagonal = shapes
+                # 45° in the SVG unit box becomes atan(200/150) on this slide.
+                ramp = diagonal.find("a:gradFill", ns)
+                assert ramp.find("a:lin", ns).attrib == {"ang": "3187806", "scaled": "0"}
+                assert [(s.get("pos"), s.find("a:srgbClr", ns).get("val"))
+                        for s in ramp.findall("a:gsLst/a:gs", ns)] == [
+                    ("14645", "112233"), ("39393", "FF8844"), ("85355", "AABBCC"),
+                ]
                 assert slide.findall(".//p:grpSp/p:sp/p:spPr", ns) == [outline, extra]
                 assert outline.find("a:noFill", ns) is not None
                 assert extra.find("a:ln/a:noFill", ns) is not None
@@ -359,7 +366,7 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
                 alpha = color.find("a:alpha", ns)
                 actual_stops.append((int(stop.get("pos")), color.get("val"), 100000 if alpha is None else int(alpha.get("val"))))
             assert actual_stops == stops
-            assert len(slide.findall(".//p:pic", ns)) == (2 if angle == 0 else 3)
+            assert len(slide.findall(".//p:pic", ns)) == 2
     assert [call["ids"] for call in exported_gradient["calls"]] == [
-        ["shape:radial"], ["shape:rotated-parent"], ["shape:inset"], ["shape:diagonal"], ["shape:translucent"],
+        ["shape:radial"], ["shape:rotated-parent"], ["shape:inset"], ["shape:translucent"],
     ]

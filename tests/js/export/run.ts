@@ -75,7 +75,9 @@ Object.assign(props, {
     { offset: 1, color: '#AABBCC00' }, { offset: 0, color: '#112233' }, { offset: 0.25, color: '#44556680' },
   ] },
   'shape:inset': { ...gradient, angle: 0, stops: opaqueStops, stroke: '#172941', strokeWidth: 4, strokeAlign: 'inside' },
-  'shape:diagonal': { ...gradient, angle: 45, stops: opaqueStops },
+  'shape:diagonal': { ...gradient, angle: 45, stops: [
+    opaqueStops[0], { offset: 0.35, color: '#FF8844' }, opaqueStops[1],
+  ] },
   'shape:rotated-parent': { ...gradient, angle: 0, stops: opaqueStops },
   'shape:translucent': { ...gradient, angle: 90, stops: opaqueStops },
 })

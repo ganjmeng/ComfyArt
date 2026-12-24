@@ -129,13 +129,11 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, d
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const PART = /^ppt\/(slides|slideLayouts|slideMasters|notesSlides)\/[^/]+\.xml$/
 
-// SVG objectBoundingBox and DrawingML share the same endpoints on the axes.
-// Other angles, effects and transformed groups keep the existing raster path.
 type VectorPaints = Map<string, VectorShape['props']>
 
 function nativeRamp(editor: Editor, s: VectorShape) {
   const p = s.props
-  if (p.fillType !== 'linear' || p.angle % 90 !== 0 || p.stops.length < 2) return false
+  if (p.fillType !== 'linear' || !Number.isFinite(p.angle) || !(p.w > 0 && p.h > 0) || p.stops.length < 2) return false
   // Impress centers DrawingML inset pens. Preserve the original gradient bounds.
   if (p.stroke && p.strokeWidth && p.strokeAlign === 'inside') return false
   if ([s, ...editor.getShapeAncestors(s.id)].some(a => a.rotation || a.opacity < 1)) return false
@@ -207,15 +205,21 @@ function applyVectorPaints(doc: Document, paints: VectorPaints) {
     const solid = props.getElementsByTagNameNS(A_NS, 'solidFill')[0]
     const fill = node('gradFill')
     const list = fill.appendChild(node('gsLst'))
+    // SVG uses unit-box coordinates. DrawingML uses a physical normal
+    // spanning the entire rectangle, including the corners beyond SVG's stops.
+    const radians = paint.angle % 360 * Math.PI / 180
+    const x = Math.cos(radians), y = Math.sin(radians)
+    const span = Math.abs(x) + Math.abs(y)
+    const degrees = Math.atan2(y / paint.h, x / paint.w) * 180 / Math.PI
     for (const { color, offset } of [...paint.stops].sort((a, b) => a.offset - b.offset)) {
       const stop = list.appendChild(node('gs'))
-      stop.setAttribute('pos', String(Math.round(offset * 100000)))
+      stop.setAttribute('pos', String(Math.round((0.5 + (offset - 0.5) / span) * 100000)))
       const rgb = stop.appendChild(node('srgbClr'))
       rgb.setAttribute('val', hex(color))
       rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(color) * 100000)))
     }
     const line = fill.appendChild(node('lin'))
-    line.setAttribute('ang', String(((paint.angle % 360 + 360) % 360) * 60000))
+    line.setAttribute('ang', String(Math.round((degrees + 360) * 60000) % 21600000))
     line.setAttribute('scaled', '0')
     props.replaceChild(fill, solid)
     changed = true
