@@ -680,10 +680,10 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
   const ink = hexPaint(readableTextColor(color))
   const at = siblings.indexOf(shape.id)
   if (ink === undefined || at < 0) return false
-  const faint = (fill: string) => lowTextContrast(ink, hexPaint(fill), shape.opacity)
+  const overlays: NonNullable<typeof ink>[] = []
 
-  // Only use the first intersecting layer behind the label. Test containment
-  // in that sibling's own coordinates, including relative rotations.
+  // Trace fully covering flat rectangles to an opaque base. Test containment
+  // in each sibling's own coordinates, including relative rotations.
   const transform = editor.getShapeLocalTransform(shape)
   const corners = transform.applyToPoints(new Box(0, 0, w, h).corners)
   for (let i = at - 1; i >= 0; i--) {
@@ -698,16 +698,21 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
     if (!overlapsBox(box, width, height)) continue
     const points = matrix.applyToPoints(new Box(0, 0, width, height).corners)
     if (!overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)) continue
-    if (layer.type !== VECTOR || layer.opacity !== 1 || box.x < -1e-6 || box.y < -1e-6 ||
+    if (layer.type !== VECTOR || !(layer.opacity > 0 && layer.opacity <= 1) || box.x < -1e-6 || box.y < -1e-6 ||
         box.maxX > width + 1e-6 || box.maxY > height + 1e-6) return false
     const p = layer.props
     if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' || p.stroke) return false
-    return faint(p.fill)
+    const paint = hexPaint(p.fill)
+    if (!paint) return false
+    paint.a *= layer.opacity
+    if (paint.a === 1) return lowTextContrast(ink, paint, shape.opacity, overlays)
+    if (paint.a > 0) overlays.push(paint)
   }
   // Only an explicit fill is stable across transparent and themed exports.
   // The corners are already in the direct parent's coordinate space.
   const { fill, radius, stroke: border } = artboardStyle(frame)
-  return typeof fill === 'string' && !radius && !border && faint(fill) &&
+  return typeof fill === 'string' && !radius && !border &&
+    lowTextContrast(ink, hexPaint(fill), shape.opacity, overlays) &&
     corners.every(({ x, y }) => x >= 0 && y >= 0 && x <= frame.props.w && y <= frame.props.h)
 }
 

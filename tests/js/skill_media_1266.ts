@@ -601,7 +601,7 @@ async function main() {
   time.props.color = '#aaa'
   panel.props.fill = '#ffffff50'
   assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
-  // A translucent panel prevents attributing the background to the board.
+  // A translucent panel needs an explicit opaque base to estimate contrast.
   const originalDocument = globalThis.document
   const style = { fill: '#fff', radius: 0 }
   shapes.set(frame.id, { ...frame, meta: { style } })
@@ -611,10 +611,26 @@ async function main() {
       toBlob: (done: BlobCallback) => done(new Blob(['fixture'])),
     }) } })
   try {
-    const onBoard = { ...preview, getSortedChildIdsForParent: () => [panel.id, time.id] } as unknown as Editor
+    const order = [panel.id, time.id]
+    const onBoard = { ...preview, getSortedChildIdsForParent: () => order } as unknown as Editor
     const read = async (selection: object) => await LAYOUT_HANDLERS.export_artboard(onBoard,
       { id: frame.id, width: 200, height: 200, ...selection }, () => {}, '') as any
+    assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
+    // White text fades when the pale panel sits above the dark one.
+    const shade = { ...panel, id: 'shape:shade', opacity: .5, props: { ...panel.props, fill: '#000' } }
+    shapes.set(shade.id, shade)
+    panel.props.fill = '#ffffff80'
+    time.props.color = '#fff'
+    order.unshift(shade.id)
+    assert.deepEqual((await read({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+    order.splice(0, 2, panel.id, shade.id)
     assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    shade.opacity = 1
+    order.splice(0, 2, shade.id, panel.id)
+    assert.equal((await read(exactText)).required_text_low_contrast, undefined)
+    shapes.delete(shade.id)
+    order.shift()
+    time.props.color = '#aaa'
     panel.x = 110
     assert.deepEqual((await read(exactText)).required_text_low_contrast, [0])
     assert.deepEqual((await read({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])

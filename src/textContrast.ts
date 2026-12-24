@@ -13,12 +13,22 @@ function textLuminance(r: number, g: number, b: number) {
   return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b)
 }
 
-// Advisory for simple flat fills, not a measurement of a rendered page.
-export function lowTextContrast(ink: ReturnType<typeof hexPaint>, paper: ReturnType<typeof hexPaint>, opacity = 1) {
-  if (!ink || paper?.a !== 1) return false
+type Paint = NonNullable<ReturnType<typeof hexPaint>>
+
+function overOpaque(ink: Paint, paper: Paint, opacity = 1): Paint {
   const alpha = opacity * ink.a
   const mix = (fg: number, bg: number) => fg * alpha + bg * (1 - alpha)
-  const front = textLuminance(mix(ink.r, paper.r), mix(ink.g, paper.g), mix(ink.b, paper.b))
-  const back = textLuminance(paper.r, paper.g, paper.b)
+  return { r: mix(ink.r, paper.r), g: mix(ink.g, paper.g), b: mix(ink.b, paper.b), a: 1 }
+}
+
+// Callers discover overlays from the text down. Paint back to front, keeping
+// fractional channels until both background and text are fully composited.
+export function lowTextContrast(ink: Paint | undefined, paper: Paint | undefined, opacity = 1, overlays: readonly Paint[] = []) {
+  if (!ink || paper?.a !== 1) return false
+  let background = paper
+  for (let i = overlays.length - 1; i >= 0; i--) background = overOpaque(overlays[i], background)
+  const foreground = overOpaque(ink, background, opacity)
+  const front = textLuminance(foreground.r, foreground.g, foreground.b)
+  const back = textLuminance(background.r, background.g, background.b)
   return (Math.max(front, back) + .05) / (Math.min(front, back) + .05) < 3
 }
