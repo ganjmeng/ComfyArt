@@ -1652,6 +1652,22 @@ _SPLIT_PNG_COUNT = re.compile(
 )
 
 
+# Require both an explicit number of versions and a separate file per version.
+# A list of languages alone may describe the text on a single board.
+_VERSION_PNG_COUNT = re.compile(
+    r"(?:[把将將]?\s*[这這那]?\s*(?P<zh>\d{1,3}|[一两兩二三四五六七八九十]{1,2})\s*"
+    r"[个個种種]\s*(?:[语語]言(?:版本)?|版本)\s*"
+    r"(?:分[别別开開]|各自?|每[种種][语語]言)\s*(?:[为為成]\s*)?"
+    r"(?:(?:[独獨]立|[单單][独獨])的?\s*)?(?:一[张張份个個]\s*)?png"
+    r"|(?P<each>(?:one|a)\s+png\s+(?:for each of|per language for)\s+)?"
+    r"(?:(?:the|these)\s+)?(?P<en>\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
+    r"(?:languages|(?:(?:language|locali[sz]ed)\s+)?(?:versions|variants))"
+    r"(?P<split>\s+as\s+separate\s+pngs|(?:\s*,\s*|\s+)(?:one|a)\s+png\s+"
+    r"(?:per|for each)\s+(?:language|version|variant))?)",
+    re.I,
+)
+
+
 def _separate_png_count(text: str) -> int:
     clauses = sc_mod._export_clauses(sc_mod._delivery_scope(text))
     if len(clauses) != 1 or sc_mod._CANVAS_REFERENCE.search(clauses[0]):
@@ -1661,7 +1677,17 @@ def _separate_png_count(text: str) -> int:
         return 0
     if _SEPARATE_SIDES.match(clause):
         return 2
-    counts = sc_mod._export_counts(sc_mod._EXPORT_DIMENSIONS.sub(" ", clause), _SPLIT_PNG_COUNT)
+    target, dimensions = sc_mod._EXPORT_DIMENSIONS.subn(" ", clause)
+    # Only strip a trailing size introducer when a measurement followed it.
+    if dimensions == 1:
+        target = re.sub(r"\s+at\s+$", "", target, flags=re.I)
+    if versions := _VERSION_PNG_COUNT.fullmatch(target.strip()):
+        if versions["zh"]:
+            return sc_mod._num(versions["zh"].replace("兩", "两"))
+        # English can put "one PNG per language" before or after the count.
+        if bool(versions["each"]) != bool(versions["split"]):
+            return sc_mod._num(versions["en"].lower())
+    counts = sc_mod._export_counts(target, _SPLIT_PNG_COUNT)
     return counts[0] if counts else 0
 
 

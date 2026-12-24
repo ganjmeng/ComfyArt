@@ -503,12 +503,19 @@ def test_split_pages_need_one_current_png_per_page():
 
     repeat = export_blocks(receipt, request=request, call="again")
     for goal in ("请把这三页分别导出为 PNG。", "Export the three slides as separate PNGs.",
-                 "Export three separate 2048x1152 PNGs."):
+                 "Export three separate 2048x1152 PNGs.",
+                 "请将三个语言版本分别导出为 PNG。", "请导出三种语言各一张 PNG。",
+                 "Export the three localized versions as separate 2048x1152 PNGs.",
+                 "Export 3 versions as separate PNGs at 2048x1152.",
+                 "Export one PNG for each of the three languages.",
+                 "Export three languages, one PNG per language."):
         assert verify(goal, blocks[:2]).missing == 2
         assert verify(goal, blocks[2:] + repeat).missing == 1
         assert verify(goal, blocks).passed
     for single in ("请将第3页导出为 PNG。", "Export three pages as one PNG.",
-                   "Export three pages as separate PNGs or as one composite PNG."):
+                   "Export three pages as separate PNGs or as one composite PNG.",
+                   "请导出一张三语海报 PNG。", "Export three versions as one PNG.",
+                   "Export three languages as separate PNGs or one combined PNG."):
         assert verify(single, blocks[:2]).passed
 
 
