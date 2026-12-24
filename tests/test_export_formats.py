@@ -331,8 +331,17 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
         for name, (angle, stops) in zip(slides, expected):
             slide = ET.fromstring(deck.read(name))
             shapes = slide.findall(".//p:sp/p:spPr", ns)
-            assert len(shapes) == 2
-            shape, extra = shapes
+            if angle == 0:
+                shape, extra = shapes
+                line = extra.find("a:ln", ns)
+            else:
+                shape, outline, extra = shapes
+                assert slide.findall(".//p:grpSp/p:sp/p:spPr", ns) == [outline, extra]
+                assert outline.find("a:noFill", ns) is not None
+                assert extra.find("a:ln/a:noFill", ns) is not None
+                line = outline.find("a:ln", ns)
+            assert line.find("a:solidFill/a:srgbClr", ns).get("val") == "172941"
+            assert int(line.get("w")) == round((4 if angle == 0 else 8) * 13.333 / 400 * 914400)
             geom = extra.find("a:prstGeom", ns)
             assert geom.get("prst") == ("roundRect" if angle == 0 else "ellipse")
             if angle == 0:
@@ -350,7 +359,7 @@ def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
                 alpha = color.find("a:alpha", ns)
                 actual_stops.append((int(stop.get("pos")), color.get("val"), 100000 if alpha is None else int(alpha.get("val"))))
             assert actual_stops == stops
-            assert len(slide.findall(".//p:pic", ns)) == 2
+            assert len(slide.findall(".//p:pic", ns)) == (2 if angle == 0 else 3)
     assert [call["ids"] for call in exported_gradient["calls"]] == [
-        ["shape:radial"], ["shape:rotated-parent"], ["shape:diagonal"], ["shape:translucent"],
+        ["shape:radial"], ["shape:rotated-parent"], ["shape:inset"], ["shape:diagonal"], ["shape:translucent"],
     ]

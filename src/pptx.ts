@@ -135,8 +135,9 @@ type VectorPaints = Map<string, VectorShape['props']>
 
 function nativeRamp(editor: Editor, s: VectorShape) {
   const p = s.props
-  if (p.fillType !== 'linear' || (p.stroke && p.strokeWidth)
-    || p.angle % 90 !== 0 || p.stops.length < 2) return false
+  if (p.fillType !== 'linear' || p.angle % 90 !== 0 || p.stops.length < 2) return false
+  // Impress centers DrawingML inset pens. Preserve the original gradient bounds.
+  if (p.stroke && p.strokeWidth && p.strokeAlign === 'inside') return false
   if ([s, ...editor.getShapeAncestors(s.id)].some(a => a.rotation || a.opacity < 1)) return false
   return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stop.color))
 }
@@ -179,6 +180,8 @@ function coverStroke(doc: Document, sp: Element, props: Element, nextId: () => n
     id.setAttribute('name', label + ' ' + groupId)
     group.appendChild(part)
   }
+  // Further paint edits belong on the face, never on the stroke underneath.
+  return face.getElementsByTagNameNS(P_NS, 'spPr')[0]
 }
 
 function applyVectorPaints(doc: Document, paints: VectorPaints) {
@@ -194,14 +197,13 @@ function applyVectorPaints(doc: Document, paints: VectorPaints) {
     if (!name) continue
     const paint = paints.get(name)
     if (!paint) continue
-    const props = sp.getElementsByTagNameNS(ns, 'spPr')[0]
-    if (paint.fillType === 'solid') {
-      const line = props.getElementsByTagNameNS(A_NS, 'ln')[0]
-      if (paint.strokeAlign === 'inside') line.setAttribute('algn', 'in')
-      else coverStroke(doc, sp, props, () => ++lastId)
+    let props = sp.getElementsByTagNameNS(ns, 'spPr')[0]
+    if (paint.stroke && paint.strokeWidth) {
+      if (paint.strokeAlign === 'inside') props.getElementsByTagNameNS(A_NS, 'ln')[0].setAttribute('algn', 'in')
+      else if (paint.strokeAlign === 'outside') props = coverStroke(doc, sp, props, () => ++lastId)
       changed = true
-      continue
     }
+    if (paint.fillType === 'solid') continue
     const solid = props.getElementsByTagNameNS(A_NS, 'solidFill')[0]
     const fill = node('gradFill')
     const list = fill.appendChild(node('gsLst'))
