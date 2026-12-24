@@ -375,6 +375,31 @@ def test_canvas_gaps_survive_compaction_without_reviewing_missing_files(monkeypa
     assert overflow["receipt_incomplete"] and overflow["fallback_blocked"] and not seen
 
 
+def test_review_resolves_unmapped_stills_after_motion(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    monkeypatch.setattr(bot_media, "motion_preview", lambda url: url.endswith(".mp4"))
+    ids = ["shape:wide", "shape:copy", "shape:clip", "shape:portrait"]
+    row = dict(status="done", placed=True, shapes=ids, delivered=3,
+               urls=["loop.mp4", "portrait.png", "wide.png"], placed_url_indices=[0, 1, 2])
+
+    def review(**changes):
+        raw = json.dumps({"status": "done", "results": [{**row, **changes}]})
+        return json.loads(local_llm._append_wait_refs_hint(raw, review=True))
+
+    resolve = {"name": "get_canvas", "arguments": {"ids": ids}}
+    mixed = review()
+    assert mixed["review_next"] == {"name": "view_video", "arguments": {"url": "loop.mp4"}}
+    assert mixed["review_remaining"] == [resolve] and "refs_hint" not in mixed
+    assert "view_canvas" in mixed["review_hint"]
+    stills = review(urls=["logo.png", "portrait.png", "wide.png"])
+    assert stills["review_next"] == resolve and "review_remaining" not in stills
+    assert "review_remaining" not in review(urls=["loop.mp4", "dub.wav", "track.mp3"])
+    assert "review_remaining" not in review(placed_url_indices=[0, 1])
+    assert "review_next" not in review(hidden_shapes=["shape:wide"])
+    assert "review_next" not in review(cancelled=True)
+
+
 def test_mixed_media_review_requires_a_matching_source(monkeypatch):
     from ComfyArt.api import bot_media
 

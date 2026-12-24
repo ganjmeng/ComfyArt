@@ -537,6 +537,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     placed: list[str] = []
     images: list[str] = []
     motion_sources: dict[str, bool] = {}
+    resolve: list[str] = []
     for item in data["results"]:
         if isinstance(item, dict) and item.get("status") == "done" and "unmatched_url_indices" in item:
             incomplete = True
@@ -583,6 +584,14 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
                 for url in candidates:
                     if url not in motion_sources:
                         motion_sources[url] = motion_preview(url)
+                # Different sizes or mixed media have no shared delivered_size.
+                # Placement indices do not tell us which layer is the still.
+                # Resolve by URL, never zip a flattened list of copies to files.
+                if (not raster and len(sources) > 1 and not hidden
+                        and type(delivered) is int and delivered == len(sources)
+                        and (len(candidates) == delivered or "unmatched_url_indices" in item)
+                        and any(not motion_sources[u] and not _audio_or_video_source(u) for u in candidates)):
+                    resolve.extend(s for s in targets if s not in resolve)
                 if all(motion_sources[url] for url in candidates):
                     raster = False  # Every source here will be reviewed in motion.
             if raster:
@@ -662,6 +671,8 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         if len(batch) > 1:
             args["contact_sheet"] = True
         steps.append({"name": "view_canvas", "arguments": args})
+    for start in range(0, len(resolve), 6):
+        steps.append({"name": "get_canvas", "arguments": {"ids": resolve[start:start + 6]}})
     if not steps:
         return with_hints() or raw
 
@@ -681,12 +692,20 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
                 if lang == "zh" else
                 " For thumbnail checks, inspect each still at the requested size before the contact sheet."
             )
-    else:
+    elif steps[0]["name"] == "view_canvas":
         data["review_hint"] += (
             " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
             if lang == "zh" else
             " If permitted and not yet seen, use review_next to check the brief before reporting. "
             "Review remaining images in batches of up to six."
+        )
+    first_hint = data["review_hint"]
+    if resolve:
+        data["review_hint"] += (
+            " get_canvas 仅用于按 URL 匹配可见图层。再用 view_canvas 按要求的尺寸查看静图，元数据不算预览。"
+            if lang == "zh" else
+            " Match visible layers by URL with get_canvas. Then use view_canvas on stills at the requested "
+            "size. Metadata is not a preview."
         )
     # Never publish a partial remainder as the whole list. Keep the first suggestion
     # alone if necessary, and prioritize the original delivery records over either.
@@ -695,6 +714,8 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         if packed := with_hints():
             return packed
         del data["review_remaining"]
+        if steps[0]["name"] != "get_canvas":
+            data["review_hint"] = first_hint
     if packed := with_hints():
         return packed
     del data["review_next"]
