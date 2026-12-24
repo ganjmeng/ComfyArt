@@ -106,7 +106,22 @@ export function designReview(source: string | undefined, files: string[]) {
   const block = /^(?: {4}| {0,3}(?:\t|[<>|#]|!\[|(?:[-+*]|\d+[.)])[ \t]|\[.*?\]:))/
   let previousEnd = -1
   let candidate: typeof main[number] | undefined
-  for (const { line, offset } of markdownProse(source)) {
+  // DESIGN.md may split token groups between front matter and fenced YAML.
+  // Point into the original document. Never resolve values or choose between
+  // duplicate definitions. This is a reading aid, not a YAML parser.
+  const offsets: Record<string, number> = {}
+  const seen = new Set<string>()
+  const indexYaml = (start: number, end: number) => {
+    if (ignored?.[start]) return
+    const groups = /^(colors|typography|rounded|spacing|motion|components):(?=[ \t\r\n]|$)/gm
+    for (const match of source.slice(start, end).matchAll(groups)) {
+      const key = match[1]
+      if (seen.has(key)) delete offsets[key]
+      else offsets[key] = start + match.index
+      seen.add(key)
+    }
+  }
+  for (const { line, offset } of markdownProse(source, indexYaml)) {
     // Only index a standalone Setext title and its immediately adjacent
     // underline. Blank lines, skipped examples and comments break the pair.
     const adjacent = previousEnd >= 0 && /^(?:\r\n?|\n)$/.test(source.slice(previousEnd, offset))
@@ -128,24 +143,33 @@ export function designReview(source: string | undefined, files: string[]) {
   // Preserve the existing level-two index. Use spare room for other levels
   // without letting a long list of subsections displace a design constraint.
   const combined = () => [...main, ...extra, ...underlined]
-  while (combined().length > 12 || JSON.stringify(combined(), null, 1).length > 1450) {
+  const yaml = Object.keys(offsets).length ? { yaml_offsets: offsets } : {}
+  const note = yaml.yaml_offsets ? ' Verify YAML groups and references in the source.' : ''
+  const budget = 1450 - (note ? JSON.stringify(yaml, null, 1).length + note.length : 0)
+  while (combined().length > 12 || JSON.stringify(combined(), null, 1).length > budget) {
     if (underlined.length) underlined.splice(Math.floor(underlined.length / 2), 1)
     else if (extra.length) extra.splice(Math.floor((extra.length - 1) / 2), 1)
     else main.splice(Math.floor(main.length / 2), 1)
   }
   const sections = combined().sort((a, b) => a.offset - b.offset)
   return {
-    ...review, sections,
-    read: 'Partial index. Read by path and offset before creating. Follow next_offset.',
+    ...review, sections, ...yaml,
+    read: 'Partial index. Read by path and offset before creating. Follow next_offset.' + note,
   }
 }
 
 // Retired examples inside HTML comments must not supply headings, image paths
 // or definitions. Ignore fence markers inside them and keep UTF-16 positions.
-function* markdownProse(source: string) {
+function* markdownProse(source: string, yaml?: (start: number, end: number) => void) {
+  let yamlStart = -1
   let fence = ''
   const hasComments = source.includes('<!--')
   let resume = 0
+  const front = yaml && /^\uFEFF?---(?:\r\n?|\n)[\s\S]*?(?:\r\n?|\n)---(?=[\r\n]|$)/.exec(source)
+  if (front && /^[\w-]+:(?:[ \t]|$)/m.test(front[0])) {
+    resume = front[0].length
+    yaml?.(0, resume)
+  }
   let delimiter = ''
   let previousEnd = 0
   for (const row of source.matchAll(/[^\r\n]+/g)) {
@@ -154,11 +178,16 @@ function* markdownProse(source: string) {
     if (offset + raw.length <= resume) continue
     const marker = offset >= resume && /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(raw)
     if (fence) {
-      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = ''
+      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) {
+        if (yamlStart >= 0) yaml?.(yamlStart, offset)
+        yamlStart = -1
+        fence = ''
+      }
       continue
     }
     if (marker) {
       fence = marker[1]
+      if (yaml && marker[2].trim() === 'yaml') yamlStart = offset
       continue
     }
     if (!hasComments) {

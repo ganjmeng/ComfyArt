@@ -671,3 +671,28 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   await assert.rejects(importEntries([{ path: 'DESIGN.md', file }]))
   assert.deepEqual(disk, before)
 }
+
+// Index design-token groups in the original text, not example headings or YAML values.
+{
+  const path = 'DESIGN.md'
+  const spec = [
+    '---', 'name: Orbit 🪐', 'colors:', '  primary: "#123456"', '  motion: nested',
+    '## Comment', 'description: |', '  ## Not a heading', '---', '## Direction', '🪐'.repeat(1700),
+    '<!--', '```yaml', 'rounded:', '```', '-->', '````md', '```yaml', 'spacing:', '```', '````',
+    '## Type', '```yaml', 'typography:', '  body: 16px', 'components:', '  card: {}', '```',
+    '## Do not crop', '```yaml', 'motion:',
+  ].join('\r\n')
+  const read = await install({ [path]: spec })
+  const { design_review: review } = await read()
+  assert.deepEqual(review.yaml_offsets, {
+    colors: spec.indexOf('colors:'), typography: spec.indexOf('typography:'), components: spec.indexOf('components:'),
+  })
+  assert.deepEqual(review.sections.map((s: any) => s.heading), ['Direction', 'Type', 'Do not crop'])
+  for (const [group, offset] of Object.entries(review.yaml_offsets)) {
+    const page = await read({ path, offset, limit: group.length + 1 })
+    assert.equal(page.content, group + ':')
+    assert.equal(page.file_revision, review.file_revision)
+  }
+  const duplicate = await install({ [path]: spec + '\r\ncolors:\r\n```' })
+  assert.equal((await duplicate()).design_review.yaml_offsets.colors, undefined)
+}
