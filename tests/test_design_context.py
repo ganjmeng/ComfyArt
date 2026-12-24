@@ -798,19 +798,22 @@ def test_copy_checks_do_not_turn_past_export_values_into_user_instructions():
     check = {"ids": ["shape:name", "shape:price"], "expected_rows": [["Early ticket", "USD 59"]]}
     rows, price = step("price", "export_artboard", {**board, "required_rows": check},
                        {"error": "Previous price was USD 79", "log": "y" * 600})
-    batch = {"role": "assistant", "tool_calls": first["tool_calls"] + rows["tool_calls"]}
-    history = [batch, price, text]
+    remove, old = step("remove", "export_artboard", {**board, "absent_text": ["early rate"]},
+                       {"error": "obsolete caption", "log": "z" * 600})
+    batch = {"role": "assistant", "tool_calls": first["tool_calls"] + rows["tool_calls"] + remove["tool_calls"]}
+    history = [batch, old, price, text]
     short = [_shorten_result(m, history[:i]) for i, m in enumerate(history[1:], 1)]
-    assert [m["tool_call_id"] for m in short] == ["price", "date"]
+    assert [m["tool_call_id"] for m in short] == ["remove", "price", "date"]
     for message in short:
         assert set(json.loads(message["content"])) == {"omitted"}
     edit = step("edit", "ask_user", {"questions": [{"id": "copy", "prompt": "New date and fee?"}]},
                 {"status": "answered", "answers": {"copy": {"selected": [], "other_text": "19 MAY / USD 42"}}})
-    for replies in ([price, text], short):
+    for replies in ([old, price, text], short):
         answers, lines = _summary_parts([[batch, *replies], edit], ())
         assert len(answers) == 1 and '19 MAY / USD 42' in answers[0]
-        assert str(lines).count("export_artboard") == 2
-        assert all(value not in str(lines) for value in ("12 APR", "Early ticket", "USD 79", "old-preview", "done"))
+        assert str(lines).count("export_artboard") == 3
+        assert all(value not in str(lines) for value in (
+            "12 APR", "Early ticket", "USD 79", "early rate", "obsolete caption", "old-preview", "done"))
     assert "USD 79" in price["content"] and "12 APR" in str(first)
 
 

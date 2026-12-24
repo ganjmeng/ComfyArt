@@ -51,6 +51,11 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
             await handler(args)
     else:
         assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
+        # A legacy editor can save a valid PNG while ignoring new requirements.
+        args["absent_text"] = ["retired address"]
+        with pytest.raises(ValueError, match="Removal check unavailable"):
+            await handler(args)
+        del args["absent_text"]
         rendered = file.read_bytes()
         Image.new("RGB", size, "#ABCDEF").save(file, format="PNG")
         async def stale(*args):

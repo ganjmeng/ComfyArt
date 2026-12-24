@@ -758,6 +758,12 @@ def _confirmed_frame_search(frames: list[str], result: dict, field: str) -> bool
                         and _distinct_shape_ids(hit.get("ids")) for frame, hit in zip(frames, hits)))
 
 
+def _valid_copy_terms(terms) -> bool:
+    return (isinstance(terms, list) and 1 <= len(terms) <= 12
+            and all(isinstance(t, str) and t.strip() and len(t.encode("utf-16-le")) <= 256 for t in terms)
+            and len(set(terms)) == len(terms))
+
+
 def _confirmed_text_coverage(args, result):
     rows, terms, frames = result.get("text_coverage"), args["required_text"], args["ids"]
     if (not result.get("page") or result.get("truncated") or "next_offset" in result
@@ -1861,9 +1867,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             terms, frames = args["required_text"], args.get("ids")
             if (args.keys() - {"page", "ids", "required_text", "preview_width", "exclude_hidden"}
                     or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12
-                    or not isinstance(terms, list) or not 1 <= len(terms) <= 12
-                    or not all(isinstance(t, str) and t.strip() and len(t.encode("utf-16-le")) <= 256 for t in terms)
-                    or len(set(terms)) != len(terms)):
+                    or not _valid_copy_terms(terms)):
                 raise ValueError("Use 1–12 distinct required_text strings (1–128 UTF-16 units), 1–12 frame ids and optional page")
         if action == "get_canvas" and "preview_width" in args:
             width = args["preview_width"]
@@ -3681,6 +3685,11 @@ SPECS: dict[str, dict] = {
         "its reviewed_artboard binding. Returns the PNG URL, SHA-256, content revision and editable artboard id.",
         {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
          "background": {"type": "boolean"},
+         "absent_text": {**_REQUIRED_TEXT, "description":
+             "For explicit removals, refuse export if any listed literal still occurs within a non-hidden editable "
+             "text layer on this board. Case-sensitive stored copy, including inline mentions. Skips zero opacity "
+             "and hidden variants. Choose distinctive phrases absent from the intended new copy. Not OCR. "
+             "Returns absent_text_checked (term count), not the removed copy."},
          "required_text": {**_REQUIRED_TEXT, "description":
              "Each identifying string must match exactly one whole editable text layer on this board before export. "
              "Checks include hidden layers. required_text_hidden lists zero-based indices of hidden or transparent "
@@ -4127,6 +4136,8 @@ async def _export_artboard(args: dict) -> dict:
         if not upload and not isinstance(args.get("required_skill_image"), dict):
             raise ValueError("Export keep_visible requires required_skill_image or required_upload")
         _check_image_detail({"keep_visible": args["keep_visible"]})
+    if "absent_text" in args and not _valid_copy_terms(args["absent_text"]):
+        raise ValueError("Use 1–12 distinct nonblank absent_text strings of up to 128 UTF-16 units each")
     row_revision, checks = None, {}
     args.pop("_row_text_ids", None)
     if "required_rows" in args:
@@ -4153,6 +4164,10 @@ async def _export_artboard(args: dict) -> dict:
         raise ValueError("Upload check unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
     if (upload or "required_text" in args or "required_skill_image" in args) and result.get("layers_checked") is not True:
         raise ValueError("Export layer checks unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
+    if "absent_text" in args:
+        count = result.get("absent_text_checked")
+        if type(count) is not int or count != len(args["absent_text"]):
+            raise ValueError("Removal check unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
     if "keep_visible" in args and result.get("detail_checked") is not True:
         raise ValueError("Image detail check unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
     if not valid_content_revision(result["sha256"]):

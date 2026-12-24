@@ -936,11 +936,22 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     if (args.keep_visible !== undefined && skillImage === undefined && upload === undefined) {
       throw new CanvasInputError('Export keep_visible requires required_skill_image or required_upload')
     }
-    const checkLayers = args.required_text !== undefined || skillImage !== undefined || upload !== undefined
+    const absent = args.absent_text
+    const checkLayers = absent !== undefined || args.required_text !== undefined || skillImage !== undefined || upload !== undefined
     if (checkLayers) {
       const page = editor.getAncestorPageId(frame)
       if (!page) throw new CanvasInputError('Expected an artboard on a page')
       const ids = [frame.id]
+      if (absent !== undefined) {
+        // A replacement can be correct while an old caption still appears
+        // elsewhere. Check the same revision, without deleting hidden variants.
+        const hits = await searchFrames(editor, { ids, required_text: absent, exclude_hidden: true }, { id: page })
+        if (!('text_coverage' in hits)) throw new CanvasInputError('Could not verify absent_text')
+        const { exact, partial } = hits.text_coverage[0]
+        const index = exact.findIndex((count: number, i: number) => count || partial[i])
+        if (index >= 0) throw new CanvasInputError(
+          `absent_text[${index}] still matches a non-hidden text layer. Check the brief and locate it with find_text.`)
+      }
       if (args.required_text !== undefined) {
         const exactLayers: TextShape[] = []
         const hits = await searchFrames(editor, { ids, required_text: args.required_text }, { id: page, exactLayers })
@@ -1005,6 +1016,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     // These checks belong to this request, not to the saved canvas metadata.
     const checks = {
       ...visibility,
+      ...(absent !== undefined && { absent_text_checked: absent.length }),
       ...(upload !== undefined && { upload_checked: upload }),
       ...(hiddenImage && (upload !== undefined ? { required_upload_hidden: true } : { required_skill_image_hidden: true })),
       ...(imageObstruction === 'outside' && { required_image_outside: true }),

@@ -614,6 +614,8 @@ async function main() {
     }, () => {}, '')
   const exactText = { required_text: [note.props.text] }
   const secondImage = { required_skill_image: result.skill_image }
+  await assert.rejects(exportBoard(other, { absent_text: ['未出现', '支持连拍'] }), /absent_text\[1\]/)
+  await assert.rejects(exportBoard(other, { absent_text: ['5 m'] }), /absent_text\[0\]/)
   await assert.rejects(exportBoard(other, exactText), /required_text/, 'text on another artboard does not count')
   await assert.rejects(exportBoard(other, { required_text: ['支持连拍'] }), /required_text/, 'partial text does not count')
   await assert.rejects(exportBoard(other, { required_text: ['5 m'] }), /required_text/, 'two exact text layers do not count')
@@ -645,6 +647,13 @@ async function main() {
   shapes.set(note.id, time)
   const contrast = async (selection: object) => await LAYOUT_HANDLERS.export_artboard(preview,
     { id: frame.id, width: 200, height: 200, ...selection }, () => {}, '') as any
+  // The same term on another board or in a hidden variant isn't a conflict.
+  const old = { ...time, id: 'shape:old', opacity: 0, props: { ...time.props, text: '支持连拍' } }
+  shapes.set(old.id, old)
+  const revised = await contrast({ ...exactText, absent_text: ['支持连拍', '5 m'] })
+  assert.equal(revised.absent_text_checked, 2)
+  assert.equal(shapes.get(old.id), old)
+  shapes.delete(old.id)
   // Moving a group can clip a label even when the text itself never moved.
   const band = { id: 'shape:band', type: 'group', parentId: frame.id, x: 115, y: 12 }
   shapes.set(band.id, band)
