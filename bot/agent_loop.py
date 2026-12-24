@@ -983,8 +983,10 @@ def _summary_parts(groups, previous):
                                 omitted_results.add(tc.get("id"))
                                 lines.append("- export_artboard: Recheck protected details after edits.")
                                 continue
-                            if "required_rows" in args:
-                                lines.append("- export_artboard (row arguments omitted)")
+                            if args.keys() & {"required_text", "required_rows"}:
+                                # Both the request and a failed check can quote superseded copy.
+                                omitted_results.add(tc.get("id"))
+                                lines.append("- export_artboard: Copy checks omitted. Recheck the current brief and board.")
                                 continue
                         action = _skill_action(fn)
                         if action == "save":
@@ -1511,6 +1513,10 @@ def _shorten_result(message, history=()):
                     args = {}
                 note = _detail_reminder(args, message["content"])
                 return {**message, "content": json.dumps(note, separators=(",", ":"))}
+            if args.keys() & {"required_text", "required_rows"}:
+                # A truncated success or error can look like a current delivery receipt.
+                note = {"omitted": "Recheck current copy and export status. Do not repeat unchanged exports."}
+                return {**message, "content": json.dumps(note)}
         if match.get("name") == "place_html":
             return {**message, "content": json.dumps(_page_receipt(message["content"]), separators=(",", ":"))}
         if lookup := _text_lookup(match):
