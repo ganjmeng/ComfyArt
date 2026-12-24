@@ -828,16 +828,35 @@ def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise
         scale = min(max_w / w, max_h / h)
         sizes.append((max(1, round(w * scale)), max(1, round(h * scale))))
     cell = max(label_width, *(w for w, _ in sizes))
-    ch = max(h for _, h in sizes) + caption
+    # Use only spare height for larger timestamps. Keep detail grids pixel-aligned.
+    art_h = max(h for _, h in sizes)
+    if crop_box is None:
+        caption = max(caption, min(32, size // rows - art_h))
+    ch = art_h + caption
     sheet = Image.new("RGB", (cell * cols, ch * rows))
-    draw = ImageDraw.Draw(sheet)
-    for i, ((_, im), (w, h), label) in enumerate(zip(frames, sizes, labels)):
+
+    # Measure ink rather than point size. Pillow before 10.1 only has a
+    # fixed-size default font, which can still be scaled as a mask.
+    try:
+        font = ImageFont.load_default(size=36)
+    except (TypeError, ImportError, OSError):
+        pass
+    masks = []
+    for label in labels:
+        left, top, right, bottom = font.getbbox(label)
+        ink = Image.new("L", (right - left, bottom - top))
+        ImageDraw.Draw(ink).text((-left, -top), label, fill=255, font=font)
+        masks.append(ink.crop(ink.getbbox()))
+    factor = min((cell - 8) / max(m.width for m in masks),
+                 (caption - 6) / max(m.height for m in masks))
+    for i, ((_, im), (w, h), ink) in enumerate(zip(frames, sizes, masks)):
         x, y = (i % cols) * cell, (i // cols) * ch
         # Isolate source pixels before resampling. Keep at most one extra full-size crop.
         if crop_box is not None:
             im = im.crop(crop_box)
-        sheet.paste(im.resize((w, h)), (x + (cell - w) // 2, y + (ch - caption - h) // 2))
-        draw.text((x + 4, y + ch - caption + 2), label, fill="white", font=font)
+        sheet.paste(im.resize((w, h)), (x + (cell - w) // 2, y + (art_h - h) // 2))
+        ink = ink.resize((round(ink.width * factor), round(ink.height * factor)), Image.Resampling.LANCZOS)
+        sheet.paste("white", (x + 4, y + art_h + (caption - ink.height) // 2), ink)
     return sheet
 
 

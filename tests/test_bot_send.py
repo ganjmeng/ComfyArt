@@ -536,6 +536,23 @@ async def test_video_detail_uses_display_pixels_and_keeps_timestamp_outside_imag
             assert min(sheet.getpixel((4, 4))) > 230
 
 
+def test_thumbnail_timestamps_leave_the_art_intact():
+    from ComfyArt.api.bot_media import contact_sheet
+
+    art = Image.new("RGB", (384, 216), "red")
+    frames = [(3599.127 + i, art) for i in range(16)]
+    sheet = contact_sheet(frames, 1536, precise=True)
+    assert sheet.width == 1536 and sheet.height <= 1536
+    row = sheet.height // 4
+    assert sheet.crop((1152, 3 * row, 1536, 3 * row + 216)).tobytes() == art.tobytes()
+    # At 600 px wide, measure visible ink in the last timestamp, not font size.
+    thumb = sheet.resize((600, round(sheet.height * 600 / 1536)), Image.Resampling.LANCZOS)
+    ink = thumb.getchannel("G").point(lambda v: 255 if v > 100 else 0)
+    left, top, right, bottom = ink.crop((450, 3 * thumb.height // 4, 600, thumb.height)).getbbox()
+    assert 0 < left < right < 150
+    assert bottom - top >= 8
+
+
 def test_narrow_video_details_keep_time_labels_in_separate_rows():
     from ComfyArt.api.bot_media import contact_sheet
 
