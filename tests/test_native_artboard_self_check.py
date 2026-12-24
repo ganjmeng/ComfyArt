@@ -821,6 +821,27 @@ def test_identical_png_warning_tracks_latest_receipt_per_board(saved_export_png)
     assert agent_loop._duplicate_png(agent_loop._check_delivery(prompt, history), {FRAME})
 
 
+def test_duplicate_hint_considers_spare_boards_per_requested_size():
+    def saved(name, side, letter):
+        request = {"id": f"shape:{name}", "width": side, "height": side}
+        receipt = {**CURRENT_RECEIPT, **request, "sha256": letter * 64,
+                   "url": RECEIPT["url"].replace("final", name)}
+        return export_blocks(receipt, request=request, call=name)
+
+    prompt = "Export three PNGs at 800x800, 800x800 and 500x500."
+    pair = saved("one", 800, "a") + saved("two", 800, "a")
+    spare = saved("extra", 500, "b") + saved("small", 500, "c")
+
+    def warns(history, recent):
+        check = agent_loop._check_delivery(prompt, history)
+        return agent_loop._duplicate_png(check, {f"shape:{recent}"}, text=prompt)
+
+    assert warns(pair + spare, "two")
+    assert not warns(pair + spare, "extra")
+    assert not warns(pair + spare + saved("third", 800, "d"), "two")
+    assert not warns(saved("alt", 500, "b") + saved("small", 500, "b"), "small")
+
+
 def test_flat_export_hint_requires_decoded_pixels(saved_export_png):
     from types import SimpleNamespace
     from ComfyArt.api.mcp_tools import canvas

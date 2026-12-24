@@ -1699,7 +1699,7 @@ def _export_slots(sizes, exports, ids):
     return [by_size[size].pop() if by_size.get(size) else None for size in sizes]
 
 
-def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str]) -> bool:
+def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str], *, text: str = "") -> bool:
     """Compare only the latest eligible receipt per board, including earlier batches."""
     if not check.from_native_export or not check.goal or check.goal.count < 2:
         return False
@@ -1708,9 +1708,6 @@ def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str]) -> bool:
         for frame, state in check.artboard_exports.items()
         if state.content_revision and state.saved_png and frame not in check.failed_placement_ids
     }
-    # Extra candidates could be discarded drafts. Don't guess which should be delivered.
-    if len(fingerprints) > check.goal.count:
-        return False
     if len(fingerprints) < 2 or not recent.intersection(fingerprints):
         return False
     from ..api.mcp_tools.canvas import artboard_pixel_keys
@@ -1720,7 +1717,18 @@ def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str]) -> bool:
     pixels = artboard_pixel_keys()
     keys = {frame: (size, pixels.get(digest) or digest) for frame, (size, digest) in fingerprints.items()}
     counts = Counter(keys.values())
-    return any(counts[key] > 1 for frame, key in keys.items() if frame in recent)
+    repeated = {key[0] for frame, key in keys.items() if frame in recent and counts[key] > 1}
+    if not repeated:
+        return False
+
+    # Spare drafts can resolve a duplicate only in the same requested size.
+    # Without size slots, any set of distinct candidates can satisfy the count.
+    sizes = _requested_export_sizes(_export_targets(text), check.goal) if text and not check.text_replacements else []
+    if not sizes:
+        return len(counts) < check.goal.count
+    required = Counter(sizes)
+    distinct = Counter(size for size, _ in counts)
+    return any(distinct[size] < required[size] for size in repeated)
 
 
 def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) -> str:
@@ -2550,7 +2558,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if export_batch and has_system:
                 observations, recent = export_batch
                 delivery = _check_delivery(ctx.goal, ctx.blocks)
-                hint = _export_followup(observations, ctx.lang, duplicate=_duplicate_png(delivery, recent))
+                duplicate = _duplicate_png(delivery, recent, text=ctx.goal)
+                hint = _export_followup(observations, ctx.lang, duplicate=duplicate)
                 missing = _missing_export_sizes(ctx.goal, delivery, receipts=True)
                 if missing and len(missing) <= 240:
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"
