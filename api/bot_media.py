@@ -248,7 +248,7 @@ class _PreviewRuns:
     def __init__(self):
         self.length = self.longest = 0
         self.first = self.last = self.duration = 0
-        self.best = self.timed = None
+        self.best = self.timed = self.initial = None
         self.before = self.held = None
         self.cells = {}
         self.index = 0
@@ -279,6 +279,10 @@ class _PreviewRuns:
         # A brief end card can be a single frame, or shorter than an earlier pause.
         if self.length and self.first >= 0:
             fields["final_preview"] = self._timing(end_s)
+            if self.length == self.index:  # Entire scan stayed still.
+                fields["initial_preview"] = fields["final_preview"].copy()
+        if self.initial:
+            fields["initial_preview"] = self.initial
         return fields
 
     def _changed(self, previous, current, start_s):
@@ -319,6 +323,8 @@ class _PreviewRuns:
     def observe(self, previews, start_s):
         self.index += 1
         if len(previews) < 2 or self._changed(previews[-2], previews[-1], start_s):
+            if self.length and self.length == self.index - 1 and self.first >= 0:
+                self.initial = self._timing(start_s)
             self._close_run(start_s)
             self.length, self.first = 1, start_s
         else:
@@ -578,6 +584,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         elif plays:
             plays += 1
 
+    repeats = isinstance(plays, int) and (plays == 0 or plays > 1)
     # The optional APNG fallback poster has no place on the playback clock.
     first = int("has_fallback_poster" in animation)
     size = im.size
@@ -634,6 +641,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     runs = _PreviewRuns()
     best = None
     # GIF.n_frames scans the entire file. Stop on the first excess frame instead.
+    opening = None
     for index, frame in decode(range(901), compose=transient):
         starts.append(elapsed)
         delay = im.info.get("duration", 0)
@@ -641,6 +649,8 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         elapsed += 100 if delay <= 10 else Fraction(str(delay))
         if transient:
             previews.append(_transient_preview(visible(frame), scan_box))
+            if index == 0 and repeats:
+                opening = previews[-1]
             runs.observe(previews, Fraction(starts[-1], 1000))
             if len(previews) == 3:
                 score, x, y = _reversal(*previews)
@@ -674,6 +684,12 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     if transient:
         candidate = _transient_report(n, frames[0][1].size, score, x, y, scan_box,
                                       runs, Fraction(elapsed, 1000))
+        # Sum actual display intervals, not the rounded reports. Never
+        # double-count an unchanged crop or extend a single play.
+        if opening is not None and runs.length < n and opening.tobytes() == previews[-1].tobytes():
+            first_change = starts[candidate["initial_preview"]["frames"]]
+            held = elapsed - starts[n - runs.length] + first_change
+            candidate["seam_preview_ms"] = round(float(held), 3)
     animation["cycle_frames"] = n
     if isinstance(plays, int):
         animation["play_count"] = plays
@@ -687,7 +703,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         }
         # Adjacent endpoint holds join across a repeat. Compare the full displayed
         # composites before any requested crop or contact-sheet compression.
-        if isinstance(plays, int) and (plays == 0 or plays > 1):
+        if repeats:
             cut = len(frames) // 2
             last, first_frame = frames[cut - 1][1], frames[cut][1]
             # Bound temporary RGB comparisons even on a 4K canvas.

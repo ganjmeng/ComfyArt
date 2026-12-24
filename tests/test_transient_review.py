@@ -171,6 +171,29 @@ async def test_longest_visible_repeat_can_have_fewer_frames(fresh_user_dir):
     assert (await view({"url": url, "at_s": [pause["at_s"]]}))["frames_at_s"] == [2.5]
 
 
+def test_opening_and_loop_hold_follow_the_selected_region(tmp_path):
+    from ComfyArt.api.bot_media import animated_image
+
+    # Each full frame changes, but the caption spans the loop boundary.
+    box = (4, 8, 36, 20)
+    frames = []
+    for i, color in enumerate(("red", "red", "blue", "red", "red")):
+        frame = Image.new("RGB", (40, 24), (20 * i, 30, 80))
+        frame.paste(color, box)
+        frames.append(frame)
+    path = str(tmp_path / "caption.png")
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=[40, 75, 120, 30, 55], loop=2)
+    whole = animated_image(path, transient=True)[2]
+    assert whole["initial_preview"]["duration_ms"] == 40
+    assert "seam_preview_ms" not in whole
+    local = animated_image(path, transient=True, scan_box=box)[2]
+    assert local["initial_preview"]["duration_ms"] == 115
+    assert local["final_preview"]["duration_ms"] == 85
+    assert local["seam_preview_ms"] == 200
+    times = [local[key]["at_s"] for key in ("initial_preview", "final_preview")]
+    assert [t for t, _ in animated_image(path, at_s=times)[0]] == [0.04, 0.265]
+
+
 def test_final_preview_counts_the_last_frame_only_with_matching_track_duration(tmp_path):
     from ComfyArt.api.bot_media import transient_frames, video_frames
 
