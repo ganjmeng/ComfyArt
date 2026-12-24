@@ -635,6 +635,10 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
         if (glare or vision or request.spread or request.sampling) and small.getextrema()[3][0] != 255:
             raise ValueError("Thumbnail glare, spread, sampling or vision simulation needs an opaque design. Include the intended background first.")
+        # Measure luminance before resampling. Mixing encoded RGB first can
+        # outline equal-luminance lettering that should disappear in grayscale.
+        if request.spread or grayscale:
+            small = small.filter(_vision_filter("luminance"))
         height = image.height if by_width else limit
         if only and by_width and not MCP_EXTERNAL.get():
             # Size once so the planner JPEG keeps the dimensions reported for a tall first read.
@@ -656,8 +660,6 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
             info["sampling"] = request.sampling
         if background:
             info["background"] = background
-        if request.spread or grayscale:
-            small = small.filter(_vision_filter("luminance"))
         if request.spread:
             # One pixel at the viewing size, independent of the source resolution.
             kernel = ImageFilter.MinFilter if request.spread == "dark" else ImageFilter.MaxFilter

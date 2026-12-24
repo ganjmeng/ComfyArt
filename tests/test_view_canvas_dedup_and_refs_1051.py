@@ -879,6 +879,26 @@ def test_thumbnail_does_not_invent_contrast_between_blue_and_gray(mode):
         assert 75 <= lo <= hi <= 77
 
 
+@pytest.mark.parametrize("mode", [{"thumbnail_grayscale": True},
+                                  {"thumbnail_spread": "dark"}, {"thumbnail_spread": "light"}])
+def test_thumbnail_reduction_does_not_outline_isoluminant_ink(mode):
+    import base64
+    import io
+    from PIL import Image
+
+    # Both inks map to sRGB gray 127. Mixing their RGB codes first invents dark seams.
+    source = Image.new("RGB", (347, 160), "#008e8e")
+    for x in range(9, 325, 17):
+        source.paste("#ff0000", (x, 20, x + 8, 140))
+    buf = io.BytesIO()
+    source.save(buf, "PNG")
+    request = canvas.thumbnail_request(dict(thumbnail_only=True, thumbnail_width=93, **mode))
+    _, preview = canvas._review_thumbnail(base64.b64encode(buf.getvalue()).decode(), request)
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+        assert image.width == 93
+        assert image.convert("L").getextrema() == (127, 127)
+
+
 async def test_thumbnail_spread_checks_clearance_at_viewing_size(monkeypatch):
     import base64
     import io
