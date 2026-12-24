@@ -1066,6 +1066,14 @@ def _currency_review(data: list[list[str]]) -> dict:
         match = basis_after.match(text, end) or basis_before.search(text, max(0, start - 32), start)
         return match.lastgroup if match and match.lastgroup else ""
 
+    # Match only a standalone price label in this entry. "Order now" or
+    # "shipping was" in ordinary copy cannot establish a promotion.
+    offer = re.compile(
+        r"(?P<original>was|original price|regular price|ancien prix|prix initial|auparavant|原价)"
+        r"|(?P<current>now|sale price|current price|nouveau prix|prix réduit|maintenant|现价|活动价|促销价)",
+        re.IGNORECASE,
+    )
+
     def amounts(text: str, marker: str) -> tuple[
         list[str], dict[str, list[str]], list[tuple[str, str]], list[tuple[str, str, str]]
     ]:
@@ -1087,9 +1095,14 @@ def _currency_review(data: list[list[str]]) -> dict:
             matches = list(price.finditer(part))
             found = [normalized(m[1] or m[2]) for m in matches]
             values.extend(found)
+            previous_end = 0
             for m, value in zip(matches, found):
                 start, end = segment.start() + m.start(), segment.start() + m.end()
                 period = billing_period(text, start, end)
+                label_text = " ".join(part[previous_end:m.start()].split()).strip(" ,:–—-")
+                previous_end = m.end()
+                if role := offer.fullmatch(label_text):
+                    bases.append((value, period, role.lastgroup or ""))
                 if basis := price_basis(text, start, end):
                     bases.append((value, period, basis))
                 if period:
@@ -3383,7 +3396,7 @@ SPECS: dict[str, dict] = {
              "(symbols and selected codes) or differing amounts by marker, including grouped prices. "
              "different_price_pairs flags changed prices for matching sizes or model codes in separate entries. "
              "different_billing_periods flags an unmatched day/week/month/year rate next to a price. "
-             "different_price_basis flags mismatched per-person or total labels next to prices (English, French, Chinese). "
+             "different_price_basis flags mismatched per-person, total or original/current price labels (English, French, Chinese). "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "including % and ‰, leading limits such as ≤ or ≥, selected scalar labels in English, French "

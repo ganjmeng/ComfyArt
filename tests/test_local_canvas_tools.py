@@ -1217,6 +1217,21 @@ def test_price_review_keeps_per_person_and_total_with_their_amount():
     ]}
 
 
+def test_offer_labels_stay_with_prices_when_translations_reorder():
+    assert canvas._currency_review([
+        ["move", "Was €54.90 · Now €39.90", "Maintenant 39,90 € · Auparavant 54,90 €", "现价 €39.9 / 原价 €54.9"],
+        ["swap", "Was €84, now €63", "原价 €63，现价 €84"],
+        ["lost", "Original price: £20 | Sale price: £12", "Ancien prix 20 £ | Livraison 12 £"],
+        ["same", "Regular price £18 / Now £18", "活动价 £18 / 原价 £18"],
+        ["note", "Order now €9 | Shipping was €4", "Commande 9 € | Livraison 4 €"],
+        ["both", "Was €26/person · Now €14/person", "原价 €14/人 · 促销价 €26/人"],
+    ]) == {"row_count": 3, "rows": [
+        {"row": 2, "reason": "different_price_basis"},
+        {"row": 3, "reason": "different_price_basis"},
+        {"row": 6, "reason": "different_price_basis"},
+    ]}
+
+
 def test_localized_price_groups_preserve_leading_digits():
     assert canvas._currency_review([
         ["pass", "€1,480.50", "1.840,50 €"],
