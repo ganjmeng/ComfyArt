@@ -1480,6 +1480,45 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
 
 
 @pytest.mark.parametrize("cropped", [False, True])
+async def test_sheet_mixed_heights_keep_requested_width_and_order(monkeypatch, cropped):
+    import base64
+    import io
+    from PIL import Image
+
+    ids = ["shape:a", "shape:b", "shape:c", "shape:d"]
+    heights = [12, 104, 104, 12]
+    calls = []
+
+    async def render(action, options, *_, **kwargs):
+        shape = options["ids"][0]
+        calls.append(shape)
+        i = ids.index(shape)
+        png = io.BytesIO()
+        Image.new("RGB", (60, heights[i]), (i * 50, 0, 0)).save(png, "PNG")
+        return dict(id=shape, crop=options.get("crop"), source_width=60, source_height=heights[i],
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    args = dict(contact_sheet=True, ids=ids, tile_width=60, max_px=140)
+    if cropped:
+        args["tile_crops"] = [dict(x=0, y=0, width=60, height=h) for h in heights]
+    sheet = await view(args)
+    positions = [(34, 2), (2, 18), (66, 18), (34, 126)]
+    assert [(t["id"], t["width"], t["height"]) for t in sheet["tiles"]] == list(zip(ids, [60] * 4, heights))
+    assert [(t["x"], t["y"]) for t in sheet["tiles"]] == positions
+    with Image.open(io.BytesIO(base64.b64decode(sheet["_images"][0]["data"]))) as image:
+        assert image.size == (128, 140)
+        assert [image.getpixel(pos) for pos in positions] == [(i * 50, 0, 0) for i in range(4)]
+
+    calls.clear()
+    with pytest.raises(ValueError, match="cannot fit"):
+        await view({**args, "max_px": 139})
+    if cropped:
+        assert not calls
+
+
+@pytest.mark.parametrize("cropped", [False, True])
 async def test_sheet_tile_width_survives_planner_resize(monkeypatch, cropped):
     import base64
     import io

@@ -12,7 +12,7 @@ import zlib
 from datetime import date
 from functools import lru_cache
 from html.parser import HTMLParser
-from itertools import islice, zip_longest
+from itertools import combinations, islice, zip_longest
 from pathlib import Path
 from threading import Lock
 from typing import NamedTuple
@@ -218,7 +218,7 @@ def _preview_srgb(rgba: Image.Image, mode: str) -> Image.Image:
     return rgb
 
 
-def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, background=None):
+def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, background=None, rows=None):
     images = []
     baseline = None
     matches = {}
@@ -261,7 +261,7 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, 
 
     if whole_width:
         sizes = [tile.size for tile in images]
-        columns = _tile_columns(sizes, columns, side)
+        rows = _tile_rows(sizes, columns, side)
 
     # max_px is a ceiling. Keep the grid and two-pixel gutters, without
     # stretching small detail crops or changing whole-image sheet dimensions.
@@ -269,12 +269,21 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, 
     if sizes or "crop" in tile_info[0]:
         cell_w = max(image.width for image in images) + 4
         cell_h = max(image.height for image in images) + 4
-    rows = math.ceil(len(images) / columns)
-    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
+    if rows is None:
+        rows = [(columns, cell_h)] * math.ceil(len(images) / columns)
+    width = max(count for count, _ in rows) * cell_w
+    sheet = Image.new("RGB", (width, sum(height for _, height in rows)), "#e5e5e5")
+    slots = []
+    top = 0
+    for count, height in rows:
+        left = (width - count * cell_w) // 2
+        slots.extend((left + col * cell_w, top, height) for col in range(count))
+        top += height
     tiles = []
     for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
-        x = (i % columns) * cell_w + (cell_w - image.width) // 2
-        y = (i // columns) * cell_h + (cell_h - image.height) // 2
+        left, top, height = slots[i]
+        x = left + (cell_w - image.width) // 2
+        y = top + (height - image.height) // 2
         sheet.paste(image, (x, y), image)
         tile = {"x": x, "y": y, "width": image.width, "height": image.height, **tile_info[i]}
         if shape_id is not None:
@@ -297,15 +306,32 @@ def _tile_size(w, h, width):
     return width, max(1, int(h * (width / w) + 0.5))
 
 
-def _tile_columns(sizes, columns, limit):
-    max_columns = min(len(sizes), limit // (sizes[0][0] + 4))
-    # Keep the usual layout when possible. Tall crops may need more columns,
-    # while wide crops may fit only when stacked.
-    max_rows = limit // (max(h for _, h in sizes) + 4)
-    if max_rows * max_columns < len(sizes):
-        raise ValueError(f"Contact sheet cannot fit within {limit}px. Use fewer tiles or reduce tile_width.")
-    min_columns = math.ceil(len(sizes) / max_rows)
-    return min(max(columns, min_columns), max_columns)
+def _tile_rows(sizes, columns, limit):
+    """Return (column slots, padded height) for each row in input order."""
+    count = len(sizes)
+    max_columns = min(count, limit // (sizes[0][0] + 4))
+    heights = [h + 4 for _, h in sizes]
+    max_rows = limit // max(heights)
+    if max_rows * max_columns >= count:
+        # Preserve the original grid including unused slots in the last row.
+        columns = min(max(columns, math.ceil(count / max_rows)), max_columns)
+        return [(columns, max(heights))] * math.ceil(count / columns)
+
+    # At most six tiles, so there are only 32 ways to break between tiles.
+    # Prefer fewer rows, then the shortest sheet without reducing tile width.
+    for n in range(math.ceil(count / max_columns), count + 1):
+        best = None
+        best_height = limit + 1
+        for breaks in combinations(range(1, count), n - 1):
+            bounds = (0, *breaks, count)
+            rows = [(b - a, max(heights[a:b])) for a, b in zip(bounds, bounds[1:])]
+            height = sum(h for _, h in rows)
+            if height < best_height and all(slots <= max_columns for slots, _ in rows):
+                best, best_height = rows, height
+        if best:
+            return best
+    raise ValueError(f"Contact sheet cannot fit within {limit}px. Use fewer tiles or reduce tile_width.")
+
 
 
 def crop_measurements(sw, sh, x, y, width, height):
@@ -467,6 +493,7 @@ async def _contact_sheet(args, timeout):
     limit = min(limit, 2048)
     sizes = None
     whole_width = None
+    rows = None
     if "tile_width" in args:
         # The planner downsamples the entire sheet. Fit the grid to its
         # actual budget first so the requested width survives that step.
@@ -478,7 +505,7 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"Use a positive integer tile_width up to {limit - 4}px to allow a 4px gutter")
         if crops:
             sizes = [_tile_size(c["width"], c["height"], width) for c in crops]
-            columns = _tile_columns(sizes, columns, limit)
+            rows = _tile_rows(sizes, columns, limit)
         else:
             whole_width = width
     # Whole shapes have unknown proportions until the editor returns their previews.
@@ -529,7 +556,7 @@ async def _contact_sheet(args, timeout):
         previews.append((shape_id, reply["png"]))
         tile_info.append(info)
     return await asyncio.to_thread(
-        _compose_sheet, previews, columns, side, sizes or confirmed_sizes, tile_info, whole_width, background,
+        _compose_sheet, previews, columns, side, sizes or confirmed_sizes, tile_info, whole_width, background, rows,
     )
 
 
