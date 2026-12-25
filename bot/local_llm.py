@@ -2077,7 +2077,9 @@ def _separate_history_data(head: list[list[dict]]) -> list[list[tuple[dict, str]
         # Keep the whole edit in the same chronological, newest-first budget.
         text = _plain(brief)
         if text and (pending or direct or bindings or _DECISION_RE.search(text) or re.search(
-                r"更正|改用|换成|调整为|纠正|\b(?:change|replace|instead|correction|revise)\b", text, re.I)):
+                r"更正|改用|换成|调整为|纠正|取消|删除|删掉|去掉|撤掉|不要|不再|移除|"
+                r"\b(?:change|replace|instead|correction|revise|remove|omit|delete|drop|without|no longer|don['’]t)\b",
+                text, re.I)):
             edit = {"edit": text, **bindings}
             entry = (msg, "Historical user edit only. No new action or approval.\n"
                      + json.dumps(edit, ensure_ascii=False))

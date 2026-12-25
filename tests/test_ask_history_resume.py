@@ -39,6 +39,15 @@ async def test_restored_question_answers_reach_next_turn(bot_client, fake_provid
     tagline = "Bread for the slow mornings"
     url = f"{chat_url}/asks/{ask.id}/answer"
     body = {"answers": {"direction": {"selected": ["linen"]}, "tagline": {"other_text": tagline}}}
+    # Neither legacy first-question payloads nor blank required text
+    # should consume a restored card or broadcast a partial decision.
+    for invalid, status in [
+        ({"selected": ["linen"]}, 422),
+        ({"answers": {"direction": {"selected": ["linen"]}, "tagline": {"other_text": "  "}}}, 422),
+        ({"answers": {"direction": {"selected": "linen"}, "tagline": {"other_text": tagline}}}, 400),
+    ]:
+        assert (await bot_client.post(url, json=invalid)).status == status
+        assert bot_asks.PENDING[ask.id] is restored
     if interrupted:
         # The UI can still display this card via /asks. A competing message
         # update must not consume it or prevent a subsequent submission.
@@ -104,6 +113,22 @@ def test_review_replays_with_its_question_and_later_edit(monkeypatch):
     assert replay[2]["role"] == "user" and "omit the border" in replay[2]["content"]
     for messages in (fit_history(history), replay):
         assert str(messages).count("Glare obscures") == 1
+
+
+@pytest.mark.parametrize("edit", ["去掉棉麻纹理。", "Remove the linen texture."])
+def test_later_removal_stays_after_the_original_choice(edit):
+    card = {"type": "ask", **bot_asks.validate_spec(DIRECTION), "status": "answered", "selected": ["linen"]}
+    answers = bot_turns._recorded_question_answers(card)
+    history = [{"role": "user", "text": "brief " * 5000},
+               {"role": "assistant", "text": "", "question_answers": answers},
+               {"role": "user", "text": "Show the layout."},
+               {"role": "assistant", "text": "Here is the layout."},
+               {"role": "user", "text": edit}]
+    history.extend({"role": "user", "text": f"step {i}"} for i in range(6))
+    replay, evicted, _ = _fit_history(history, 6000, 0, 0)
+    assert edit not in replay[0]["content"] and edit not in str(_render_turns(evicted))
+    assert "Warm linen" in replay[1]["content"]
+    assert replay[3]["role"] == "user" and edit in replay[3]["content"]
 
 
 def test_flat_question_answer_replays():

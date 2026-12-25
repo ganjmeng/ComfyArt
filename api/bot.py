@@ -437,7 +437,10 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         for qid, ans in raw_answers.items():
             if not isinstance(ans, dict):
                 return error(f"answers[{qid}] must be an object", 400)
-            entry = {"selected": [str(s) for s in (ans.get("selected") or [])]}
+            choices = ans.get("selected")
+            if choices is not None and not isinstance(choices, list):
+                return error(f"answers[{qid}].selected must be a list", 400)
+            entry = {"selected": [str(s) for s in (choices or [])]}
             oth = str(ans.get("other_text") or "")
             question = questions_by_id.get(qid, {})
             if question.get("collect_option_reasons"):

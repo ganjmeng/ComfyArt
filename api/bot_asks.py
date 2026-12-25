@@ -1331,6 +1331,8 @@ def _validate_one_answer(q: dict, selected: list[str], other_text: str,
         raise ValueError(f"unknown option ids: {unknown}")
     if len(selected) > q["max_selections"]:
         raise ValueError(f"at most {q['max_selections']} selections")
+    if other_text and not other_text.strip() and not selected:
+        raise ValueError("answer text cannot be blank")
     if other_text and not q["allow_other"]:
         raise ValueError("free-text answer is not allowed for this ask")
     if allow_skip_empty and not selected and not other_text:
@@ -1407,6 +1409,10 @@ def validate_answer(spec: dict, selected: list[str],
                 raise ValueError("answer the question before submitting option reasons")
             _validate_one_answer(by_id[qid], sel, oth, allow_skip_empty=False)
         return
+    # Multi-question cards mirror the first question for display only.
+    # A flat answer would resolve the entire card and lose the other questions.
+    if questions and len(questions) > 1:
+        raise ValueError("submit answers by question for a multi-question card")
     # Legacy single selected/other_text against top-level fields (validate_spec
     # mirrors questions[0] there; callers may override e.g. allow_other=False).
     q = {
