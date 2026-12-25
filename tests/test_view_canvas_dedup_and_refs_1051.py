@@ -754,16 +754,18 @@ async def test_thumbnail_only_isolates_first_read_and_allows_later_overview(monk
 
 
 @pytest.mark.parametrize("external", [False, True])
-async def test_blind_canvas_tall_thumbnail_matches_delivered_pixels(monkeypatch, external):
+@pytest.mark.parametrize("only", [False, True])
+async def test_canvas_tall_thumbnail_matches_delivered_pixels(monkeypatch, external, only):
     import base64
     import io
     from PIL import Image
     from ComfyArt.api.bot_media import PLANNER_LONG_EDGE
 
     png = io.BytesIO()
-    Image.new("RGB", (320, 1920), "#234567").save(png, "PNG")
+    width = 320 if only else 384
+    Image.new("RGB", (width, 1920), "#234567").save(png, "PNG")
     raw = base64.b64encode(png.getvalue()).decode()
-    args = dict(ids=["shape:poster"], thumbnail_only=True, thumbnail_width=320, max_px=2048)
+    args = dict(ids=["shape:poster"], thumbnail_only=only, thumbnail_width=320, max_px=2048)
 
     async def submit(*_args, **_kwargs):
         return {"png": raw, "name": "Do not cue the reader"}
@@ -775,10 +777,14 @@ async def test_blind_canvas_tall_thumbnail_matches_delivered_pixels(monkeypatch,
         receipt = await view(dict(args))
     finally:
         canvas.MCP_EXTERNAL.reset(token)
-    image, = receipt.pop("_images")
-    assert set(receipt) == {"thumbnail", "thumbnail_only"}
-    assert receipt["thumbnail_only"] is True
-    expected = (320, 1920) if external else (round(320 * PLANNER_LONG_EDGE / 1920), PLANNER_LONG_EDGE)
+    if only:
+        image, = receipt.pop("_images")
+        assert set(receipt) == {"thumbnail", "thumbnail_only"}
+        assert receipt["thumbnail_only"] is True
+    else:
+        overview, image = receipt.pop("_images")
+        assert overview["data"] == raw
+    expected = (320, round(1920 * 320 / width)) if external else (round(width * PLANNER_LONG_EDGE / 1920), PLANNER_LONG_EDGE)
     with Image.open(io.BytesIO(base64.b64decode(image["data"]))) as thumbnail:
         assert thumbnail.size == expected
     assert receipt["thumbnail"] == dict(zip(("width", "height"), expected))
@@ -789,8 +795,10 @@ async def test_blind_canvas_tall_thumbnail_matches_delivered_pixels(monkeypatch,
     assert url.startswith("data:image/jpeg;")
     with Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))) as jpeg:
         assert jpeg.size == expected
-    size, digest = local_llm._thumbnail_readback(args, receipt, url)
-    assert size == expected and digest
+    if only:
+        source = "data:image/png;base64," + image["data"]
+        size, digest, original = local_llm._thumbnail_readback(args, receipt, url, source)
+        assert size == expected and digest and original
 
 
 async def test_blind_canvas_missing_image_raises_without_leaking_metadata(monkeypatch):
@@ -1616,11 +1624,12 @@ def test_thumbnail_quadrants_include_odd_edges():
         if corner:
             png.putpixel(corner, (0, 0, 0))
         out = io.BytesIO()
-        png.save(out, "JPEG", quality=95)
-        url = "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
+        png.save(out, "PNG")
+        source = "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+        url = local_llm.planner_image_url(source, canvas_preview=True)
         args = dict(ids=["shape:proof"], thumbnail_only=True, thumbnail_width=97)
         reply = dict(thumbnail_only=True, thumbnail=dict(width=97, height=65))
-        return local_llm._thumbnail_readback(args, reply, url)[1]
+        return local_llm._thumbnail_readback(args, reply, url, source)[1]
 
     original = parts(None)
     for index, point in enumerate([(0, 0), (96, 0), (0, 64), (96, 64)]):

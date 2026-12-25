@@ -742,8 +742,8 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
         if request.spread or grayscale:
             small = small.filter(_vision_filter("luminance"))
         height = image.height if by_width else limit
-        if only and by_width and not MCP_EXTERNAL.get():
-            # Size once so the planner JPEG keeps the dimensions reported for a tall first read.
+        if by_width and not MCP_EXTERNAL.get():
+            # The planner caps every image, including the second image beside an overview.
             from ..bot_media import PLANNER_LONG_EDGE
             height = min(height, PLANNER_LONG_EDGE)
         if request.sampling:
@@ -3271,7 +3271,8 @@ SPECS: dict[str, dict] = {
          "thumbnail_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "For a fixed viewing width, use instead of thumbnail_px. Return the whole preview plus a "
              "second image at this width, preserving aspect ratio. In color, omitted if already this narrow or "
-             "narrower. Check actual thumbnail.width/height. No crop or contact_sheet."},
+             "narrower. Tall thumbnails can be narrower to fit the planner long-edge limit. "
+             "Check actual thumbnail.width/height. No crop or contact_sheet."},
          "thumbnail_only": {"type": "boolean", "description":
              "With thumbnail_width or thumbnail_px return only the thumbnail and its actual dimensions. "
              "Never enlarges. Tall previews can be narrower to fit the agent's long-edge limit. "
