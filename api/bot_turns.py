@@ -31,6 +31,7 @@ class _TurnState:
         self.chat_id = chat_id
         self.message_id = message_id
         self.blocks: list[dict] = []
+        self.prior_thumbnails: dict[str, str] = {}
         self.last_persist = 0.0
         self.tool_started: dict[str, float] = {}
         self.run_budget: dict = {}
@@ -81,6 +82,17 @@ def provider_model(provider_id: str) -> str:
     return str(get_setting(key) or "").strip() if key in SETTINGS_SPEC else ""
 
 
+def reference_note_fields(record: dict) -> dict:
+    """Only untouched project analysis carries a source flag. Never infer it from text."""
+    notes = record.get("notes")
+    if not isinstance(notes, str) or not notes.strip():
+        return {}
+    fields = {"notes": notes.strip()[:1000]}
+    if record.get("note_source") == "analysis":
+        fields["note_source"] = "analysis"
+    return fields
+
+
 def refs_from_blocks(blocks: list[dict]) -> list[dict]:
     """#422: image/video/audio refs (shape id + src) from a stored message.
 
@@ -98,7 +110,7 @@ def refs_from_blocks(blocks: list[dict]) -> list[dict]:
             "name": str(b.get("name") or ""),
             "kind": kind,
             "transcript": str(b.get("transcript") or ""),
-            **({"notes": b["notes"][:1000]} if kind == "image" and isinstance(b.get("notes"), str) else {}),
+            **(reference_note_fields(b) if kind == "image" else {}),
         })
     return out
 
@@ -226,7 +238,9 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
             continue
         frames = (f" Its picture shows {sheet_frames} frames across the video; "
                   f"call view_video for more.") if kind == "video" else ""
-        notes = f" User's intended use: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
+        note_label = ("Style analysis (automatic observation, subordinate to the brief)"
+                      if r.get("note_source") == "analysis" else "User's intended use")
+        notes = f" {note_label}: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
         if kind == "image" and _LOOSE_ID.fullmatch(str(r.get("id") or "")):
             lines.append(
                 f"[Attached image {i + 1}{label}: {target} — {src}. "
@@ -240,50 +254,131 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
-def _recorded_option_reviews(block: dict) -> list[str]:
-    questions, answers = block.get("questions"), block.get("answers")
-    if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
-        return []
-    lines = []
-    for question in questions:
-        if not isinstance(question, dict) or question.get("collect_option_reasons") is not True:
+def _remember_thumbnails(block: dict, records: list[dict], evidence: bot_asks.ThumbnailEvidence,
+                         prior: dict[str, str]) -> None:
+    """Index server-pinned alternatives locally. Never send rejected options to the provider."""
+    answered = {r["question_id"] for r in records if r.get("selected")}
+    if not answered:
+        return
+    for question in block["questions"]:
+        if (not isinstance(question, dict) or not isinstance(question.get("id"), str)
+                or question["id"] not in answered or not isinstance(question.get("options"), list)):
             continue
-        question_id, options = question.get("id"), question.get("options")
-        if not isinstance(question_id, str) or not isinstance(options, list):
-            continue
-        answer = answers.get(question_id)
-        if not isinstance(answer, dict) or not isinstance(answer.get("selected"), list):
-            continue
-        selected = answer["selected"]
-        reasons = answer.get("option_reasons")
-        reasons = reasons if isinstance(reasons, dict) else {}
-        choices = []
-        for option in options:
-            if not isinstance(option, dict) or not isinstance(option.get("id"), str) or not isinstance(option.get("label"), str):
+        for option in question["options"]:
+            if not isinstance(option, dict):
                 continue
-            option_id = option["id"]
-            reason = reasons.get(option_id)
-            choices.append({"id": option_id, "label": option["label"], "selected": option_id in selected,
-                            "reason": reason if isinstance(reason, str) and len(reason) <= 500 else None})
-        other = answer.get("other_text")
-        other = other.strip() if isinstance(other, str) else ""
-        if not other and not any(choice["selected"] for choice in choices):
+            url, sid = option.get("image_url"), option.get("shape_id")
+            if not isinstance(url, str) or not url or not bot_asks.valid_option_shape(sid):
+                continue
+            if not evidence.matches(sid, url) or prior.setdefault(url, sid) != sid:
+                prior[url] = ""  # stale or conflicting pins cannot be revived by older cards
+
+
+def _replay_cards(
+    rows: list[dict], skip: set[str], prior: dict[str, str] | None = None,
+) -> tuple[dict, dict[str, tuple[int, int]]]:
+    """Only later assistant receipts may disprove a previously pinned thumbnail."""
+    evidence = bot_asks.ThumbnailEvidence()
+    cards = {}
+    stale_before: dict[str, tuple[int, int]] = {}
+    for row_index in reversed(range(len(rows))):
+        row = rows[row_index]
+        if row["id"] in skip or row["role"] != "assistant" or row["status"] == "queued":
             continue
-        review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
-        if question.get("reviewed_artboards"):
-            from .reviewed_artboard import binding
+        answers = []
+        for index in reversed(range(len(row["blocks"]))):
+            block = row["blocks"][index]
+            if block.get("type") == "ask":
+                stale: set[str] = set()
+                records = _recorded_question_answers(block, evidence=evidence, stale=stale)
+                # A reselected thumbnail may have been generated several turns earlier.
+                # Keep the newest invalidated card as the cutoff, never a later replacement.
+                for sid in stale:
+                    stale_before.setdefault(sid, (row_index, index))
+                if records and prior is not None:
+                    _remember_thumbnails(block, records, evidence, prior)
+                answers.extend(reversed(records))
+            elif block.get("type") == "tool_result":
+                evidence.read(block)
+        if answers:
+            cards[row["id"]] = list(reversed(answers))
+    return cards, stale_before
 
-            delivery = binding(block, block, question_id)
-            if delivery:
-                review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
-        if other:
-            review["other_text"] = other
-        lines.append("[Historical user option review; no new action or approval: "
-                     + json.dumps(review, ensure_ascii=False) + "]")
-    return lines
+
+def _recorded_question_answers(block: dict, *, evidence: bot_asks.ThumbnailEvidence | None = None,
+                               stale: set[str] | None = None) -> list[dict]:
+    """Only submitted design choices. A restored card has no live tool result."""
+    if (block.get("type") != "ask" or block.get("kind") != bot_asks.QUESTION_KIND
+            or block.get("status") != "answered" or block.get("skipped")):
+        return []
+    questions, answers = block.get("questions"), block.get("answers")
+    if not isinstance(questions, list):
+        return []
+    records = []
+    for question in questions:
+        if not isinstance(question, dict):
+            continue
+        qid, prompt = question.get("id"), question.get("prompt")
+        if not isinstance(qid, str) or not isinstance(prompt, str):
+            continue
+        # Flat mirrors are meaningful only for a single question without a map.
+        if isinstance(answers, dict):
+            answer = answers.get(qid)
+        elif answers is None and len(questions) == 1:
+            answer = block
+        else:
+            continue
+        if not isinstance(answer, dict):
+            continue
+        selected, other = answer.get("selected", []), answer.get("other_text")
+        options = question.get("options", [])
+        if not isinstance(selected, list) or not isinstance(options, list):
+            continue
+        labels = {o["id"]: o["label"] for o in options if isinstance(o, dict)
+                  and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)}
+        if any(not isinstance(key, str) or key not in labels for key in selected):
+            continue
+        record = {"ask_id": block.get("ask_id"), "question_id": qid, "prompt": prompt}
+        if question.get("collect_option_reasons") is True:
+            # Keep rejected alternatives and their reasons with the selected one.
+            raw = answer.get("option_reasons")
+            reasons = raw if isinstance(raw, dict) else {}
+            record["choices"] = []
+            for key, label in labels.items():
+                reason = reasons.get(key)
+                record["choices"].append({
+                    "id": key, "label": label, "selected": key in selected,
+                    "reason": reason if isinstance(reason, str) and len(reason) <= 500 else None,
+                })
+            if question.get("reviewed_artboards"):
+                from .reviewed_artboard import binding
+
+                delivery = binding(block, block, qid)
+                if delivery:
+                    record["reviewed_artboard"], record["reviewed_artboard_frame_id"] = delivery
+        elif selected:
+            shapes = bot_asks.option_shapes(options)
+            record["selected"] = [{"id": key, "label": labels[key]} for key in selected]
+            for item in record["selected"]:
+                key = item["id"]
+                if key not in shapes:
+                    continue
+                sid = shapes[key]
+                if evidence is not None and stale is not None:
+                    source = next(o.get("image_url") for o in options if isinstance(o, dict) and o.get("id") == key)
+                    if not evidence.matches(sid, source):
+                        item["needs_reference_check"] = True
+                        stale.add(sid)
+                        continue
+                item["shape_id"] = sid
+        if question.get("allow_other") and isinstance(other, str) and other.strip():
+            record["other_text"] = other.strip()
+        if selected or "other_text" in record:
+            records.append(record)
+    return records
 
 
-def blocks_text(blocks: list[dict]) -> str:
+def blocks_text(blocks: list[dict], *, include_reviews: bool = True) -> str:
     """Plain text, recorded option reviews, and canonical image-ref lines."""
     parts = []
     for b in blocks:
@@ -296,8 +391,11 @@ def blocks_text(blocks: list[dict]) -> str:
             parts.append(f"[attached document {b.get('name') or ''}: {b.get('url') or ''}]")
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
-        elif kind == "ask":
-            parts.extend(_recorded_option_reviews(b))
+        elif kind == "ask" and include_reviews:
+            for record in _recorded_question_answers(b):
+                if "choices" in record:
+                    parts.append("[Historical user option review; no new action or approval: "
+                                 + json.dumps(record, ensure_ascii=False) + "]")
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()
@@ -321,16 +419,22 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
 
 
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
+    return _replay_with_thumbnails(chat_id, current_message_id, {})
+
+
+def _replay_with_thumbnails(chat_id: str, current_message_id: str, prior: dict[str, str]) -> list[dict]:
     rows = _replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
+    cards, stale_before = _replay_cards(rows, skip, prior)
     history = []
-    for row in rows:
+    for row_index, row in enumerate(rows):
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
-        text = blocks_text(row["blocks"])
+        # Assistant cards travel once as structured answers, outside free-text summaries.
+        text = blocks_text(row["blocks"], include_reviews=False)
         refs = refs_from_blocks(row["blocks"])
         item = {"role": row["role"], "text": text}
         if refs:
@@ -338,10 +442,12 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
-            recorded = turn_result_from_blocks(row["blocks"])
+            if answers := cards.get(row["id"]):
+                item["question_answers"] = answers
+            recorded = turn_result_from_blocks(row["blocks"], row_index=row_index, stale_before=stale_before)
             if recorded:
                 item["result"] = recorded
-        if text or item.get("result") or refs:
+        if text or item.get("result") or refs or item.get("question_answers"):
             history.append(item)
     return history
 
@@ -530,7 +636,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
 
     # #238: external CLIs keep their own resumed session, but a cold start still needs
     # this history so the same token budget can be applied. They ignore it when resuming.
-    history = _replay_history(chat_id, state.message_id)
+    history = _replay_with_thumbnails(chat_id, state.message_id, prior=state.prior_thumbnails)
 
     comfy_mcp_argv = _comfy_mcp_argv()
     paid_guard.begin_turn(chat_id, text=text,

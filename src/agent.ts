@@ -1,7 +1,7 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
-import { botEnabledAtom, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
+import { botEnabledAtom, captureChatDestination, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock, type BotMessage, type SendInput } from './bot'
 import { capRefs, createGenerator, generate, genInfoOf, nearestRatio } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
@@ -144,19 +144,57 @@ export function canvasNodesFromEditor(editor: Editor): { nodes: SnapshotNode[]; 
   return { nodes, selection }
 }
 
-export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[] }) {
+// The saved message owns reference order and purpose. A reused shape ID can now
+// point to different pixels. Detached images/videos use the same loose:N path
+// as uploads, so the planner and generation tools resolve the same originals.
+function replayReferences(editor: Editor, blocks: BotBlock[]): SendInput['refs'] {
+  const refs: SendInput['refs'] = []
+  const reserved = new Set(blocks.map((b) => b.shape))
+  const used = new Set<string>()
+  let next = 0
+  for (const { type, shape, url, name, notes, note_source } of blocks) {
+    if (type !== 'image' && type !== 'video' && type !== 'audio') continue
+    const live = shape?.startsWith('shape:') ? editor.getShape(shape as TLShapeId) : undefined
+    const media = live && isRefShape(live) && refKindOf(live) === type ? live : null
+    const src = media && srcOf(editor, media)
+    const matches = media && src && url && referenceSourceKey(src) === referenceSourceKey(url)
+    // Never start a transcription for detached audio or fetch an untrusted URL from history.
+    if (!url || (!matches && (type === 'audio' || !/^\/(?:api\/)?view\?/.test(url)))) {
+      throw new Error(t('agentPanel.referenceUnavailable'))
+    }
+    let id = matches || (shape && /^loose:\d+$/.test(shape)) ? shape : undefined
+    if (!id || used.has(id)) {
+      while (reserved.has(`loose:${next}`)) next++
+      id = `loose:${next++}`
+    }
+    used.add(id)
+    // Identical originals and note text can come from different authors.
+    refs.push({
+      id, src: url, kind: type, name: name || (matches ? mediaName(editor, media) : ''),
+      ...(notes ? { notes } : {}),
+      ...(type === 'image' && notes && note_source === 'analysis' ? { note_source } : {}),
+    })
+  }
+  return refs
+}
+
+export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[]; onCreated?: (id: string) => void; replay?: Pick<BotMessage, 'chat_id' | 'blocks'> }) {
   // #673 safety net: a hidden (deferred) skill never starts a run — no request at all; the composer shows the notice.
   if (blockHiddenSkill(skill)) return
-  const linked = linkedKit(editor.getDocumentSettings().meta.brandKit)
+  const replay = opts?.replay
+  const linked = replay ? null : linkedKit(editor.getDocumentSettings().meta.brandKit)
   if (linked && !kits.some((k) => k.id === linked.id)) kits = [...kits, linked]
-  const prepared = projectReferences(editor)
+  const prepared = replay ? [] : projectReferences(editor)
   const looseDraft = availableDraftReferences(opts?.loose ?? [], prepared)
   const resolveCanvasRef = (shape: RefShape) => {
     const src = srcOf(editor, shape)
     return src ? [{ shape, src, kind: refKindOf(shape) }] : []
   }
   const canvas = refs.flatMap(resolveCanvasRef)
-  const frame = refLinkedOf(editor) ? refFrameOf(editor) : null
+  // Only replay the linked frame's original brief. Its live ID may now
+  // identify a different board, and the canvas snapshot must stay current.
+  let frameBrief = replay?.blocks[0]?.frame_brief
+  const frame = !replay && refLinkedOf(editor) ? refFrameOf(editor) : null
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
     const attached = looseDraft.length + canvas.length
@@ -184,13 +222,16 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const last = looseDraft.length + canvas.length
     const items = last >= first ? ` Attached ${first === last ? `item ${first} comes` : `items ${first}-${last} come`} from it.` : ''
     const existing = reused.size ? ` Already attached reference items from it: ${[...reused].sort((a, b) => a - b).join(', ')}.` : ''
-    const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
-    if (items || existing || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${existing}${said}]`].filter(Boolean).join('\n')
+    const said = notes.length ? ` Notes in it: ${notes.map((n) => JSON.stringify(n)).join('; ')}.` : ''
+    if (items || existing || said) {
+      frameBrief = `${JSON.stringify(frame.props.name)}: follow it as the reference for this work.${items}${existing}${said}`
+    }
   }
-  const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
-    const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
-  }))
+  if (frameBrief) {
+    const origin = frame ? `(${frame.id})` : '(original instructions at send time, independent of the current canvas)'
+    context = [context, `[Linked reference frame ${origin} ${frameBrief}]`].filter(Boolean).join('\n')
+  }
+  const canvasRefs = canvas.map(({ shape, src, kind }) => ({ id: shape.id, src, name: mediaName(editor, shape), kind }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
     const notes = ref?.notes ?? l.notes
@@ -199,7 +240,17 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   })
   // #911-A2/#971: composer-only (loose) refs are numbered image-1..N before canvas refs (refChipLabel),
   // so they must be sent first too. Appending them swapped image-1/image-2 for the server and the model.
-  const sent = [...loose, ...canvasRefs]
+  const sent: SendInput['refs'] = replay ? replayReferences(editor, replay.blocks) : [...loose, ...canvasRefs]
+  const audio = sent.filter(ref => ref.kind === 'audio')
+  if (audio.length) {
+    const currentDestination = captureChatDestination()
+    await Promise.all(audio.map(async ref => {
+      const transcript = await transcribeFile(ref.src).catch(() => '')
+      if (transcript) ref.transcript = transcript
+    }))
+    // Do not combine the previous brief with another chat's canvas or memory.
+    if (editor.isDisposed || !currentDestination()) throw new Error(t('chatMessage.canceled'))
+  }
   const mem = settingsAtom.get()['memory-enabled'] === false ? '' : memoryPrompt(text)
   // #384: every turn attaches a fresh canvas snapshot; pack against the shared #382 window budget.
   const { nodes, selection } = canvasNodesFromEditor(editor)
@@ -229,9 +280,10 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     ...(preset ? { preset } : {}),
     memory: packed.memoryPrompt,
     ...(ctx ? { context: ctx } : {}),
+    ...(frameBrief ? { frame_brief: frameBrief } : {}),
     ...(opts?.runMode ? { run_mode: opts.runMode } : {}),
     ...(opts?.chip ? { chip: opts.chip } : {}),
-  })
+  }, replay?.chat_id, { disposed: () => editor.isDisposed, onCreated: opts?.onCreated })
 }
 
 export function commentNotes(editor: Editor, comments: CommentShape[]) {

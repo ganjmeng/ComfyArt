@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { atom, useValue, type Editor, type TLShapeId } from 'tldraw'
+import { atom, useValue, type Editor } from 'tldraw'
 
-import { draftAtom, isRefShape, sendToAgent, uploadRefs, type RefShape } from '../agent'
+import { draftAtom, sendToAgent, uploadRefs } from '../agent'
 import { BUILTIN_AGENT, NO_KEY_DETAIL, botEnabledAtom, branchFrom, chatIdAtom, chatsAtom, deleteChat, messagesAtom, openChat, providersAtom, type BotMessage } from '../bot'
 import { chatFrameOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
 import { libraryAtom } from '../library'
 import { discardUnboundReferenceDraft } from '../projectReferenceDraft'
-import { BUILTIN_SKILLS, blockHiddenSkill, loadSkills, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
+import { BUILTIN_SKILLS, blockHiddenSkill, loadSelectedSkill, skillCreatorAtom, skillNoticeAtom, withPreset, type Skill } from '../skills'
 import { botSettingsOpenAtom } from './AgentPicker'
 import { dockAtom } from './chatDock'
 import { libraryTabAtom } from './LibraryPanel'
@@ -74,29 +74,36 @@ function History({ onError }: { onError: (msg: string) => void }) {
   )
 }
 
-function refsOf(editor: Editor, m: BotMessage): RefShape[] {
-  return m.blocks.flatMap((b) => {
-    const shape = b.shape ? editor.getShape(b.shape as TLShapeId) : undefined
-    return shape && isRefShape(shape) ? [shape] : []
-  })
-}
-
 async function resend(editor: Editor, m: BotMessage) {
+  if (m.chat_id !== chatIdAtom.get()) return
   const chip = m.blocks.find((b) => b.type === 'skill')
   const matches = (s: Skill) => chip?.skill_id ? s.id === chip.skill_id : s.name === chip?.name
   // #673: a hidden built-in is refused before any lookup — notice only, zero requests, nothing is sent
   if (blockHiddenSkill(BUILTIN_SKILLS.find(matches))) return
-  const skill = chip ? (await loadSkills()).find(matches) ?? null : null
+  const skill = chip ? (await loadSelectedSkill(chip.skill_id, chip.name)) ?? null : null
+  if (m.chat_id !== chatIdAtom.get() || messagesAtom.get().at(-2)?.id !== m.id) return
   if (blockHiddenSkill(skill)) return
   if (chip?.skill_id && !skill) {
     skillNoticeAtom.set(t('skillsDialog.notFound', chip.name ?? chip.skill_id))
     return
   }
-  const kits = libraryAtom.get().filter((k) => m.blocks.some((b) => b.type === 'kit' && b.name === k.name))
+  if (chip?.name && !skill) {
+    skillNoticeAtom.set(`${t('bot.skill')} · ${chip.name} — ${t('agentPanel.referenceUnavailable')}`)
+    return
+  }
+  const selected = skill && chip?.preset_id ? withPreset(skill, chip.preset_id) : skill
+  if (chip?.preset_id && selected?.activePreset !== chip.preset_id) {
+    skillNoticeAtom.set(t('agentPanel.presetUnavailable'))
+    return
+  }
+  const kits = []
+  for (const block of m.blocks.filter((b) => b.type === 'kit')) {
+    const matches = libraryAtom.get().filter((k) => k.name === block.name)
+    if (matches.length !== 1) throw new Error(t('agentPanel.referenceUnavailable'))
+    kits.push(matches[0])
+  }
   const docs = m.blocks.filter((b) => b.type === 'file' && b.url).map((b) => ({ src: b.url!, name: b.name ?? '' }))
-  const loose = m.blocks.flatMap((b) => b.type === 'image' && b.shape?.startsWith('loose:') && b.url
-    ? [{ src: b.url, name: b.name || t('common.reference'), ...(b.notes ? { notes: b.notes } : {}) }] : [])
-  await sendToAgent(editor, textOf(m), refsOf(editor, m), skill, kits, docs, '', { loose })
+  await sendToAgent(editor, textOf(m), [], selected, kits, docs, '', { replay: m })
 }
 
 /** #419: right after a user stop the partial output turns grey for ~1.5s, then returns to normal; no label. */
@@ -139,6 +146,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
   const canBranch = providers.find((p) => p.id === chat?.provider)?.branch ?? false
   const fail = (e: unknown) => onError(errorText(e))
 
+  const [resending, setResending] = useState(false)
   const fading = useStopFade(messages)
   const [away, setAway] = useState(false)
   const count = useRef(0)
@@ -242,10 +250,13 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
               {m.status !== 'streaming' && (
                 <div className="ca-chat__acts ca-chat__acts--bot">
                   {!busy && i === messages.length - 1 && lastUser === i - 1 && (
-                    <button type="button" className="ca-history__del" title={t('common.regenerate')} onClick={() => void resend(editor, messages[i - 1]).catch(fail)}>{Icons.resetCcw}</button>
+                    <button type="button" className="ca-history__del" title={t('common.regenerate')} disabled={resending} onClick={() => {
+                      setResending(true)
+                      void resend(editor, messages[i - 1]).catch(fail).finally(() => setResending(false))
+                    }}>{Icons.resetCcw}</button>
                   )}
-                  <CopyButton text={textOf(m)} />
-                  <button type="button" className="ca-history__del" title={t('agentPanel.taskDetails')} onClick={() => detailsAtom.set(m.id)}>{Icons.files}</button>
+                  <CopyButton text={textOf(m)} icon={Icons.copy} />
+                  <button type="button" className="ca-history__del" title={t('agentPanel.taskDetails')} onClick={() => detailsAtom.set(m.id)}>{Icons.list}</button>
                 </div>
               )}
             </div>

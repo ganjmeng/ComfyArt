@@ -175,6 +175,148 @@ def _store_delete(ask_id: str) -> None:
         log.warning("ask store delete failed for %s: %s", ask_id, e)
 
 
+def _thumbnail_placements(urls: list, shapes: object, observed: dict[str, str]) -> dict[str, str]:
+    """Later canvas evidence can disprove a single placement or resolve an unordered batch."""
+    if (not urls or not isinstance(shapes, list) or len(shapes) != len(urls)
+            or not all(isinstance(url, str) and url for url in urls)
+            or not all(valid_option_shape(sid) for sid in shapes)):
+        return {}
+    if len(urls) == 1 and shapes[0] not in observed:
+        return {urls[0]: shapes[0]}
+    by_url = {observed[sid]: sid for sid in shapes if sid in observed}
+    if len(by_url) != len(urls) or by_url.keys() != set(urls):
+        return {}
+    return by_url
+
+
+class ThumbnailEvidence:
+    """Walk from newest to oldest. Never infer a new binding from a later observation."""
+
+    def __init__(self):
+        self.observed: dict[str, str] = {}
+        self.deleted: set[str] = set()
+
+    def matches(self, sid: str, url: object) -> bool:
+        return sid not in self.deleted and (sid not in self.observed or bool(url) and self.observed[sid] == url)
+
+    def read(self, block: dict, *, include_jobs: bool = False) -> dict | None:
+        from ..bot.local_llm import _json_obj, _tool_base
+
+        if not isinstance(block, dict) or block.get("type") != "tool_result":
+            return None
+        name = _tool_base(str(block.get("name") or ""))
+        # A legacy delete receipt can carry an empty status alongside explicit
+        # deleted IDs. Never use an empty status to establish a new binding.
+        status = block.get("status")
+        if status not in (None, "success", "done", "ok") and not (name == "delete_shapes" and status == ""):
+            return None
+        if name not in ("wait_generation", "delete_shapes", "get_canvas"):
+            return None
+        if name == "wait_generation" and not include_jobs:
+            return None
+        data = _json_obj(str(block.get("text") or "")) or {}
+        if data.get("error") or data.get("cancelled") or data.get("success") is False:
+            return None
+        if (name == "get_canvas" and data.get("status") in (None, "ok", "done", "success")
+                and isinstance(data.get("shapes"), list)):
+            for layer in data["shapes"]:
+                if not isinstance(layer, dict) or not valid_option_shape(layer.get("id")):
+                    continue
+                sid = layer["id"]
+                url = layer.get("url") if layer.get("type") == "image" else None
+                # Conflicting observations are not proof of identity.
+                if not isinstance(url, str) or self.observed.setdefault(sid, url) != url:
+                    self.observed[sid] = ""
+            return None
+        if (name == "delete_shapes" and data.get("status") in (None, "", "ok", "done", "success")
+                and isinstance(data.get("deleted"), list)):
+            self.deleted.update(s for s in data["deleted"] if isinstance(s, str))
+        return data if name == "wait_generation" else None
+
+
+def pin_option_shapes(spec: dict, blocks: list[dict], *, prior: dict[str, str] | None = None) -> None:
+    """Bind ordinary thumbnails to unambiguous placements before persisting the card."""
+    questions = [q for q in spec.get("questions", []) if not q.get("collect_option_reasons")]
+    wanted = {o["image_url"] for q in questions for o in q["options"] if o.get("image_url")}
+    if not wanted:
+        return
+
+    candidates: dict[str, set[str]] = {}
+    evidence = ThumbnailEvidence()
+    sources: dict[str, set[str]] = {}
+    # Only observations made after delivery can resolve its shape ids.
+    for block in reversed(blocks):
+        data = evidence.read(block, include_jobs=True)
+        if not data or not isinstance(data.get("results"), list):
+            continue
+        for row in data["results"]:
+            if (not isinstance(row, dict) or row.get("status") != "done"
+                    or row.get("placed") is False or row.get("generation_succeeded") is False
+                    or row.get("error") or row.get("cancelled")):
+                continue
+            urls, shapes = row.get("urls"), row.get("shapes")
+            if not isinstance(urls, list):
+                continue
+            # The editor finds shapes by source. Batch arrays have no positional contract.
+            count = row.get("delivered")
+            if count is not None and (type(count) is not int or count != len(urls)):
+                continue
+            placements = _thumbnail_placements(urls, shapes, evidence.observed)
+            for url in urls:
+                if isinstance(url, str):
+                    shape = placements.get(url)
+                    if isinstance(shape, str):
+                        sources.setdefault(shape, set()).add(url)
+                    if url in wanted:
+                        candidates.setdefault(url, set()).add(shape if isinstance(shape, str) else "")
+
+    # A later card can offer a previously unchosen image. A past pin alone
+    # cannot establish that its layer is still the one on the canvas.
+    if prior:
+        missing = wanted.difference(candidates)
+        for sid, url in evidence.observed.items():
+            if url in missing and url in prior:
+                candidates.setdefault(url, set()).add(sid if prior[url] == sid else "")
+                sources.setdefault(sid, set()).add(url)
+
+    for question in questions:
+        urls = [o.get("image_url") for o in question["options"]]
+        for option, url in zip(question["options"], urls):
+            shapes = candidates.get(url, set())
+            if len(shapes) == 1 and urls.count(url) == 1:
+                shape = next(iter(shapes))
+                if shape not in evidence.deleted and sources.get(shape) == {url} and valid_option_shape(shape):
+                    option["shape_id"] = shape
+
+
+def valid_option_shape(value: object) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"shape:(?!job_)[\w-]+", value))
+
+
+def option_shapes(options: list[dict]) -> dict[str, str]:
+    return {o["id"]: o["shape_id"] for o in options if isinstance(o, dict)
+            and isinstance(o.get("id"), str) and valid_option_shape(o.get("shape_id"))}
+
+
+def selected_option_images(spec: dict, outcome: dict) -> list[dict]:
+    """Only the selected options, scoped to their question. No thumbnail URLs."""
+    if outcome.get("status") != "answered" or outcome.get("skipped"):
+        return []
+    questions, answers = spec.get("questions") or [], outcome.get("answers")
+    images = []
+    for q in questions:
+        row = answers.get(q["id"]) if isinstance(answers, dict) else None
+        if answers is None and len(questions) == 1:
+            row = outcome
+        if not isinstance(row, dict) or not isinstance(row.get("selected"), list):
+            continue
+        shapes = option_shapes(q["options"])
+        for key in row["selected"]:
+            if isinstance(key, str) and key in shapes:
+                images.append({"question_id": q["id"], "option_id": key, "shape_id": shapes[key]})
+    return images
+
+
 def _parse_option(raw: dict, i: int, seen_ids: set[str]) -> dict:
     if not isinstance(raw, dict):
         raise ValueError(f"options[{i}] must be an object")
@@ -1189,6 +1331,8 @@ def _validate_one_answer(q: dict, selected: list[str], other_text: str,
         raise ValueError(f"unknown option ids: {unknown}")
     if len(selected) > q["max_selections"]:
         raise ValueError(f"at most {q['max_selections']} selections")
+    if other_text and not other_text.strip() and not selected:
+        raise ValueError("answer text cannot be blank")
     if other_text and not q["allow_other"]:
         raise ValueError("free-text answer is not allowed for this ask")
     if allow_skip_empty and not selected and not other_text:
@@ -1265,6 +1409,10 @@ def validate_answer(spec: dict, selected: list[str],
                 raise ValueError("answer the question before submitting option reasons")
             _validate_one_answer(by_id[qid], sel, oth, allow_skip_empty=False)
         return
+    # Multi-question cards mirror the first question for display only.
+    # A flat answer would resolve the entire card and lose the other questions.
+    if questions and len(questions) > 1:
+        raise ValueError("submit answers by question for a multi-question card")
     # Legacy single selected/other_text against top-level fields (validate_spec
     # mirrors questions[0] there; callers may override e.g. allow_other=False).
     q = {
@@ -1315,6 +1463,8 @@ def reload_pending_from_store() -> int:
     Clears the in-memory table first so a second call (tests / mid-run) does not
     duplicate. Returns how many asks were loaded.
     """
+    from . import chat_store
+
     PENDING.clear()
     n = 0
     for rec in get_store().list_all():
@@ -1323,6 +1473,16 @@ def reload_pending_from_store() -> int:
         except (KeyError, TypeError, ValueError) as e:
             log.warning("skip corrupt ask record: %s", e)
             continue
+        # A restart between committing a restored answer and removing
+        # its pending record must not let a second answer overwrite it.
+        if ask.spec.get("kind") == QUESTION_KIND and ask.message_id:
+            message = chat_store.get_message(ask.chat_id, ask.message_id)
+            if message and message["role"] == "assistant" and any(
+                isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask.id
+                and b.get("status") == "answered" for b in message["blocks"]
+            ):
+                _store_delete(ask.id)
+                continue
         PENDING[ask.id] = ask
         n += 1
     return n

@@ -1727,15 +1727,24 @@ def _shape_line(shape: dict) -> str:
             f"model={shape.get('model') or ''} prompt={prompt}")
 
 
-def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
+def turn_result_from_blocks(blocks: Optional[list[dict]], *, row_index: int = 0,
+                            stale_before: Optional[dict[str, tuple[int, int]]] = None) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
+    from .generation_bind import PendingToolCalls
+
+    calls = PendingToolCalls()
     pending: list[dict] = []
     shapes: list[dict] = []
     failures: list[dict] = []
     seen: set[str] = set()
 
     def add_shape(sid: str, kind: str, model: str, prompt: str) -> None:
+        # A revoked choice must not reserve this ID before a later replacement.
+        if stale_before:
+            cutoff = stale_before.get(sid.strip())
+            if cutoff is not None and (row_index, block_index) < cutoff:
+                return
         sid = str(sid or "").strip()
         if not sid or sid in seen:
             return
@@ -1747,17 +1756,11 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             "prompt": _one_sentence(_strip_screenshots(prompt), 120),
         })
 
-    def slot_for(job: str) -> Optional[dict]:
-        if job:
-            for slot in reversed(pending):
-                if job in slot["ids"]:
-                    return slot
-        for slot in reversed(pending):
-            if slot["tool"] in _SHAPE_TYPE:
-                return slot
-        return None
+    def slot_for(job: str) -> dict:
+        # Never borrow the last generation when a wait contains an unrelated job.
+        return next((s for s in reversed(pending) if job in s["ids"]), {})
 
-    for block in blocks or []:
+    for block_index, block in enumerate(blocks or []):
         if not isinstance(block, dict):
             continue
         kind = block.get("type")
@@ -1766,10 +1769,11 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             args = block.get("input") if isinstance(block.get("input"), dict) else {}
             prompt = str(args.get("prompt") or args.get("text") or args.get("to") or "")
             model = str(args.get("model") or args.get("edit_model") or "")
-            pending.append({"tool": name, "prompt": prompt, "model": model, "ids": []})
+            calls.start(name, block, {"tool": name, "prompt": prompt, "model": model})
             continue
         if kind != "tool_result":
             continue
+        slot = calls.finish(name, block)
         text = str(block.get("text") or "")
         data = _json_obj(text)
         status = str(block.get("status") or "")
@@ -1783,11 +1787,11 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
         if not isinstance(data, dict):
             continue
         model = str(data.get("model") or "")
-        slot = next((s for s in reversed(pending) if s["tool"] == name), None)
-        if slot is not None:
-            if model and not slot["model"]:
-                slot["model"] = model
-            slot["ids"] = [str(i) for i in (data.get("ids") or []) if i]
+        if slot and model and not slot["model"]:
+            slot["model"] = model
+        if slot and name in _SHAPE_TYPE and isinstance(data.get("ids"), list):
+            slot["ids"] = {str(i) for i in data["ids"] if i}
+            pending.append(slot)
         if name == "wait_generation":
             for res in data.get("results") or []:
                 if not isinstance(res, dict):
@@ -1798,19 +1802,18 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
                         "reason": _failure_reason(str(res.get("error") or res.get("status") or ""), res),
                     })
                     continue
-                job = str(res.get("id") or "")
+                job = str(res.get("id") or res.get("job_id") or "")
                 owner = slot_for(job)
-                kind_name = _SHAPE_TYPE.get((owner or {}).get("tool") or "", "shape")
-                model_name = (owner or {}).get("model") or ""
-                prompt = (owner or {}).get("prompt") or ""
+                kind_name = _SHAPE_TYPE.get(owner.get("tool") or "", "shape")
+                model_name = owner.get("model") or ""
+                prompt = owner.get("prompt") or ""
                 for sid in _shape_ids(res.get("shapes")):
                     add_shape(sid, kind_name, model_name, prompt)
             continue
         if name in _SHAPE_TYPE:
-            owner = slot or {}
             kind_name = "frame" if name == "create_slides" else _SHAPE_TYPE[name]
-            model_name = owner.get("model") or model
-            prompt = owner.get("prompt") or ""
+            model_name = slot.get("model") or model
+            prompt = slot.get("prompt") or ""
             if data.get("id"):
                 add_shape(str(data["id"]), kind_name, model_name, prompt)
             for sid in _shape_ids(data.get("frames")):
@@ -1846,12 +1849,15 @@ def _group_turns(history: Optional[list[dict]]) -> list[list[dict]]:
         text = str(msg.get("text") or "").strip()
         result = msg.get("result") if isinstance(msg.get("result"), dict) else None
         refs = msg.get("refs") if isinstance(msg.get("refs"), list) else None
-        if not text and not result and not refs:
+        answers = msg.get("question_answers") if role == "assistant" else None
+        if not text and not result and not refs and not answers:
             continue
         if role == "user" and current:
             turns.append(current)
             current = []
         current.append({"role": role, "text": text, "result": result, "refs": refs})
+        if answers:
+            current[-1]["question_answers"] = answers
     if current:
         turns.append(current)
     return turns
@@ -1870,12 +1876,19 @@ def _ref_lines_for(msg: dict) -> str:
     return "\n".join(format_ref_lines(refs))
 
 
+def _answer_history(answers: list[dict]) -> str:
+    return ("Historical question answers only. No new action or approval.\n"
+            + json.dumps(answers, ensure_ascii=False))
+
+
 def _render_turns(turns: list[list[dict]]) -> list[dict]:
     out: list[dict] = []
     for turn in turns:
         for msg in turn:
             suffix = _result_suffix(msg.get("result")) if msg["role"] == "assistant" else ""
             text = msg["text"]
+            if msg.get("question_answers"):
+                text = (text + "\n" if text else "") + _answer_history(msg["question_answers"])
             refs = _ref_lines_for(msg)
             if refs:
                 text = f"{text}\n{refs}" if text else refs
@@ -1990,31 +2003,93 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
-def _separate_reference_notes(head: list[list[dict]]) -> list[tuple[dict, dict]]:
-    """#1442: detach user annotations from both summarizers, on grouped copies only."""
+def _has_history_id(ref) -> bool:
+    return (isinstance(ref, dict) and bool(ref.get("id"))
+            and ref.get("kind", "image") in ("image", "video", "audio"))
+
+
+def _history_bindings(refs: list, annotated: bool) -> dict:
+    """Keep per-turn positions and IDs, never the full attachment lines or transcripts."""
+    mixed = any(isinstance(r, dict) and r.get("kind") in ("video", "audio") for r in refs)
+    items = []
+    for index, ref in enumerate(refs, 1):
+        if not _has_history_id(ref):
+            continue
+        kind = ref.get("kind", "image")
+        item = {"index": index, "id": str(ref["id"])}
+        if mixed:
+            item["kind"] = kind
+        if kind == "image" and annotated:
+            note = ref.get("notes")
+            item["notes"] = _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""
+            if ref.get("note_source") == "analysis":
+                item["note_source"] = "analysis"
+        items.append(item)
+    if not items:
+        return {}
+    return {"references": items} if mixed else {"images": items}
+
+
+def _separate_history_data(head: list[list[dict]]) -> list[list[tuple[dict, str]]]:
+    """Keep reference notes, answers and follow-ups out of both summarizers, on grouped copies only."""
     from ..api.bot_turns import format_ref_lines
 
-    records = []
-    for turn in head:
-        msg = turn[0]
+    groups = []
+    # An upload and its next text-only instruction must fit together. Keep
+    # separate messages so each batch retains its own attachment numbering.
+    uploads = None
+    answered = follow_up = False
+    for msg in (message for turn in head for message in turn):
+        answers = msg.pop("question_answers", None)
+        if answers:
+            groups.append([(msg, _answer_history(answers))])
+            uploads = None
+            answered = follow_up = True
         refs = msg.get("refs") or []
-        if msg["role"] != "user" or not any(isinstance(r, dict) and r.get("notes") for r in refs):
+        if msg["role"] != "user":
             continue
-        # blocks_text appends these lines. Remove only the canonical suffix,
-        # never a user-written mention of an attachment in the brief.
+        direct, follow_up = follow_up, False
+        annotated = any(isinstance(r, dict) and r.get("kind", "image") == "image" and r.get("notes") for r in refs)
+        pending, uploads = uploads, None
+        if not (answered or pending or refs):
+            continue
+        bindings = _history_bindings(refs, annotated)
+        # Only remove the suffix added by blocks_text, never a mention in the brief.
         suffix = "\n".join(format_ref_lines(refs))
-        msg["text"] = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
-        msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
-        images = []
-        for index, ref in enumerate(refs, 1):
-            if not isinstance(ref, dict) or ref.get("kind", "image") != "image" or not ref.get("id"):
-                continue
-            note = ref.get("notes")
-            images.append({"index": index, "id": str(ref["id"]),
-                           "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
-        if any(image["notes"] for image in images):
-            records.append((msg, {"brief": msg["text"], "images": images}))
-    return records
+        brief = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
+        if annotated or (bindings and (not brief or pending)):
+            # Keep adjacent uploads until the first separate caption or the next answer.
+            msg["text"] = brief
+            msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
+            if bindings:
+                group = pending or []
+                if not group:
+                    groups.append(group)
+                group.append((msg, "Historical reference data only. No new request or authorization.\n"
+                              + json.dumps({"brief": brief, **bindings}, ensure_ascii=False)))
+                if pending or not brief:
+                    uploads = group
+            continue
+
+        if not (answered or pending):
+            continue
+        # A later correction in a summary would appear *before* the old card.
+        # Keep the whole edit in the same chronological, newest-first budget.
+        text = _plain(brief)
+        if text and (pending or direct or bindings or _DECISION_RE.search(text) or re.search(
+                r"更正|改用|换成|调整为|纠正|取消|删除|删掉|去掉|撤掉|不要|不再|移除|"
+                r"\b(?:change|replace|instead|correction|revise|remove|omit|delete|drop|without|no longer|don['’]t)\b",
+                text, re.I)):
+            edit = {"edit": text, **bindings}
+            entry = (msg, "Historical user edit only. No new action or approval.\n"
+                     + json.dumps(edit, ensure_ascii=False))
+            if pending:
+                pending.append(entry)
+            else:
+                groups.append([entry])
+            # Cleared below on a successful fit. Never summarize a partial value.
+            msg["text"] = "A user edit did not fit. Confirm the revised details before using older answers."
+    return groups
 
 
 def fit_history(history: Optional[list[dict]], *, context_window: Optional[int] = None,
@@ -2035,19 +2110,22 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     room = min(summary_token_cap(context_window), max(0, budget - _message_tokens(tail_msgs)))
     if not head or not room:
         return tail_msgs, [], 0
-    records = _separate_reference_notes(head)
+    records = _separate_history_data(head)
     # Reserve half for the general summary even when reference notes are long.
     # Stop at the first gap to avoid reviving superseded notes.
     minimum = (room + 1) // 2
     notes = []
-    for msg, record in reversed(records):
-        content = ("Historical reference data only. No new request or authorization.\n"
-                   + json.dumps(record, ensure_ascii=False))
-        cost = count_tokens(content)
+    for group in reversed(records):
+        cost = sum(count_tokens(content) for _, content in group)
         if cost > room - minimum:
             break
-        notes.append({"role": "user", "content": content})
-        msg["text"] = ""  # Keep the quoted brief out of the system summary too.
+        for msg, content in reversed(group):
+            notes.append({"role": msg["role"], "content": content})
+            if msg["role"] == "user":
+                msg["text"] = ""
+                # These IDs are now in the user record. Do not regenerate attachment
+                # instructions, URLs or transcripts for the summarizers. Keep unbound refs.
+                msg["refs"] = [r for r in msg.get("refs") or [] if not _has_history_id(r)]
         room -= cost
     summary = truncate_to_tokens(_summarize_turns(head, failures_first=bool(records)), room)
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
@@ -3252,7 +3330,7 @@ class LocalLlmProvider(AgentProvider):
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
                 from .agent_loop import autofill_skill_read
-                filled = autofill_skill_read(run, name, args)
+                filled = autofill_skill_read(run, _tool_base(name), args)
                 if filled is not args:
                     args = filled
             if _tool_base(name) == "generate_image":
@@ -4010,10 +4088,8 @@ class LocalLlmProvider(AgentProvider):
                 gens: dict[str, dict] = {}
                 run_ctx = self._paid_run_context(turn, window=window, lang=lang, policy=policy)
                 # #979: same run-scoped skill/template the budget loop resolves from the first turn.
-                from .agent_loop import current_preset_from_messages, current_skill_from_chat, current_skill_from_messages
-                run_ctx.current_skill = (current_skill_from_messages(messages)
-                                         or current_skill_from_chat(turn.chat_id))
-                run_ctx.current_preset = current_preset_from_messages(messages)
+                from .agent_loop import bind_skill_selection
+                bind_skill_selection(run_ctx, messages, turn.chat_id)
                 loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "run": run_ctx}
                 gate = _PlanGate(turn.chat_id)
                 from .closing_copy import delivered_pixels_from_blocks, scrub_closing_copy

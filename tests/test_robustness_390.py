@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 import json
 
 import pytest
@@ -341,3 +342,136 @@ async def test_ac2_declared_window_reaches_history_budget():
     narrow = LocalLlmProvider._history_messages(history, context_window=32_000)
     assert [m["content"] for m in wide] == [m["text"] for m in history]
     assert len(narrow) < len(history)
+
+
+@pytest.mark.parametrize("with_images", [False, True], ids=["text-only", "attached-images"])
+async def test_edited_copy_follows_the_original_answer_after_compression(monkeypatch, with_images):
+    from ComfyArt.api.bot_turns import format_ref_lines
+
+    old = "5 km every day"
+    change = "Keep the route. Change the caption to 3.75 km on Sundays only."
+    refs = [{"kind": "image", "id": f"loose:{i}", "src": f"https://example.invalid/{i}.png"}
+            for i in (9, 2)] if with_images else []
+    edited_text = "\n".join([change, *format_ref_lines(refs)])
+    history = [{"role": "user", "text": "Design a trail sign."},
+               {"role": "assistant", "question_answers": [{"question_id": "caption", "other_text": old}]},
+               {"role": "assistant", "text": "draft " * 5000},
+               {"role": "user", "text": edited_text, "refs": refs},
+               *({"role": "user", "text": f"recent {i}"} for i in range(6))]
+    turn = _turn()
+    turn.history = history
+    provider = _p()
+    model = Model("Trail sign").install(monkeypatch, provider)
+    for messages in (local_llm.fit_history(history, context_window=WINDOW),
+                     await _hist(provider, turn), await _hist(provider, turn)):
+        summary, answer, revision, *tail = messages
+        assert old in answer["content"] and answer["role"] == "assistant"
+        assert revision["role"] == "user" and change in revision["content"]
+        if with_images:
+            record = json.loads(revision["content"].split("\n", 1)[1])
+            assert record == {"edit": change, "images": [
+                {"index": 1, "id": "loose:9"}, {"index": 2, "id": "loose:2"}]}
+        assert old not in summary["content"] and "3.75" not in summary["content"]
+        assert [m["content"] for m in tail] == [m["text"] for m in history[-6:]]
+        assert local_llm._message_tokens(messages[:3]) <= local_llm.summary_token_cap(WINDOW)
+    assert len(model.calls) == 1 and "3.75" not in model.calls[0][2]
+    assert history[3]["text"] == edited_text
+    # An edit too long for the record allowance must not resurrect the old choice.
+    history[3]["text"] = "3.75 km on Sundays only. " + "Conditions " * 500
+    tight = local_llm.fit_history(history, context_window=WINDOW)
+    assert old not in str(tight) and "3.75" not in str(tight)
+
+    if with_images:
+        # A subsequent image brief can specify roles without a correction verb.
+        history[3]["text"] = edited_text
+        history.insert(4, {"role": "user", "text": "Cover: second image only.", "refs": refs[::-1]})
+        later = local_llm.fit_history(history, context_window=WINDOW)[-7]
+        assert json.loads(later["content"].split("\n", 1)[1]) == {"edit": "Cover: second image only.", "images": [
+            {"index": 1, "id": "loose:2"}, {"index": 2, "id": "loose:9"}]}
+
+
+@pytest.mark.parametrize(
+    "brief, notes",
+    [("", None), ("Change the opening to use the attached references.", None),
+     ("Change the opening to use the attached references.", "Use the image palette")],
+    ids=["attachments-only", "no-notes", "image-notes"],
+)
+async def test_mixed_reference_order_after_compression(monkeypatch, brief, notes):
+    from ComfyArt.api.bot_turns import format_ref_lines
+
+    refs = [{"kind": kind, "id": f"shape:{kind}", "src": f"https://example.invalid/{kind}"}
+            for kind in ("video", "image", "audio")]
+    refs[2]["transcript"] = "Original audio transcript"
+    if notes:
+        refs[1]["notes"] = notes
+    ref_lines = format_ref_lines(refs)
+    text = "\n".join([brief, *ref_lines] if brief else ref_lines)
+    history = [{"role": "user", "text": "Design an opening."},
+               {"role": "assistant", "question_answers": [{"question_id": "opening", "other_text": "Title"}]},
+               {"role": "assistant", "text": "draft " * 5000},
+               {"role": "user", "text": text, "refs": refs},
+               *({"role": "user", "text": f"recent {i}"} for i in range(6))]
+    original_history = deepcopy(history)
+    fitted = local_llm.fit_history(history, context_window=WINDOW)
+    revision = fitted[-7]
+    assert revision["role"] == "user"
+    label, payload = revision["content"].split("\n", 1)
+    if not brief or notes:
+        assert label == "Historical reference data only. No new request or authorization."
+    else:
+        assert label == "Historical user edit only. No new action or approval."
+    key = "brief" if not brief or notes else "edit"
+    assert json.loads(payload) == {key: brief, "references": [
+        {"kind": "video", "index": 1, "id": "shape:video"},
+        {"kind": "image", "index": 2, "id": "shape:image", **({"notes": notes} if notes else {})},
+        {"kind": "audio", "index": 3, "id": "shape:audio"},
+    ]}
+    turn, provider = _turn(), _p()
+    turn.history = history
+    model = Model("Opening").install(monkeypatch, provider)
+    summarized = await _hist(provider, turn)
+    cached = await _hist(provider, turn)
+    assert summarized[-7] == revision and cached == summarized
+    assert len(model.calls) == 1
+    assert fitted[0]["role"] == summarized[0]["role"] == "system"
+    for content in (fitted[0]["content"], summarized[0]["content"], *model.calls[0][1:]):
+        assert all(ref["src"] not in content for ref in refs)
+        assert refs[2]["transcript"] not in content
+        assert all(line not in content for line in ("[Attached ", "view_video", "reference_audios"))
+        if brief:
+            assert brief not in content
+    assert history == original_history
+
+
+@pytest.mark.parametrize("card", [True, False])
+async def test_detached_reference_instructions_stay_with_their_uploads(monkeypatch, card):
+    from ComfyArt.api.bot_turns import format_ref_lines
+
+    refs = [{"id": "shape:cut", "src": "outline.png"}, {"id": "shape:ink", "src": "texture.png"}]
+    caption = "第一张只取轮廓，第二张只取材质。保留纸白，不加文字。"
+    history = [{"role": "user", "text": "Poster"}, {"role": "assistant", "text": "draft " * 5000}]
+    if card:
+        history.append({"role": "assistant", "question_answers": [{"question_id": "color", "other_text": "Teal"}]})
+    history.extend([{"role": "user", "text": "\n".join(format_ref_lines(refs)), "refs": refs},
+                    {"role": "assistant", "text": "Received."},
+                    {"role": "user", "text": caption},
+                    *({"role": "user", "text": f"later {i}"} for i in range(6))])
+    original = deepcopy(history)
+    turn, provider = _turn(), _p()
+    turn.history = history
+    model = Model("Poster").install(monkeypatch, provider)
+    rule = local_llm.fit_history(history, context_window=WINDOW)
+    summarized = await _hist(provider, turn)
+    assert summarized == await _hist(provider, turn)
+    assert len(model.calls) == 1 and caption not in str(model.calls)
+    for result in (rule, summarized):
+        upload, instruction = result[-8:-6]
+        assert upload["role"] == instruction["role"] == "user"
+        assert [r["id"] for r in json.loads(upload["content"].split("\n", 1)[1])["images"]] == [
+            "shape:cut", "shape:ink"]
+        assert json.loads(instruction["content"].split("\n", 1)[1]) == {"edit": caption}
+        assert caption not in result[0]["content"]
+    short = local_llm.fit_history(history, context_window=WINDOW,
+                                  max_input_tokens=local_llm._message_tokens(rule[-6:]) + 100)
+    assert short[1:] == rule[-6:] and caption not in short[0]["content"]
+    assert history == original

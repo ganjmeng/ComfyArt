@@ -169,6 +169,7 @@ class GenContext:
     answers: dict | None = None
     uploads: list[str] = field(default_factory=list)
     skill_id: str = ""
+    preset_id: str = ""
 
     def portrait(self) -> bool:
         if self.skill == PORTRAIT:
@@ -320,6 +321,9 @@ def context_from_chat(chat_id: str) -> GenContext:
     skill_at = -1
     uploads_from = 0
     for i, msg in enumerate(messages):
+        # A queued or aborted user message has not reached the running agent.
+        if msg.get("role") == "user" and msg.get("status", "done") != "done":
+            continue
         blocks = msg.get("blocks") or []
         if not isinstance(blocks, list):
             blocks = []
@@ -332,11 +336,14 @@ def context_from_chat(chat_id: str) -> GenContext:
         # Skill start: display chip or the provider-text regex if it was stored.
         found_skill = ""
         found_skill_id = ""
+        preset_id = ""
         for b in blocks:
             name = _skill_from_block(b)
             if name:
                 found_skill = name
                 found_skill_id = str(b.get("skill_id") or "").strip()
+                if msg.get("role") == "user":
+                    preset_id = str(b.get("preset_id") or "").strip()
             hit = _SKILL_START_RE.search(_text_of(b))
             if hit:
                 found_skill = hit.group(2).strip()
@@ -345,8 +352,9 @@ def context_from_chat(chat_id: str) -> GenContext:
             hit = _SKILL_START_RE.search(content)
             if hit:
                 found_skill = hit.group(2).strip()
-        if found_skill:
+        if found_skill and msg.get("role", "user") == "user":
             ctx.skill_id = found_skill_id
+            ctx.preset_id = preset_id
             ctx.skill = found_skill_id or canonical_skill(found_skill)
             skill_at = i
             uploads_from = i

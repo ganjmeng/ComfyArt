@@ -1,3 +1,5 @@
+import re
+
 from aiohttp import web
 
 from ..bot import get_provider, list_providers
@@ -5,7 +7,7 @@ from ..bot.providers import ProviderStatus
 from . import bot_asks, chat_store
 from . import bot_send as send_core
 from ._common import error, json_body, request_user, routes
-from .bot_turns import ACTIVE_TURNS, QUEUED, broadcast
+from .bot_turns import ACTIVE_TURNS, QUEUED, broadcast, reference_note_fields
 from .settings import bot_disabled, bot_enabled, get_setting, mcp_enabled
 
 EXTERNAL_NEEDS_MCP = "external agents need MCP: turn on MCP in Agent settings"
@@ -226,19 +228,36 @@ async def bot_send(request: web.Request) -> web.Response:
         return error(str(e), 400)
     display_blocks = [{"type": r["kind"], "url": r["src"], "shape": r["id"],
                        **({"name": r["name"]} if r["id"].startswith("loose:") and r["name"] else {}),
-                       **({"notes": r["notes"]} if r.get("notes") else {})} for r in refs]
+                       **reference_note_fields(r)} for r in refs]
     display_blocks += [{"type": "file", "url": d["src"], "name": d["name"]} for d in docs]
     display_blocks += [{"type": "kit", "name": k["name"]} for k in kits]
     # #491: display-only chip (技能创建器) — rendered like a skill chip in the bubble, not added to provider_text
     chip_name = str(body.get("chip") or "").strip()[:80]
+    preset = body.get("preset")
+    preset_id = send_core.parse_preset_id(preset)
+    preset_prompt = send_core.parse_preset(preset)
     if skill_name:
+        from ..bot.skill_output import OUTPUTS, resolve
+        # Templates can change art direction without having a server output plan.
+        # Keep only the selector. The client rechecks membership on Regenerate,
+        # and the planner independently requires an exact catalog match.
+        catalog = OUTPUTS.get(skill_id or resolve(skill_name), {}).get("presets") or {}
+        client_template = (not catalog and skill_id and preset_prompt
+                           and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", preset_id)
+                           and preset["id"] == preset_id)
         display_blocks.append({"type": "skill", "name": skill_name,
-                               **({"skill_id": skill_id} if skill_id else {})})
+                               **({"skill_id": skill_id} if skill_id else {}),
+                               **({"preset_id": preset_id} if preset_id in catalog or client_template else {})})
     elif chip_name:
         display_blocks.append({"type": "skill", "name": chip_name})
     if text:
         display_blocks.append({"type": "text", "text": text})
     context = str(body.get("context") or "").strip()
+    # Keep only the brief actually sent with this turn, never the live canvas
+    # snapshot. The first block exists even for an attachment-only message.
+    frame_brief = body.get("frame_brief")
+    if isinstance(frame_brief, str) and frame_brief and context.endswith(f" {frame_brief}]"):
+        display_blocks[0]["frame_brief"] = frame_brief
     # #364: Review default ON — flag steers Done post-image 审图思考 in AGENT_GUIDE
     review_on = get_setting("bot-enable-review") is not False
     from ..bot.ref_orientation import first_image_bytes
@@ -247,8 +266,8 @@ async def bot_send(request: web.Request) -> web.Response:
         has_non_image_inputs=bool(docs) or any(r["kind"] != "image" for r in refs),
         lines=[*lines, *([context] if context else [])], review=review_on,
         ref_image=first_image_bytes(attachments) if skill_name else None,
-        preset_prompt=send_core.parse_preset(body.get("preset")),
-        preset_id=send_core.parse_preset_id(body.get("preset")))
+        preset_prompt=preset_prompt,
+        preset_id=preset_id)
     # #388: turn run_mode (interactive|unattended) — distinct from chat auto|ask
     turn_run_mode = str(body.get("run_mode") or "interactive")
     if turn_run_mode not in ("interactive", "unattended"):
@@ -368,6 +387,25 @@ async def bot_review_image(request: web.Request) -> web.Response:
     return error("artboard review not found", 404)
 
 
+def _resolved_ask_blocks(blocks, ask, status, selected, other_text, answers, *, recover=False):
+    updates = {"status": status}
+    if status == "answered":
+        updates["selected"] = selected
+        if other_text:
+            updates["other_text"] = other_text
+        if answers is not None:
+            updates["answers"] = answers
+    result = list(blocks)
+    for i, block in enumerate(result):
+        if isinstance(block, dict) and block.get("type") == "ask" and block.get("ask_id") == ask.id:
+            result[i] = {**block, **updates}
+            break
+    else:
+        if recover:
+            result.append({**ask.spec, "type": "ask", "ask_id": ask.id, **updates})
+    return result
+
+
 @routes.post("/comfyart/bot/chats/{cid}/asks/{aid}/answer")
 async def bot_answer_ask(request: web.Request) -> web.Response:
     if not bot_enabled():
@@ -399,7 +437,10 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         for qid, ans in raw_answers.items():
             if not isinstance(ans, dict):
                 return error(f"answers[{qid}] must be an object", 400)
-            entry = {"selected": [str(s) for s in (ans.get("selected") or [])]}
+            choices = ans.get("selected")
+            if choices is not None and not isinstance(choices, list):
+                return error(f"answers[{qid}].selected must be a list", 400)
+            entry = {"selected": [str(s) for s in (choices or [])]}
             oth = str(ans.get("other_text") or "")
             question = questions_by_id.get(qid, {})
             if question.get("collect_option_reasons"):
@@ -450,37 +491,39 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     needs_persist = ask.abandoned or ask.future_done()
     msg_id = ask.message_id
     ask_id = ask.id
+    target = chat_store.get_message(chat["id"], msg_id) if needs_persist and msg_id else None
+
+    # AskStore is written before the streaming assistant message. After a
+    # restart the UI can recover a card from /asks even if its block is absent.
+    # Save ordinary answers before consuming the pending record. Approval
+    # and expiry decisions still belong to resolve_confirm_answer.
+    restore = (needs_persist and ask.spec.get("kind") == bot_asks.QUESTION_KIND
+               and "expires_at" not in ask.spec)
+    if restore:
+        if target is None or target["role"] != "assistant":
+            return error("question message is no longer available", 409)
+        before = target["blocks"]
+        blocks = _resolved_ask_blocks(before, ask, "answered", selected, other_text, answers, recover=True)
+        if not chat_store.compare_message_blocks(chat["id"], msg_id, before, blocks):
+            return error("question message changed, refresh and answer again", 409)
+
     outcome = bot_asks.resolve_confirm_answer(ask, selected, other_text or None, answers)
     if outcome == "lost":
         return error("ask not found or already resolved", 409)
     status = "expired" if outcome == "expired" else "answered"
-    if needs_persist and msg_id:
-        msgs = chat_store.list_messages(chat["id"])
-        target = next((m for m in msgs if m["id"] == msg_id), None)
-        if target is not None:
-            blocks = []
-            for b in (target.get("blocks") or []):
-                if isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask_id:
-                    nb = {**b, "status": status}
-                    if status == "answered":
-                        nb["selected"] = selected
-                        if other_text:
-                            nb["other_text"] = other_text
-                        if answers is not None:
-                            nb["answers"] = answers
-                    blocks.append(nb)
-                else:
-                    blocks.append(b)
+    if target is not None:
+        if not restore:
+            blocks = _resolved_ask_blocks(target["blocks"], ask, status, selected, other_text, answers)
             chat_store.update_message(chat["id"], msg_id, blocks=blocks)
-            payload = {
-                "chat_id": chat["id"], "message_id": msg_id,
-                "ask_id": ask_id, "status": status,
-                "selected": selected if status == "answered" else None,
-                "other_text": other_text or None,
-            }
-            if answers is not None and status == "answered":
-                payload["answers"] = answers
-            broadcast("turn_ask_resolved", payload)
+        payload = {
+            "chat_id": chat["id"], "message_id": msg_id,
+            "ask_id": ask_id, "status": status,
+            "selected": selected if status == "answered" else None,
+            "other_text": other_text or None,
+        }
+        if answers is not None and status == "answered":
+            payload["answers"] = answers
+        broadcast("turn_ask_resolved", payload)
     if outcome == "expired":
         from ..bot.plan_quote import EXPIRED_TEXT
         lang = "en" if str((ask.spec or {}).get("lang") or "zh") == "en" else "zh"
