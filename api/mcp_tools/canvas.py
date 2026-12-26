@@ -657,6 +657,19 @@ class ThumbnailRequest(NamedTuple):
     spread: str | None
     sampling: str | None = None
     squint: bool = False
+    insets: dict[str, int] | None = None
+
+    def covered_edges(self, size):
+        """Bands covered by the host UI in final preview pixels, never source coordinates."""
+        if not self.insets:
+            return []
+        w, h = size
+        left, top, right, bottom = (self.insets.get(k, 0) for k in ("left", "top", "right", "bottom"))
+        if w != self.limit or left + right >= w or top + bottom >= h:
+            raise ValueError(f"thumbnail_insets need the requested width and a visible interior. "
+                             f"Preview is {w}x{h}. Check max_px and the specified edges.")
+        bands = [(0, 0, left, h), (0, 0, w, top), (w - right, 0, w, h), (0, h - bottom, w, h)]
+        return [box for box in bands if box[2] > box[0] and box[3] > box[1]]
 
     @property
     def requires_opaque(self) -> bool:
@@ -664,9 +677,12 @@ class ThumbnailRequest(NamedTuple):
 
     def matches_pixels(self, image: Image.Image) -> bool:
         """Check visible evidence, including neutral RGB and indexed legacy previews."""
-        if not self.gray and not self.requires_opaque:
+        if not self.gray and not self.requires_opaque and not self.insets:
             return True
         rgba = _preview_rgba(image)
+        for box in self.covered_edges(rgba.size):
+            if rgba.crop(box).getextrema() != ((128, 128),) * 3 + ((255, 255),):
+                return False
         alpha = rgba.getchannel("A")
         if self.requires_opaque and alpha.getextrema()[0] != 255:
             return False
@@ -708,6 +724,14 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
     squint = args.get("thumbnail_squint", False)
     if type(squint) is not bool or (squint and (not only or glare or spread or sampling or vision)):
         raise ValueError("Use boolean thumbnail_squint with thumbnail_only=true and no other simulation")
+    insets = args.get("thumbnail_insets")
+    if "thumbnail_insets" in args:
+        if (not only or "thumbnail_width" not in args or gray or glare or vision or spread or sampling or squint
+                or not isinstance(insets, dict) or set(insets) - {"left", "top", "right", "bottom"}
+                or not all(type(v) is int and 0 <= v <= 2048 for v in insets.values()) or not any(insets.values())):
+            raise ValueError("Use thumbnail_insets with thumbnail_width and thumbnail_only=true. "
+                             "Specify nonnegative integer edge sizes, at least one positive, without other simulations.")
+        insets = dict(sorted(insets.items()))
     background = args.get("thumbnail_background")
     if "thumbnail_background" in args:
         ids = args.get("ids")
@@ -735,7 +759,7 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
         raise ValueError(f"{field} must be an integer from {_MIN_THUMBNAIL} to {_MAX_THUMBNAIL}")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling, squint)
+    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling, squint, insets)
 
 
 def _preview_palette(data: str, colors: list[str]) -> dict:
@@ -858,6 +882,10 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
             info["sampling"] = request.sampling
         if background:
             info["background"] = background
+        if request.insets:
+            for box in request.covered_edges(small.size):
+                small.paste("#808080", box)
+            info["insets"] = request.insets
         if request.spread:
             # One pixel at the viewing size, independent of the source resolution.
             kernel = ImageFilter.MinFilter if request.spread == "dark" else ImageFilter.MaxFilter
@@ -2123,6 +2151,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         or len({c.lower() for c in palette}) != len(palette)):
                     raise ValueError("Use check_palette with 1–8 distinct #RRGGBB colors on a single preview without thumbnails")
                 palette = [c.lower() for c in palette]
+            args.pop("thumbnail_insets", None)
             args.pop("thumbnail_squint", None)
             args.pop("thumbnail_sampling", None)
             args.pop("thumbnail_spread", None)
@@ -2367,6 +2396,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 if thumbnail.sampling:
                     raise ValueError("thumbnail_sampling requires preview pixels. Refresh the canvas.")
                 return result
+            if thumbnail.insets and "skill_image" not in args:
+                ids = args.get("ids")
+                if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
+                        or result.get("id") != ids[0]):
+                    raise ValueError("thumbnail_insets require one confirmed frame or image. Refresh the canvas.")
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], thumbnail)
             if pair:
                 info, image = pair
@@ -3412,6 +3446,12 @@ SPECS: dict[str, dict] = {
              "For a skill_image or one loose:N with thumbnail_only=true or thumbnail_sampling=compare, "
              "composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
+         "thumbnail_insets": {"type": "object", "additionalProperties": False,
+             "properties": {edge: {"type": "integer", "minimum": 0, "maximum": 2048}
+                            for edge in ("top", "right", "bottom", "left")},
+             "description": "With thumbnail_width and thumbnail_only=true, mask specified edge strips in gray "
+             "after scaling on one frame, image or upload. Use actual UI coverage in preview pixels, at least one positive edge. Returns "
+             "thumbnail.insets. Requires exact output width and visible interior. No other simulation."},
          "thumbnail_squint": {"type": "boolean", "description":
              "With thumbnail_only=true, blur the opaque thumbnail to inspect large masses of light and color. "
              "Gaussian radius is 1/40 of the shorter edge, minimum 1 px. Compare with a normal read at the same size. "

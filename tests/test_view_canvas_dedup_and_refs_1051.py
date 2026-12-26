@@ -1011,6 +1011,49 @@ async def test_thumbnail_vision_separates_readbacks_and_preserves_source(monkeyp
             await view({**args, **change})
 
 
+async def test_thumbnail_insets_cover_only_the_declared_edges(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (96, 160), "white").save(buf, "PNG")
+
+    async def render(action, options, *_, **kwargs):
+        assert options == {"ids": ["shape:poster"]}
+        return {"id": "shape:poster", "png": base64.b64encode(buf.getvalue()).decode()}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = dict(ids=["shape:poster"], thumbnail_only=True, thumbnail_width=48)
+    masked = dict(normal, thumbnail_insets={"bottom": 14, "right": 5})
+    assert _view_canvas_key("view_canvas", normal) != _view_canvas_key("view_canvas", masked)
+    result = await view(masked.copy())
+    image, = result.pop("_images")
+    src = "data:image/png;base64," + image["data"]
+    assert local_llm._valid_first_read(masked, result, src)
+    assert not local_llm._valid_first_read(normal, result, src)
+    unmasked, = (await view(normal.copy()))["_images"]
+    plain = "data:image/png;base64," + unmasked["data"]
+    assert not local_llm._valid_first_read(masked, result, plain)
+    with Image.open(io.BytesIO(base64.b64decode(image["data"]))) as small:
+        assert small.size == (48, 80)
+        expected = Image.new("RGB", small.size, "#808080")
+        expected.paste("white", (0, 0, 43, 66))
+        assert small.convert("RGB").tobytes() == expected.tobytes()
+    async def stale(*_, **kwargs):
+        return {"id": "shape:other", "png": base64.b64encode(buf.getvalue()).decode()}
+
+    monkeypatch.setattr(canvas, "submit_command", stale)
+    with pytest.raises(ValueError, match="Refresh the canvas"):
+        await view(masked.copy())
+    monkeypatch.setattr(canvas, "submit_command", render)
+    for extra in ({"thumbnail_insets": {"top": 80}}, {"thumbnail_insets": {"left": True}},
+                  {"thumbnail_only": False}, {"thumbnail_width": 128}):
+        with pytest.raises(ValueError, match="thumbnail_insets"):
+            await view({**masked, **extra})
+
+
 async def test_squint_keeps_a_separate_composition_read(monkeypatch):
     import base64
     import io
