@@ -546,6 +546,36 @@ def test_compact_card_keeps_confirmed_copy():
         assert ink["selected"] == [{"id": "a", "label": "靛蓝"}]
 
 
+def test_removed_bundle_files_retire_when_the_root_text_is_unchanged():
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    root = {"id": "tea", "name": "Tea", "instructions": "Prepare a label."}
+    old = {**root, "files": ["DESIGN.md", "tokens.css", "implementation-handoff.md"],
+           "design_review": {"path": "DESIGN.md", "text": "Pack 120 g"}}
+    new = {**root, "files": ["implementation-handoff.md"]}
+    cache, groups = {}, []
+
+    def read(uid, data, **selector):
+        args = {"action": "read", **selector}
+        if data.get("path"):
+            args["path"] = data["path"]
+        groups.append(step(uid, "skill", args, data))
+        _cache_skill_read(cache, uid, json.dumps(data))
+
+    read("alias", old, name="Tea")
+    for path in old["files"]:
+        read(path, {"id": "tea", "path": path, "content": "Pack 120 g"}, id="tea")
+    read("partial", {**new, "resources_note": "See the directory."}, id="tea")
+    assert "tokens.css" in cache
+    read("latest", new, id="tea")
+    assert "alias" not in cache and "DESIGN.md" not in cache and "tokens.css" not in cache
+    assert "implementation-handoff.md" in cache
+    assert _design_reads(groups, len(groups), "tea", 4000, 800) == {3, 5}
+    # Restoring a filename does not restore its old contents.
+    read("restored", {**root, "files": old["files"]}, name="Tea")
+    assert _design_reads(groups, len(groups), "tea", 4000, 800) == {3, 6}
+
+
 def test_changed_design_invalidates_cached_and_folded_pages():
     from ComfyArt.bot.local_llm import _cache_skill_read
 
@@ -771,15 +801,19 @@ def test_latest_canvas_listing_can_page_around_active_design_without_skipping_la
     policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
     head = [{"role": "system", "content": system_prompt_for_turn("Check all labels.", "en")},
             {"role": "user", "content": "Check all labels."}]
+    # The system prompt is never folded and grows with the tool guide.
+    # Keep a fixed allowance for the design read and a partial canvas page.
+    window = (messages_tokens(head) + 600) * 100 // policy["compress_percent"]
     messages = head + rule
     indices = []
     offset = 0
     while offset < len(shapes):
         listing = step(str(offset), "get_canvas", {"offset": offset},
                        {"page": "page:a", "shapes": shapes[offset:], "next_offset": len(shapes)})
-        messages, changed = compress(messages + listing, window=10_000, policy=policy,
+        messages, changed = compress(messages + listing, window=window, policy=policy,
                                      summary_indices=indices, active_skill=active)
-        assert messages_tokens(messages) <= 6000
+        assert messages[:len(head)] == head
+        assert messages_tokens(messages) <= window * policy["compress_percent"] // 100
         assert rule[1] in messages and messages[-2] == listing[0]
         if not offset:
             assert changed and json.loads(messages[-1]["content"])["truncated"]

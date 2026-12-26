@@ -1423,7 +1423,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     """
     if not active_skill or available <= 0:
         return set()
-    from .local_llm import _design_revision, _file_revision
+    from .local_llm import _design_revision, _file_revision, _skill_text_files
 
     design_version = ""
     primary, extra, sources, guides = [], [], [], []
@@ -1440,6 +1440,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         return _fit_design_reads(briefs + reads + sources + guides, files, roots, groups,
                                  folded, available, image_tokens)
 
+    listed_files = None
     seen_pages = set()
     seen_docs = set()
     complete_docs = set()
@@ -1467,13 +1468,14 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)
-            if not isinstance(path, str) or path in complete_docs:
+            if not isinstance(path, str) or (path and listed_files is not None and path not in listed_files):
                 continue
             structured = bool(path) and path not in _DESIGN_DOCUMENTS
             if structured and (not path.lower().endswith((".csv", ".json", ".yaml", ".yml", ".md"))
                                or (path, 0) in seen_pages):
                 continue  # Do not mix earlier file versions into the newest read.
-            if type(offset) is not int or offset < 0 or (path, offset) in seen_pages:
+            superseded = path in complete_docs or (path, offset) in seen_pages
+            if type(offset) is not int or offset < 0 or (path and superseded):
                 continue
             selector = skill_read_selector(args)
             # An explicit request supersedes that page even if the latest
@@ -1491,6 +1493,14 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             # resolved id is authoritative, including for name-based cache hits.
             if data.get("id") != active_skill or not skill_read_matches(selector, data):
                 continue
+            if not path:
+                # Even a superseded root can record a deletion between two
+                # editions. Apply it only to earlier reads of this installation.
+                directory = _skill_text_files(data)
+                if directory is not None:
+                    listed_files = directory if listed_files is None else listed_files & directory
+                if superseded:
+                    continue
             if lookup:
                 # A lookup can reveal a revision change but has no page content.
                 # Never count it as reading page zero or replay it as a brief.

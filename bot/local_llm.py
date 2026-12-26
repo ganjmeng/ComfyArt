@@ -411,16 +411,35 @@ def _design_revision(data: dict) -> str:
     return _text_revision(text)
 
 
+def _skill_text_files(data: dict) -> Optional[set[str]]:
+    """Only a full SKILL.md directory can establish that a text file disappeared."""
+    files = data.get("files")
+    if (data.get("path") or "resources_note" in data or "error" in data or "omitted" in data
+            or not (isinstance(data.get("instructions"), str) or isinstance(data.get("content"), str))
+            or not isinstance(files, list) or not all(isinstance(p, str) and p.strip() for p in files)):
+        return None
+    return set(files)
+
+
 def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
     """A fresh page can supersede earlier cached offsets, including name aliases."""
     data = _json_obj(content) or {}
     design = _design_revision(data)
     revision = _file_revision(data)
+    files = _skill_text_files(data)
     if data.get("id") and (design or "file_revision" in data or "content" in data or "instructions" in data):
         for prior_key, raw in list(cache.items()):
             prior = _json_obj(raw) or {}
             if prior.get("id") != data["id"]:
                 continue
+            if files is not None:
+                path = prior.get("path")
+                # A bundle update need not change SKILL.md itself. Retire old
+                # directory aliases too, or a cache hit can undo this update.
+                if ((isinstance(path, str) and path and path not in files and "content" in prior)
+                        or (not path and _skill_text_files(prior) != files)):
+                    del cache[prior_key]
+                    continue
             old_design = _design_revision(prior) if design else ""
             if old_design and old_design != design:
                 del cache[prior_key]
