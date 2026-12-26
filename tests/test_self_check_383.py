@@ -125,6 +125,16 @@ def test_generation_dimensions_do_not_set_delivery_count(text, count):
     assert not short.passed and short.missing == 1
 
 
+def test_canvas_layout_request_does_not_require_new_image():
+    text = "用不透明标题区盖住底图自带的错误字样，再排入两个可编辑文字图层。另一张透明立绘留在画布。"
+    assert parse_goal(text) is None
+
+
+def test_canvas_location_preserves_explicit_image_generation():
+    goal = parse_goal("在画布上画 4 张猫")
+    assert (goal.kind, goal.count) == ("image", 4)
+
+
 @pytest.mark.parametrize("text", ["什么是 LoRA？", "What is a seed?"])
 def test_pure_qa_is_not_checked(text):
     sc = check(text, [{"type": "text", "text": "A seed is ..."}])

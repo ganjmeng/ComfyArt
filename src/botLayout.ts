@@ -157,7 +157,7 @@ function describe(editor: Editor, shape: TLShape) {
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
+    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color, text_stroke: text.stroke } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
       top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
@@ -372,7 +372,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter, text_stroke: stroke }: Args): Partial<TextShape['props']> {
   if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
     throw new CanvasInputError('font must be a non-empty family name')
   }
@@ -382,6 +382,9 @@ function textStyleProps({ font, font_weight: weight, line_height: line, letter_s
   if (line !== undefined && (!Number.isFinite(line) || line < 0.5)) {
     throw new Error('line_height must be a finite multiplier of at least 0.5')
   }
+  if (stroke !== undefined && (typeof stroke !== 'string' || !/^(#[0-9a-fA-F]{6})?$/.test(stroke))) {
+    throw new CanvasInputError('text_stroke must be #RRGGBB or an empty string')
+  }
   if (letter !== undefined && (!Number.isFinite(letter) || letter < -20)) {
     throw new Error('letter_spacing must be a finite number of at least -20 px')
   }
@@ -389,6 +392,7 @@ function textStyleProps({ font, font_weight: weight, line_height: line, letter_s
     ...(font === undefined ? {} : { font: font.trim() }),
     ...(weight === undefined ? {} : { weight }),
     ...(line === undefined ? {} : { line }),
+    ...(stroke === undefined ? {} : { stroke }),
     ...(letter === undefined ? {} : { letter }),
   }
 }
@@ -737,7 +741,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       const restyle = Object.keys(textStyle).length > 0
       if (shape.type !== TEXT) {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
-        if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
+        if (restyle) throw new Error('font, font_size, font_weight, line_height, letter_spacing and text_stroke require an editable text shape')
       }
       return { u, id: shape.id, textStyle, restyle }
     })

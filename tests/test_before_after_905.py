@@ -131,8 +131,9 @@ def test_905_relay_keeps_a_valid_user_marker_only():
 
 
 def test_905_other_exact_skills_ignore_user_ratio():
+    # #1121: game-art is agent_plan now; a ratio maps through its ratio_pixels table.
     g = apply_generate({"skill": "game-art", "ratio": "16:9"}, user_text="横版 16:9")
-    assert (g["width"], g["height"], g["ratio"]) == (1024, 1824, "9:16") and "_user_ratio" not in g
+    assert (g["width"], g["height"], g["ratio"]) == (2048, 1152, "16:9")
     lb = apply_generate({"skill": "linkedin-banner", "_user_ratio": "1:1"}, user_text="1:1")
     assert (lb["width"], lb["height"]) == (1584, 396) and "ratio" not in lb and "_user_ratio" not in lb
     p = apply_generate({"skill": "pose-fission"}, user_text="4:5")
@@ -145,7 +146,7 @@ def test_run_hint_states_the_user_ratio():
     assert "width=1920 height=1080 ratio=16:9" in run_hint("before-after", "做一张前后对比图")
     assert "width=1024 height=1280 ratio=4:5" in run_hint("before-after", "做一张前后对比图，比例 4:5")
     assert "ratio=16:9" in run_hint("before-after", "比例 3:2")
-    assert "4:5" not in run_hint("game-art", "比例 4:5")
+    assert "4:5" not in run_hint("linkedin-banner", "比例 4:5")
 
 
 def test_provider_text_lock_follows_user_ratio():

@@ -84,15 +84,27 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 "id": original["image"]["id"], "frame": frame_id, "x": 0, "y": 0, "width": 160, "height": 180,
                 "crop": {"left": 0.05, "top": 0, "right": 0.85, "bottom": 0.9},
             }
+            catalog = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
+                "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {},
+            })
+            spec = next(t for t in (await catalog.json())["result"]["tools"] if t["name"] == "place_image")
+            fields = spec["inputSchema"]["properties"]
+            assert fields["x"]["minimum"] == fields["y"]["minimum"] == 0
+            assert fields["width"]["exclusiveMinimum"] == fields["height"]["exclusiveMinimum"] == 0
             for bad, error in [
                 ({"crop": {"left": 0, "top": 0, "right": 0, "bottom": 0.9}}, "normalized bounds"),
                 ({"x": 161}, "inside the frame"),
-                ({"width": 200}, "aspect ratio"),
+                ({"width": 160.51}, "aspect ratio"),
                 ({"id": frame_id}, "source must be an image"),
                 ({"frame": original["image"]["id"]}, "destination must be a frame"),
             ]:
                 rejected = await call("place_image", {**exact, **bad})
                 assert rejected["isError"] and error in rejected["content"][0]["text"]
+                reason = rejected["content"][0]["text"]
+                if error == "inside the frame":
+                    assert "x + width" in reason and "y + height" in reason
+                elif error == "aspect ratio":
+                    assert "source_width" in reason and "right - left" in reason and "0.5" in reason
             assert await page.evaluate("(id) => window.__caEditor.getSortedChildIdsForParent(id)", frame_id) == []
 
             placed = await call("place_image", exact)
