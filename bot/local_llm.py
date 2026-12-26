@@ -540,10 +540,11 @@ def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
         size = info.get("width"), info.get("height")
         if (not all(type(n) is int and 0 < n <= PLANNER_LONG_EDGE for n in size)
                 or (size[0] if request.field == "thumbnail_width" else max(size)) > request.limit
-                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision", "spread", "sampling"}
+                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision", "spread", "sampling", "squint"}
                 or info.get("sampling") != request.sampling or ("sampling" in info and request.sampling is None)
                 or info.get("vision") != request.vision or ("vision" in info and request.vision is None)
                 or info.get("spread") != request.spread or ("spread" in info and request.spread is None)
+                or info.get("squint", False) is not request.squint
                 or info.get("glare", False) is not request.glare
                 or info.get("grayscale", False) is not request.gray
                 or info.get("background") != request.background):
@@ -569,6 +570,7 @@ def _thumbnail_readback(args: dict, reply: dict, image: str, source: str):
             or info.get("sampling") != args.get("thumbnail_sampling")
             or info.get("spread") != args.get("thumbnail_spread")
             or info.get("vision") != args.get("thumbnail_vision")
+            or info.get("squint", False) is not args.get("thumbnail_squint", False)
             or info.get("glare", False) is not args.get("thumbnail_glare", False)
             or info.get("grayscale", False) is not args.get("thumbnail_grayscale", False)
             or not image.startswith("data:image/jpeg;base64,")):

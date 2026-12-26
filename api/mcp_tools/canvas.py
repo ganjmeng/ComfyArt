@@ -600,10 +600,11 @@ class ThumbnailRequest(NamedTuple):
     vision: str | None
     spread: str | None
     sampling: str | None = None
+    squint: bool = False
 
     @property
     def requires_opaque(self) -> bool:
-        return bool(self.background or self.glare or self.vision or self.spread or self.sampling)
+        return bool(self.background or self.glare or self.vision or self.spread or self.sampling or self.squint)
 
     def matches_pixels(self, image: Image.Image) -> bool:
         """Check visible evidence, including neutral RGB and indexed legacy previews."""
@@ -646,6 +647,9 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
     sampling = args.get("thumbnail_sampling")
     if "thumbnail_sampling" in args and (sampling != "bilinear" or not only or gray or glare or vision or spread):
         raise ValueError("Use thumbnail_sampling bilinear with thumbnail_only=true and no other simulation or grayscale")
+    squint = args.get("thumbnail_squint", False)
+    if type(squint) is not bool or (squint and (not only or glare or spread or sampling or vision)):
+        raise ValueError("Use boolean thumbnail_squint with thumbnail_only=true and no other simulation")
     background = args.get("thumbnail_background")
     if "thumbnail_background" in args:
         ids = args.get("ids")
@@ -669,7 +673,7 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
         raise ValueError(f"{field} must be an integer from 64 to 512")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling)
+    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling, squint)
 
 
 def _preview_palette(data: str, colors: list[str]) -> dict:
@@ -736,7 +740,7 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
         if request.requires_opaque and small.getextrema()[3][0] != 255:
-            raise ValueError("Thumbnail glare, spread, sampling or vision simulation needs an opaque design. Include the intended background first.")
+            raise ValueError("Thumbnail glare, spread, sampling, squint or vision simulation needs an opaque design. Include the intended background first.")
         # Measure luminance before resampling. Mixing encoded RGB first can
         # outline equal-luminance lettering that should disappear in grayscale.
         if request.spread or grayscale:
@@ -773,6 +777,11 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
         if glare:
             small = small.convert("RGB").point([_glare_channel(i) for i in range(256)] * 3)
             info["glare"] = True
+        if request.squint:
+            # Soften at the actual viewing size, independent of source resolution.
+            radius = max(1, min(small.size) / 40)
+            small = small.convert("RGB").filter(ImageFilter.GaussianBlur(radius))
+            info["squint"] = True
         if grayscale:
             small = small.convert("LA")  # Keep alpha, including at antialiased edges.
             info["grayscale"] = True
@@ -2001,6 +2010,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         or len({c.lower() for c in palette}) != len(palette)):
                     raise ValueError("Use check_palette with 1–8 distinct #RRGGBB colors on a single preview without thumbnails")
                 palette = [c.lower() for c in palette]
+            args.pop("thumbnail_squint", None)
             args.pop("thumbnail_sampling", None)
             args.pop("thumbnail_spread", None)
             args.pop("thumbnail_vision", None)
@@ -3280,6 +3290,10 @@ SPECS: dict[str, dict] = {
          "thumbnail_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
              "With thumbnail_only=true on a skill_image or one loose:N, composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
+         "thumbnail_squint": {"type": "boolean", "description":
+             "With thumbnail_only=true, blur the opaque thumbnail to inspect large masses of light and color. "
+             "Gaussian radius is 1/40 of the shorter edge, minimum 1 px. Compare with a normal read at the same size. "
+             "Optional grayscale. Use separately from other simulations. Returns thumbnail.squint=true."},
          "thumbnail_sampling": {"type": "string", "enum": ["bilinear"], "description":
              "For fine patterns compare a normal thumbnail with single-pass bilinear sampling at the same size. "
              "Use thumbnail_only=true, opaque artwork and a larger source preview. No other simulation or grayscale. "

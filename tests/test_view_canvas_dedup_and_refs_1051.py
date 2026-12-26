@@ -981,6 +981,37 @@ async def test_thumbnail_vision_separates_readbacks_and_preserves_source(monkeyp
             await view({**args, **change})
 
 
+async def test_squint_keeps_a_separate_composition_read(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    async def render(action, options, *_, **kwargs):
+        assert options == {"ids": ["shape:poster"]}
+        return {"png": base64.b64encode(buf.getvalue()).decode()}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = dict(ids=["shape:poster"], thumbnail_only=True, thumbnail_px=120)
+    squint = dict(normal, thumbnail_squint=True)
+    assert _view_canvas_key("view_canvas", normal) != _view_canvas_key("view_canvas", squint)
+    for extra in ({"thumbnail_only": False}, {"thumbnail_glare": True}, {"thumbnail_squint": 1}):
+        with pytest.raises(ValueError, match="squint"):
+            await view({**squint, **extra})
+
+    # A narrow strip still needs visible softening at native size.
+    buf = io.BytesIO()
+    Image.frombytes("L", (5, 120), (bytes(5) + b"\xff" * 5) * 60).save(buf, "PNG")
+    result = await view(squint)
+    image, = result.pop("_images")
+    src = "data:image/png;base64," + image["data"]
+    assert local_llm._valid_first_read(squint, result, src)
+    assert not local_llm._valid_first_read(normal, result, src)
+    with Image.open(io.BytesIO(base64.b64decode(image["data"]))) as small:
+        assert small.size == (5, 120)
+        assert 110 < small.convert("L").getpixel((2, 60)) < 145
+
+
 async def test_thumbnail_glare_is_a_separate_opaque_first_read(monkeypatch):
     import base64
     import io
