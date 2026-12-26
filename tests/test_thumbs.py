@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import io
+import struct
+from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from ComfyArt.api import thumbs
@@ -23,6 +26,41 @@ async def test_large_image_gets_a_cached_webp_thumbnail(bot_client, fresh_user_d
     path = thumbs.thumb_for(url, 256)
     assert path.startswith(str(fresh_user_dir / "user" / "__comfyart" / "thumbs"))
     assert thumbs.thumb_for(url, 200) == path
+
+
+def test_thin_color_strokes_survive_small_thumbnail(fresh_user_dir):
+    path = fresh_user_dir / "output" / "lines.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    art = Image.new("RGB", (1024, 768), "#f6f3dd")
+    for x in range(64, 1000, 16):
+        art.paste("#ed1017" if x % 32 == 0 else "#082cff", (x, 72, x + 4, 712))
+    art.save(path)
+    thumb = thumbs.thumb_for("/api/view?filename=lines.png&type=output", 256)
+    art.thumbnail((256, 256), Image.LANCZOS)
+    baseline = io.BytesIO()
+    art.save(baseline, "WEBP", quality=thumbs.QUALITY)
+    with Image.open(thumb) as preview:
+        assert preview.convert("RGB").tobytes() == art.tobytes()
+    assert Path(thumb).stat().st_size <= baseline.tell()
+
+
+def test_linear_rgb_thumbnail_keeps_color_and_alpha(fresh_user_dir):
+    cms = pytest.importorskip("PIL.ImageCms")
+    # Keep sRGB primaries but set each tone curve to gamma 1 (linear light).
+    profile = bytearray(cms.ImageCmsProfile(cms.createProfile("sRGB")).tobytes())
+    for i in range(struct.unpack_from(">I", profile, 128)[0]):
+        tag, offset = struct.unpack_from(">4sI", profile, 132 + i * 12)
+        if tag in (b"rTRC", b"gTRC", b"bTRC"):
+            struct.pack_into(">4sIII", profile, offset, b"para", 0, 0, 1 << 16)
+
+    path = fresh_user_dir / "output" / "linear.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGBA", (640, 320), (64, 128, 192, 128)).save(path, icc_profile=bytes(profile))
+    thumb = thumbs.thumb_for("/api/view?filename=linear.png&type=output", 256)
+    with Image.open(thumb) as image:
+        pixel = image.getpixel((128, 64))
+        assert pixel[:3] == pytest.approx((137, 188, 225), abs=3)
+        assert pixel[3] == 128 and "icc_profile" not in image.info
 
 
 async def test_small_image_is_served_as_is(bot_client, fresh_user_dir):

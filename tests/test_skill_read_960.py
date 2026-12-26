@@ -374,6 +374,47 @@ async def test_tool_error_result_is_marked_as_a_failed_step(monkeypatch, store) 
     assert tr.is_error is True and "prompt is required" in tr.text
 
 
+def test_large_wait_keeps_delivery_and_terminal_rows_when_preview_urls_overflow():
+    from ComfyArt.bot.local_llm import _append_wait_refs_hint, model_call_failed
+    from ComfyArt.bot.run_budget import void_ids
+    from ComfyArt.bot.self_check import check
+
+    ids = ["front", "side", "back", "detail"]
+    results = [{"id": i, "status": "done", "placed": True, "shapes": ["shape:" + i],
+                "urls": ["/api/view?filename=" + "x" * 2100 + i + ".png"],
+                "delivered_size": {"width": 900, "height": 1200}} for i in ids[:2]]
+    results += [{"id": "back", "status": "error", "error": "未交付", "charged": True, "refunded": False},
+                {"id": "detail", "status": "declined", "cancelled": True}]
+    raw = json.dumps({"status": "done", "results": results})
+    text = cap_tool_result(_append_wait_refs_hint(raw, "zh", review=True), "wait_generation", {}, "zh")
+    assert len(text) <= TOOL_RESULT_CAP
+    receipt = json.loads(text)
+    assert receipt["fallback_blocked"] is True
+    assert receipt["results"][2:] == results[2:]
+    assert any(row.get("urls_omitted") == 1 for row in receipt["results"][:2])
+    assert void_ids(text) == ["detail"]
+    assert model_call_failed("wait_generation", {}, text) is None
+    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 4}},
+              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": ids})},
+              {"type": "tool_result", "name": "wait_generation", "text": text}]
+    sc = check("生成四张展览导视图", blocks)
+    assert (sc.generated, sc.placed, sc.pending, sc.missing) == (2, 2, 0, 2)
+
+
+def test_unrepresentable_wait_does_not_publish_a_success_prefix():
+    from ComfyArt.bot.local_llm import model_call_failed
+
+    rows = [{"id": "a", "status": "done", "shapes": ["shape:a"]},
+            {"id": "b", "status": "error", "error": "x" * 5000, "model": "example"}]
+    raw = json.dumps({"status": "done", "results": rows})
+    text = cap_tool_result(raw, "mcp__editor__wait_generation", {"ids": ["a", "b"]}, "en")
+    assert len(text) <= TOOL_RESULT_CAP
+    receipt = json.loads(text)
+    assert receipt["receipt_incomplete"] and receipt["fallback_blocked"]
+    assert receipt.get("status") != "done" and not receipt.get("results")
+    assert model_call_failed("wait_generation", {}, text) is None
+
+
 def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
     from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
 

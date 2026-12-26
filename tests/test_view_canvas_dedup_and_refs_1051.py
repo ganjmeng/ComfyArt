@@ -311,6 +311,172 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     assert _append_wait_refs_hint(out, lang) == out
 
 
+def test_image_refs_skip_media_even_when_they_fill_the_first_six_slots():
+    def result(key, url):
+        return {"status": "done", "placed": True, "urls": [url], "shapes": ["shape:" + key]}
+
+    batch = [result(f"clip{i}", f"/api/view?type=output&filename=cut{i}%2EMP4") for i in range(5)]
+    batch.append(result("voice", "https://example.org/audio.wav?download=1"))
+    for add_cover in (False, True):
+        rows = batch + ([result("cover", "/api/view?filename=front.png")] if add_cover else [])
+        raw = json.dumps({"status": "done", "results": rows})
+        reply = json.loads(local_llm._append_wait_refs_hint(raw))
+        assert reply["results"] == rows and "review_next" not in reply
+        assert re.findall(r"shape:\w+", reply.get("refs_hint", "")) == (["shape:cover"] if add_cover else [])
+
+
+def test_hidden_outputs_keep_placement_but_are_not_suggested(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    checked = []
+    monkeypatch.setattr(bot_media, "motion_preview", lambda url: checked.append(url) or False)
+    row = dict(status="done", placed=True, delivered=1, urls=["a.png"], shapes=["shape:a", "shape:b"],
+               delivered_size={"width": 300, "height": 400}, hidden_shapes=["shape:a"])
+
+    def review(**changes):
+        checked.clear()
+        receipt = {"status": "done", "results": [{**row, **changes}]}
+        reply = json.loads(local_llm._append_wait_refs_hint(json.dumps(receipt), review=True))
+        assert reply["results"] == receipt["results"] and "hidden_shapes" in reply["review_hint"]
+        return reply
+
+    visible = review()
+    assert "shape:a" not in visible["refs_hint"] and visible["review_next"]["arguments"] == {"ids": ["shape:b"]}
+    for changes in (dict(hidden_shapes=row["shapes"]), dict(delivered=2, urls=["a.png", "b.mp4"])):
+        reply = review(**changes)
+        assert "refs_hint" not in reply and "review_next" not in reply and not checked
+
+
+def test_canvas_gaps_survive_compaction_without_reviewing_missing_files(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    seen = []
+    monkeypatch.setattr(bot_media, "motion_preview", lambda url: seen.append(url) or url.endswith(".mp4"))
+    row = dict(status="done", placed=True, generation_succeeded=True, delivered=3,
+               urls=["a.png", "b.mp4", "c.mp4"], shapes=["shape:a", "shape:copy", "shape:c"],
+               unmatched_url_indices=[1], placed_url_indices=[0, 2], prompt="x" * 5000)
+
+    def review(**changes):
+        seen.clear()
+        raw = json.dumps({"status": "done", "results": [{**row, **changes}]})
+        compact = local_llm.cap_tool_result(raw, "wait_generation", {}, "en")
+        return json.loads(local_llm._append_wait_refs_hint(compact, review=True))
+
+    result = review()
+    assert seen == ["a.png", "c.mp4"] and "refs_hint" not in result
+    assert result["review_next"]["arguments"] == {"url": "c.mp4"}
+    assert result["results"][0]["unmatched_url_indices"] == [1]
+    for changes in (dict(placed=False, shapes=[], unmatched_url_indices=[0, 1, 2]),
+                    dict(unmatched_url_indices=[True]), dict(prompt="", placed_url_indices=[0, 1])):
+        reply = review(**changes)
+        assert "review_next" not in reply and not seen
+        assert "unmatched_url_indices" in reply["review_hint"]
+    overflow = review(urls=["a.png", "x" * 5000, "c.mp4"])
+    assert overflow["receipt_incomplete"] and overflow["fallback_blocked"] and not seen
+
+
+def test_review_resolves_unmapped_stills_after_motion(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    monkeypatch.setattr(bot_media, "motion_preview", lambda url: url.endswith(".mp4"))
+    ids = ["shape:wide", "shape:copy", "shape:clip", "shape:portrait"]
+    row = dict(status="done", placed=True, shapes=ids, delivered=3,
+               urls=["loop.mp4", "portrait.png", "wide.png"], placed_url_indices=[0, 1, 2])
+
+    def review(**changes):
+        raw = json.dumps({"status": "done", "results": [{**row, **changes}]})
+        return json.loads(local_llm._append_wait_refs_hint(raw, review=True))
+
+    resolve = {"name": "get_canvas", "arguments": {"ids": ids}}
+    mixed = review()
+    assert mixed["review_next"] == {"name": "view_video", "arguments": {"url": "loop.mp4"}}
+    assert mixed["review_remaining"] == [resolve] and "refs_hint" not in mixed
+    assert "view_canvas" in mixed["review_hint"]
+    stills = review(urls=["logo.png", "portrait.png", "wide.png"])
+    assert stills["review_next"] == resolve and "review_remaining" not in stills
+    assert "review_remaining" not in review(urls=["loop.mp4", "dub.wav", "track.mp3"])
+    assert "review_remaining" not in review(placed_url_indices=[0, 1])
+    assert "review_next" not in review(hidden_shapes=["shape:wide"])
+    assert "review_next" not in review(cancelled=True)
+
+
+def test_mixed_media_review_requires_a_matching_source(monkeypatch):
+    from ComfyArt.api import bot_media
+
+    seen = []
+
+    def preview(url):
+        seen.append(url)
+        return url.endswith(".mp4")
+
+    monkeypatch.setattr(bot_media, "motion_preview", preview)
+    row = dict(status="done", placed=True, shapes=["shape:one", "shape:copy"],
+               urls=["cover.png", "missing.mp4", "cut.mp4"], delivered=3)
+
+    def receipt(indices, review=True):
+        seen.clear()
+        raw = json.dumps({"status": "done", "results": [{**row, "placed_url_indices": indices}]})
+        return json.loads(local_llm._append_wait_refs_hint(raw, review=review))
+
+    result = receipt([0, 2])
+    assert result["review_next"] == {"name": "view_video", "arguments": {"url": "cut.mp4"}}
+    assert seen == ["cover.png", "cut.mp4"] and "refs_hint" not in result
+    assert "review_next" not in receipt([0])
+    for invalid in (None, [True], [-1], [3], [1, 1], [0, 1, 2]):
+        assert "review_next" not in receipt(invalid) and not seen
+    assert "review_next" not in receipt([0, 2], review=False) and not seen
+    row["urls"] = ["cut.mp4", "cut.mp4", "other.mp4"]
+    assert "review_remaining" not in receipt([0, 1]) and seen == ["cut.mp4"]
+
+
+def test_wait_anchor_matches_sources_before_recommending_multi_output_refs():
+    row = {"status": "done", "placed": True, "delivered": 2,
+           "urls": ["east.png", "west.png"], "shapes": ["shape:east", "shape:eastCopy"]}
+    solo = {"status": "done", "placed": True, "shapes": ["shape:cover"]}
+    for batch in (row, {**row, "shapes": ["shape:east"]}, {**row, "urls": []}):
+        raw = json.dumps({"status": "done", "results": [batch, solo]})
+        result = json.loads(local_llm._append_wait_refs_hint(raw, review=False))
+        assert result["results"] == [batch, solo]
+        assert "get_canvas" in result["review_hint"] and "review_next" not in result
+        assert re.findall(r"shape:\w+", result["refs_hint"]) == ["shape:cover"]
+
+    complete = {**row, "shapes": ["shape:west", "shape:east"], "delivered_size": {"width": 80, "height": 80}}
+    raw = json.dumps({"status": "done", "results": [complete]})
+    receipt = json.loads(local_llm._append_wait_refs_hint(raw, "zh", review=True))
+    assert "refs_hint" not in receipt and "get_canvas" in receipt["review_hint"]
+    assert receipt["review_next"]["arguments"] == {"ids": complete["shapes"], "contact_sheet": True}
+
+
+def test_wait_refs_require_confirmed_canvas_ids():
+    done = {"status": "done", "placed": True, "delivered_size": {"width": 315, "height": 420}}
+    missing = dict(done, id="shape:job", shapes=[])
+    gap = json.loads(local_llm._append_wait_refs_hint(json.dumps({"status": "done", "results": [missing]}),
+                                                      review=True))
+    assert gap["results"] == [missing] and "get_canvas" in gap["review_hint"]
+    assert "refs_hint" not in gap and "review_next" not in gap
+    rows = [missing, dict(done, id="shape:gone"), dict(done, shapes=["shape:failed"], cancelled=True),
+            dict(done, shapes=["shape:unknown"], placed="true"),
+            dict(done, shapes=[None, "shape:", "bad id", "shape:proof", "shape:proof"])]
+    raw = json.dumps({"status": "done", "results": rows})
+    result = json.loads(local_llm._append_wait_refs_hint(raw, review=True))
+    assert result["results"] == rows
+    assert re.findall(r"shape:\w+", result["refs_hint"]) == ["shape:proof"]
+    assert result["review_next"]["arguments"] == {"ids": ["shape:proof"]}
+
+
+@pytest.mark.parametrize("review", [True, False])
+def test_wait_suggestions_preserve_a_receipt_that_fits_without_whitespace(monkeypatch, review):
+    row = dict(status="done", placed=True, shapes=["shape:new"], prompt="海岸" * 600,
+               delivered_size=dict(width=770, height=410))
+    data = {"status": "done", "results": [row]}
+    limit = len(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", limit)
+    raw = json.dumps(data, ensure_ascii=False)
+    hinted = local_llm._append_wait_refs_hint(raw, review=review)
+    packed = local_llm.cap_tool_result(hinted, "wait_generation", {}, "en")
+    assert len(packed) <= limit and json.loads(packed) == data
+
+
 def test_append_wait_refs_hint_skips_running_or_failed_or_non_json():
     from ComfyArt.bot.local_llm import _append_wait_refs_hint
 
@@ -699,6 +865,11 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
     )
     receipt = json.loads(reply["content"])
     assert receipt["results"][-1]["shapes"] == ids + ids
+    if flag == "ON" and count > 6:
+        assert receipt["review_remaining"] == [
+            {"name": "view_canvas", "arguments": {"ids": ids[6:], "contact_sheet": True}}]
+    else:
+        assert "review_remaining" not in receipt
     if flag == "ON":
         args = {"ids": ids[:6]}
         if count > 1:
@@ -706,6 +877,52 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
         assert receipt["review_next"] == {"name": "view_canvas", "arguments": args}
     else:
         assert "review_next" not in receipt
+
+
+async def test_review_follows_motion_in_a_mixed_delivery(fresh_user_dir):
+    from PIL import Image
+    from ComfyArt.api.bot_media import motion_preview
+    from ComfyArt.api.mcp_tools.media import TOOLS
+    from test_bot_send import _video
+
+    clip = _video(fresh_user_dir)
+    folder = fresh_user_dir / "output"
+    still = "/api/view?filename=still.webp&type=output"
+    animation = "/api/view?filename=orbit.png&type=output"
+    frame = Image.new("RGB", (32, 32), "blue")
+    frame.save(folder / "still.webp")
+    frame.save(folder / "orbit.png", save_all=True, loop=1, duration=100,
+               append_images=[Image.new("RGB", frame.size, "white")])
+    assert not motion_preview("https://example.org" + animation)
+
+    def next_step(urls, raster=True):
+        row = {"status": "done", "placed": True, "shapes": ["shape:b", "shape:a"], "urls": urls}
+        if raster:
+            row["delivered_size"] = {"width": 32, "height": 32}
+        raw = json.dumps({"status": "done", "results": [row]})
+        return json.loads(local_llm._append_wait_refs_hint(raw, review=True)).get("review_next")
+
+    assert next_step([still])["name"] == "view_canvas"
+    assert next_step([clip], raster=False) == {"name": "view_video", "arguments": {"url": clip}}
+    assert next_step([still, animation], raster=False) is None  # no proof both sources were placed
+    step = next_step([still, animation])
+    assert step == {"name": "view_video", "arguments": {"url": animation}}
+    review = await TOOLS[step["name"]]["handler"](step["arguments"])
+    assert review["play_count"] == 1
+
+    # A still and an animation can share one job without any one-to-one URL/shape mapping.
+    mixed = {"status": "done", "placed": True, "shapes": ["shape:b", "shape:a"],
+             "urls": [still, animation], "delivered_size": {"width": 32, "height": 32}}
+    movie = {"status": "done", "placed": True, "shapes": ["shape:c"], "urls": [clip]}
+    raw = json.dumps({"status": "done", "results": [mixed, movie, movie]})
+    receipt = json.loads(local_llm._append_wait_refs_hint(raw, review=True))
+    assert receipt["review_next"] == step
+    assert receipt["review_remaining"] == [
+        {"name": "view_video", "arguments": {"url": clip}},
+        {"name": "view_canvas", "arguments": {"ids": mixed["shapes"], "contact_sheet": True}},
+    ]
+    assert "requested size" in receipt["review_hint"]
+    assert "逐张" in json.loads(local_llm._append_wait_refs_hint(raw, "zh", review=True))["review_hint"]
 
 
 def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):

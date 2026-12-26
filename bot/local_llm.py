@@ -473,6 +473,52 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     return False
 
 
+def _audio_or_video_source(url: str) -> bool:
+    """Exclude known non-image files from image refs without probing their content."""
+    import mimetypes
+    from urllib.parse import parse_qs, unquote, urlsplit
+
+    try:
+        parts = urlsplit(url)
+        name = (parse_qs(parts.query).get("filename") or [""])[0] if parts.path == "/api/view" else unquote(parts.path)
+        kind, _ = mimetypes.guess_type(name, strict=False)
+    except ValueError:
+        return False
+    return bool(kind and kind.startswith(("audio/", "video/")))
+
+
+def _review_sources(item: dict, targets: list[str], raster: bool) -> list[str]:
+    urls = item.get("urls")
+    if not isinstance(urls, list) or not all(isinstance(u, str) and u for u in urls):
+        return []
+    if "unmatched_url_indices" in item:
+        # Compact receipts can lose the optional positive list. Only reconstruct
+        # it from a complete URL list and a consistent, explicit gap report.
+        missing = item["unmatched_url_indices"]
+        if (type(item.get("delivered")) is not int or item["delivered"] != len(urls)
+                or not isinstance(missing, list) or not missing
+                or any(type(i) is not int or not 0 <= i < len(urls) for i in missing)
+                or missing != sorted(set(missing))):
+            return []
+        gaps = set(missing)
+        matched = [i for i in range(len(urls)) if i not in gaps]
+        indices = item.get("placed_url_indices", matched)
+        if indices != matched or any(type(i) is not int for i in indices) or len(matched) > len(set(targets)):
+            return []
+        return [urls[i] for i in matched]
+    if len(urls) == 1 or raster:
+        return urls
+    # Different image sizes and mixed media have no shared delivered_size.
+    # Never infer placement from equal counts: one source may have multiple copies.
+    indices = item.get("placed_url_indices")
+    if (not isinstance(indices, list) or not indices
+            or any(type(i) is not int or not 0 <= i < len(urls) for i in indices)
+            or indices != sorted(set(indices))):
+        return []
+    matched = [urls[i] for i in indices]
+    return matched if len(set(matched)) <= len(set(targets)) else []
+
+
 def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
@@ -481,32 +527,89 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
         return raw
+    if not isinstance(data.get("results"), list):
+        return raw
+    incomplete = False
+    has_hidden = False
+    unbound = False
+    needs_match = False
+    has_non_image = False
     placed: list[str] = []
     images: list[str] = []
-    for item in data.get("results") or []:
-        if not isinstance(item, dict):
+    motion_sources: dict[str, bool] = {}
+    resolve: list[str] = []
+    for item in data["results"]:
+        if isinstance(item, dict) and item.get("status") == "done" and "unmatched_url_indices" in item:
+            incomplete = True
+        if (not isinstance(item, dict) or item.get("status") != "done" or item.get("placed") is not True
+                or item.get("generation_succeeded", True) is not True or item.get("error") or item.get("cancelled")):
             continue
-        if (item.get("status") != "done" or item.get("placed") is False
-                or item.get("generation_succeeded") is False):
-            continue
-        # waitResults only supplies delivered_size for confirmed raster image assets.
-        # A task ID can help identify a job but is not a preview target.
+        # A job id may itself start with shape: even after its placeholder has disappeared.
         shapes = item.get("shapes")
-        size = item.get("delivered_size")
-        if (review and item.get("placed") is True and isinstance(shapes, list)
-                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
-            for sid in shapes:
-                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
-                    images.append(sid)
-        raw_ids = shapes if isinstance(shapes, list) and shapes else (
-            [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
-        )
-        for sid in raw_ids:
-            s = str(sid).strip()
-            if s and s not in placed:
-                placed.append(s)
-    if not placed:
+        targets = [s for s in (shapes if isinstance(shapes, list) else [])
+                   if isinstance(s, str) and re.fullmatch(r"shape:\S+", s)]
+        if not targets:
+            unbound = True
+            continue
+        hidden = item.get("hidden_shapes", [])
+        if hidden:
+            has_hidden = True
+            if not isinstance(hidden, list) or not all(isinstance(s, str) and s in targets for s in hidden):
+                continue
+            targets = [s for s in targets if s not in hidden]
+            if not targets:
+                continue
+        # waitResults searches by source. Two canvas copies of one output can
+        # hide a missing sibling even when the shape and URL counts agree.
+        urls = item.get("urls")
+        sources = [url for url in urls if isinstance(url, str) and url] if isinstance(urls, list) else []
+        delivered = item.get("delivered")
+        if ("unmatched_url_indices" in item or len(set(sources)) > 1
+                or (type(delivered) is int and delivered > max(1, len(sources)))):
+            needs_match = True
+        elif sources and _audio_or_video_source(sources[0]):
+            # Keep video review independent of eligibility for generate_image.
+            has_non_image = True
+        else:
+            placed.extend(s for s in targets if s not in placed)
+        # A filtered shape list cannot be zipped to files. With multiple
+        # sources the agent must resolve the visible layer URLs first.
+        if review and not (hidden and len(set(sources)) != 1):
+            size = item.get("delivered_size")
+            raster = "unmatched_url_indices" not in item and isinstance(size, dict) and all(
+                type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
+            candidates = _review_sources(item, targets, raster)
+            if candidates:
+                from ..api.bot_media import motion_preview
+                for url in candidates:
+                    if url not in motion_sources:
+                        motion_sources[url] = motion_preview(url)
+                # Different sizes or mixed media have no shared delivered_size.
+                # Placement indices do not tell us which layer is the still.
+                # Resolve by URL, never zip a flattened list of copies to files.
+                if (not raster and len(sources) > 1 and not hidden
+                        and type(delivered) is int and delivered == len(sources)
+                        and (len(candidates) == delivered or "unmatched_url_indices" in item)
+                        and any(not motion_sources[u] and not _audio_or_video_source(u) for u in candidates)):
+                    resolve.extend(s for s in targets if s not in resolve)
+                if all(motion_sources[url] for url in candidates):
+                    raster = False  # Every source here will be reviewed in motion.
+            if raster:
+                # For mixed rows keep the full contact sheet. A still is not evidence of playback.
+                images.extend(s for s in targets if s not in images)
+    if not has_hidden and not incomplete and not placed and not unbound and not needs_match and not has_non_image:
         return raw
+
+    # Optional hints must not evict a prompt or split an otherwise usable receipt.
+    lossless = (len(raw) <= TOOL_RESULT_CAP or
+                len(json.dumps(data, ensure_ascii=False, separators=(",", ":"))) <= TOOL_RESULT_CAP)
+
+    def with_hints():
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        if len(text) <= TOOL_RESULT_CAP:
+            return text
+        return None if lossless else _compact_wait_result(text)
+
     ids_str = ", ".join(placed[:6])
     data["review_hint"] = (
         "这里只确认交付，未返回成品像素。未看到成品或审核关闭时，只报件数和放置状态，不描述画面，"
@@ -516,35 +619,108 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "and placement. Do not describe the prompt as observed. If preview fails, say it is unverified. "
         "Do not regenerate for review."
     )
-    data["refs_hint"] = (
-        f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
-        f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
-        if lang == "zh" else
-        f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
-        f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
-        f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
-    )
-    if images:
-        args: dict = {"ids": images[:6]}
-        if len(images) > 1:
+    if has_hidden:
+        data["review_hint"] += (
+            " hidden_shapes 已匹配但被隐藏或完全透明。用 get_canvas 核对，不作为可见成品或参考图，不要擅自显示或重新生成。"
+            if lang == "zh" else
+            " hidden_shapes are matched but hidden or transparent. Check get_canvas. Do not count them as "
+            "visible, use them as refs, unhide them or regenerate."
+        )
+    if incomplete:
+        data["review_hint"] += (
+            " 生成数与画布匹配数分开报。unmatched_url_indices 是未匹配的文件序号，从 0 起。用 get_canvas 核对，勿重新生成。"
+            if lang == "zh" else
+            " Report generated and matched counts separately. unmatched_url_indices lists unmatched files "
+            "(zero-based). Check get_canvas. Do not regenerate."
+        )
+    if has_non_image:
+        data["review_hint"] += (
+            " 不要将音视频对象作为图片参考。类型不明时用 get_canvas 核对。"
+            if lang == "zh" else
+            " Do not use audio or video layers as image refs. Check uncertain types with get_canvas."
+        )
+    if unbound:
+        data["review_hint"] += (
+            " 部分结果没有可用的画布编号。使用 get_canvas 核对，不要把任务号当成参考图或重新生成。"
+            if lang == "zh" else
+            " Some results lack canvas ids. Check get_canvas. Never use a job id as a reference or regenerate."
+        )
+    if needs_match:
+        data["review_hint"] += (
+            " 多份成品不能按顺序配对。placed_url_indices 若有，只标记 urls 中从 0 起已匹配的文件。用 get_canvas 按该行 shapes 查图层，逐一比对图层 url 和目标文件。"
+            "只引用已核实的图像。找不到时说明未匹配，勿替用其他版本或重做。"
+            if lang == "zh" else
+            " For multi-output jobs never pair by position. Optional placed_url_indices marks matched files "
+            "in urls (zero-based), not shape positions. Use get_canvas with that row's shapes as ids. "
+            "Match each layer url to the intended file. Only reuse a verified image. If unmatched, report "
+            "the gap without substituting another version or regenerating."
+        )
+    if placed:
+        data["refs_hint"] = (
+            f"已放置对象 {ids_str}。如需用 quote_plan / generate_image 延展视角、背面、细节或场景，"
+            "请在 arguments.refs 中传入对应图片的画布编号以保持视觉一致。"
+            if lang == "zh" else
+            f"Placed shape id(s): {ids_str}. For follow-up views, panels, details or scenes via "
+            "quote_plan / generate_image, pass the matching image shape id in arguments.refs for consistency."
+        )
+    steps = [{"name": "view_video", "arguments": {"url": url}}
+             for url, animated in motion_sources.items() if animated]
+    for start in range(0, len(images), 6):
+        batch = images[start:start + 6]
+        args: dict = {"ids": batch}
+        if len(batch) > 1:
             args["contact_sheet"] = True
-        data["review_next"] = {"name": "view_canvas", "arguments": args}
-        receipt_hint = data["review_hint"]
+        steps.append({"name": "view_canvas", "arguments": args})
+    for start in range(0, len(resolve), 6):
+        steps.append({"name": "get_canvas", "arguments": {"ids": resolve[start:start + 6]}})
+    if not steps:
+        return with_hints() or raw
+
+    receipt_hint = data["review_hint"]
+    data["review_next"] = steps[0]
+    if steps[0]["name"] == "view_video":
+        data["review_hint"] += (
+            " 如允许，先用 review_next 审片。其余动图和视频逐个看，静图分批看。"
+            "要求循环时检查 loop_boundary 与 play_count，1 表示只播一次。"
+            if lang == "zh" else
+            " If permitted, start with review_next. Check other clips separately and stills in batches. "
+            "For loops check loop_boundary and play_count. A count of 1 means a single play."
+        )
+        if images:
+            data["review_hint"] += (
+                "需检验小图时，先逐张按指定尺寸看静图，再看拼图。"
+                if lang == "zh" else
+                " For thumbnail checks, inspect each still at the requested size before the contact sheet."
+            )
+    elif steps[0]["name"] == "view_canvas":
         data["review_hint"] += (
             " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
             if lang == "zh" else
             " If permitted and not yet seen, use review_next to check the brief before reporting. "
             "Review remaining images in batches of up to six."
         )
-        # Never truncate an otherwise usable receipt to fit optional guidance.
-        suggested = json.dumps(data, ensure_ascii=False)
-        if len(suggested) <= TOOL_RESULT_CAP:
-            return suggested
-        if packed := _compact_wait_result(suggested):
+    first_hint = data["review_hint"]
+    if resolve:
+        data["review_hint"] += (
+            " get_canvas 仅用于按 URL 匹配可见图层。再用 view_canvas 按要求的尺寸查看静图，元数据不算预览。"
+            if lang == "zh" else
+            " Match visible layers by URL with get_canvas. Then use view_canvas on stills at the requested "
+            "size. Metadata is not a preview."
+        )
+    # Never publish a partial remainder as the whole list. Keep the first suggestion
+    # alone if necessary, and prioritize the original delivery records over either.
+    if len(steps) > 1:
+        data["review_remaining"] = steps[1:]
+        if packed := with_hints():
             return packed
-        del data["review_next"]
-        data["review_hint"] = receipt_hint
-    return json.dumps(data, ensure_ascii=False)
+        del data["review_remaining"]
+        if steps[0]["name"] != "get_canvas":
+            data["review_hint"] = first_hint
+    if packed := with_hints():
+        return packed
+    del data["review_next"]
+    data["review_hint"] = receipt_hint
+    return with_hints() or raw
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {
@@ -595,7 +771,8 @@ def _canvas_page(text: str, offset: int) -> str | None:
                 break
             if not isinstance(shape, dict):
                 return None
-            shape = {key: shape[key] for key in ("id", "type", "kind", "frame", "x", "y", "width", "height") if key in shape}
+            shape = {key: shape[key] for key in ("id", "type", "kind", "frame", "x", "y", "width", "height", "hidden")
+                     if key in shape}
             shape["details_omitted"] = True
         batch.append(shape)
     if len(batch) < len(shapes):
@@ -604,11 +781,18 @@ def _canvas_page(text: str, offset: int) -> str | None:
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
-def _compact_wait_result(text: str) -> Optional[str]:
+def _compact_wait_result(text: str, *, final_lang: Optional[str] = None) -> Optional[str]:
     """Keep the whole batch parseable for model, placement and goal checks."""
     data = _json_obj(text)
     if not data or not isinstance(data.get("results"), list):
         return None
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    # Optional placement evidence must not displace the original delivery details.
+    for item in data["results"]:
+        if isinstance(item, dict):
+            item.pop("placed_url_indices", None)
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     if len(packed) <= TOOL_RESULT_CAP:
         return packed
@@ -619,7 +803,67 @@ def _compact_wait_result(text: str) -> Optional[str]:
             del item["prompt"]
             item["prompt_omitted"] = True
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    return packed if len(packed) <= TOOL_RESULT_CAP else None
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    if final_lang is None:
+        return None  # Let the hint builder withdraw optional review steps first.
+
+    return _bounded_wait_receipt(data, final_lang)
+
+
+def _bounded_wait_receipt(data: dict, lang: str) -> str:
+    """Reduce an already prompt-free receipt only after optional review steps have yielded."""
+    # A cut JSON prefix loses *every* placement in self_check. Keep whole records
+    # and do not enable automatic model fallback based on a reduced receipt.
+    for key in ("review_next", "review_remaining", "refs_hint", "review_hint"):
+        data.pop(key, None)
+    data["fallback_blocked"] = True
+
+    def encode(payload):
+        return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+    packed = encode(data)
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+
+    # Keep the shortest preview links when possible. Never split a job's list
+    # or discard its only locator. The shapes remain available via get_canvas.
+    candidates = []
+    for row in data["results"]:
+        if (not isinstance(row, dict) or row.get("status") != "done" or row.get("placed") is not True
+                or row.get("error") or row.get("cancelled") or row.get("generation_succeeded") is False):
+            continue
+        if "unmatched_url_indices" in row:
+            continue  # Missing files have no other locator.
+        shapes, urls = row.get("shapes"), row.get("urls")
+        if not (isinstance(shapes, list) and shapes and isinstance(urls, list) and urls
+                and all(isinstance(s, str) and re.fullmatch(r"shape:\S+", s) for s in shapes)
+                and all(isinstance(u, str) and u for u in urls)):
+            continue
+        saved = len(encode({"urls": urls})) - len(encode({"urls_omitted": len(urls)}))
+        if saved > 0:
+            candidates.append((saved, row))
+    zh = lang == "zh"
+    data["review_hint"] = (
+        "部分链接已省略。用 get_canvas 按图形 ID 只读核对，未预览的作品不要评价，不要重新生成。"
+        if zh else "Some links omitted. Check shape IDs with get_canvas. Do not describe unseen work or regenerate."
+    )
+    remaining = len(encode(data))
+    for saved, row in sorted(candidates, key=lambda pair: pair[0], reverse=True):
+        row["urls_omitted"] = len(row.pop("urls"))
+        remaining -= saved
+        if remaining <= TOOL_RESULT_CAP:
+            return encode(data)
+
+    # Do not turn an unrepresentable error, cancellation or batch into an
+    # apparent success. Never invent a synthetic result row for this summary.
+    note = (
+        "回执过长，交付未核实。用原任务 ID 分批调用 wait_generation，单条仍过长请用 get_canvas 核对，勿重新生成。"
+        if zh else "Receipt too long. Delivery unverified. Use wait_generation on smaller groups of original IDs. "
+        "For a single job check get_canvas. Do not resubmit."
+    )
+    return encode({"receipt_incomplete": True, "fallback_blocked": True,
+                   "results_omitted": len(data["results"]), "note": note})
 
 
 def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
@@ -631,7 +875,7 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     if len(text) <= TOOL_RESULT_CAP:
         return text
     if _tool_base(name) == "wait_generation":
-        packed = _compact_wait_result(text)
+        packed = _compact_wait_result(text, final_lang=lang)
         if packed is not None:
             return packed
     if _tool_base(name) == "get_canvas":
@@ -3140,8 +3384,8 @@ class LocalLlmProvider(AgentProvider):
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
-                    result_text = _append_wait_refs_hint(
-                        result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
+                    result_text = await asyncio.to_thread(
+                        _append_wait_refs_hint, result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
                     )
                 else:
                     result_text, images = await self._mcp_call_tool(

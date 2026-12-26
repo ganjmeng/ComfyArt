@@ -7,7 +7,7 @@ import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
-import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { CanvasInputError, LAYOUT_HANDLERS, isLayerHidden, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -275,9 +275,40 @@ async function started(editor: Editor, holder: TLShapeId | undefined) {
   return { ids: [holder], note: 'call wait_generation with these ids' }
 }
 
-function shapesWithSrc(editor: Editor, srcs: string[]): TLShape[] {
-  const all = editor.store.query.records('shape').get()
-  return srcs.flatMap((src) => all.filter((shape) => fileSrc(editor, shape) === src))
+function shapesWithSrc(editor: Editor, srcs: string[], outputIds?: TLShapeId[]) {
+  const placed: number[] = []
+  const unmatched: number[] = []
+  if (outputIds) {
+    // A crop, duplicate or another job can share the URL. Never let it stand in
+    // for a removed or replaced output, even if it is the only remaining match.
+    const layers = new Map<TLShapeId, TLShape>()
+    srcs.forEach((src, index) => {
+      const id = outputIds[index]
+      const shape = id && editor.getShape(id)
+      if (shape && !layers.has(shape.id) && fileSrc(editor, shape) === src) {
+        layers.set(shape.id, shape)
+        placed.push(index)
+      } else unmatched.push(index)
+    })
+    return { shapes: Array.from(layers.values()), placed, unmatched }
+  }
+
+  // Legacy receipts and composite placers have no one-to-one bindings.
+  // Copies of one source cannot cover a missing sibling. A layer counts at most once.
+  const layers = new Map<string, TLShape[]>()
+  for (const src of srcs) layers.set(src, [])
+  for (const shape of editor.store.query.records('shape').get()) {
+    const src = fileSrc(editor, shape)
+    if (src) layers.get(src)?.push(shape)
+  }
+  const used = new Map<string, number>()
+  srcs.forEach((src, index) => {
+    const count = used.get(src) ?? 0
+    if (count < layers.get(src)!.length) placed.push(index)
+    else unmatched.push(index)
+    used.set(src, count + 1)
+  })
+  return { shapes: Array.from(layers.values()).flat(), placed, unmatched }
 }
 
 function deliveredImageSize(editor: Editor, srcs: string[], shapes: TLShape[]) {
@@ -300,13 +331,24 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) {
-        const shapes = shapesWithSrc(editor, r.srcs)
-        const deliveredSize = deliveredImageSize(editor, r.srcs, shapes)
+        const { shapes, placed, unmatched } = shapesWithSrc(editor, r.srcs, r.outputIds)
+        // Placement is independent of visibility. Recheck on every poll so that
+        // hiding a group or restoring an output doesn't change the job record.
+        const hidden = shapes.filter(shape => isLayerHidden(editor, shape))
+        const deliveredSize = unmatched.length ? undefined : deliveredImageSize(editor, r.srcs, shapes)
         return {
-          id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          id, status: 'done', placed: placed.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          ...(unmatched.length ? { unmatched_url_indices: unmatched } : {}),
           urls: r.srcs, shapes: shapes.map((shape) => shape.id),
-          ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
-          ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+          ...(hidden.length ? { hidden_shapes: hidden.map(shape => shape.id) } : {}),
+          // URL indices are evidence of a match, not positions in the flattened shape list.
+          ...(deliveredSize ? { delivered_size: deliveredSize }
+            : r.srcs.length > 1 && placed.length ? { placed_url_indices: placed } : {}),
+          ...(r.notice ? { size_info: r.notice, note: hidden.length
+            ? 'Generation succeeded. Some matched layers are hidden. Check get_canvas before reporting visibility. Do not regenerate.'
+            : unmatched.length
+            ? 'Generation succeeded. Some files have no matching canvas layer. Check get_canvas. Do not regenerate.'
+            : `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
         }
       }
       // Intentional cost-confirm cancel is not a failure (#127).

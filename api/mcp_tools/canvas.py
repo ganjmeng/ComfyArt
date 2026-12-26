@@ -279,7 +279,7 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     frames = {}
     pairs = []
     for shape in shapes[:300]:  # get_canvas browser batch limit
-        if not isinstance(shape, dict) or shape.get("type") != "ca-text":
+        if not isinstance(shape, dict) or shape.get("type") != "ca-text" or shape.get("hidden") is True:
             continue
         frame, sid, name = shape.get("frame"), shape.get("id"), shape.get("name")
         if not all(isinstance(v, str) and v.strip() for v in (frame, sid, name)):
@@ -1222,7 +1222,8 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
-        "flip_x/flip_y when mirrored, generation prompt, the text of "
+        "flip_x/flip_y when mirrored, hidden=true when the layer or an ancestor is hidden or at zero opacity, "
+        "generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
@@ -1738,7 +1739,9 @@ TOOLS["style_text"]["handler"] = _style_text
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
-        "ids those tools returned. Returns status done with the placed shape ids and URLs of each "
+        "ids those tools returned. delivered counts generated files. placed means at least one matched "
+        "canvas layer. unmatched_url_indices lists zero-based URL slots without a distinct layer. "
+        "Check get_canvas by source, never regenerate to fill a gap. Returns status done with the shape ids and URLs of each "
         "result (or its error), or status running when timeout_s (max 170) passed first — then call "
         "it again."),
     "inputSchema": _schema({"ids": _IDS, "timeout_s": {"type": "integer"}}, ["ids"]),
