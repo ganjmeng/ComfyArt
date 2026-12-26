@@ -350,3 +350,33 @@ def test_apng_fractional_frame_boundaries(tmp_path):
     assert [im.getpixel((0, 0))[0] for _, im in frames] == [60, 90, 90]
     with pytest.raises(ValueError, match="before the end"):
         animated_image(path, at_s=[.2])
+
+
+@pytest.mark.parametrize("restore", [2, 3])
+def test_gif_caption_survives_unspecified_disposal(tmp_path, restore):
+    from PIL import GifImagePlugin
+
+    from ComfyArt.api.bot_media import animated_image
+
+    # Write independent patches so the encoder cannot flatten the caption
+    # into the final frame or replace its zero disposal with an explicit one.
+    def patch(size, index):
+        im = Image.new("P", size, index)
+        im.putpalette([0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 255])
+        return im
+
+    base = patch((16, 16), 1)
+    dot = patch((1, 1), 3)
+    caption = patch((4, 4), 2)
+    data, _ = GifImagePlugin.getheader(base)
+    for image, offset, disposal in [(base, (0, 0), 1), (dot, (0, 0), restore),
+                                    (caption, (2, 2), 0), (dot, (9, 9), 1)]:
+        data.extend(GifImagePlugin.getdata(image, offset=offset, duration=100, disposal=disposal))
+    path = tmp_path / "caption.gif"
+    path.write_bytes(b"".join(data) + b";")
+
+    for options in ({"at_s": [0, .3]}, {"boundary": True}):
+        frames, _, _, _ = animated_image(path, **options)
+        last = dict(frames)[.3]
+        assert last.getpixel((2, 2)) == (255, 0, 0)
+        assert last.getpixel((9, 9)) == (0, 0, 255)

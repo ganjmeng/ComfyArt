@@ -602,7 +602,8 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     # GIF counts repeats after the first play. APNG and WebP count total plays.
     # A GIF without a loop extension plays once. Explicit zero means forever.
     plays = im.info.get("loop")
-    if im.format == "GIF":
+    gif = im.format == "GIF"
+    if gif:
         if plays is None:
             plays = 1
         elif plays:
@@ -626,6 +627,11 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
         if canvas is not None and compose:
             canvas.paste(0, (0, 0, *size))
         for i in indices:
+            if gif and i > 0:
+                # Pillow inherits the last nonzero disposal when a GIF frame
+                # specifies none. Reset only the default for the next patch.
+                # The preceding frame's restore buffer is already prepared.
+                im.disposal_method = 0
             try:
                 im.seek(first + i)
             except EOFError:
@@ -705,8 +711,8 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box, mat
     # Decode selected frames in order, even for a loop seam or repeated times.
     selected = {}
     wanted = set(indices)
-    # Each APNG patch may depend on every preceding disposal and blend.
-    for i, frame in decode(range(max(wanted) + 1) if apng else sorted(wanted)):
+    # Handle every intermediate GIF/APNG disposal, even for a single late sample.
+    for i, frame in decode(range(max(wanted) + 1) if gif or apng else sorted(wanted)):
         if i in wanted:
             selected[i] = visible(frame)
     if len(selected) != len(wanted):
