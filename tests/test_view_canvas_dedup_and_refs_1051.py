@@ -311,6 +311,13 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     assert _append_wait_refs_hint(out, lang) == out
 
 
+def test_completed_job_without_a_canvas_image_is_not_a_reference():
+    # A removed output can still have a successful job and a shape-like holder ID.
+    result = {"status": "done", "placed": True, "id": "shape:holder", "shapes": []}
+    raw = json.dumps({"status": "done", "results": [result]})
+    assert local_llm._append_wait_refs_hint(raw, review=True) == raw
+
+
 def test_append_wait_refs_hint_skips_running_or_failed_or_non_json():
     from ComfyArt.bot.local_llm import _append_wait_refs_hint
 
@@ -699,6 +706,8 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
     )
     receipt = json.loads(reply["content"])
     assert receipt["results"][-1]["shapes"] == ids + ids
+    assert "shape:holder" not in receipt["refs_hint"]
+    assert receipt["refs_hint"].count(ids[0]) == 1
     if flag == "ON":
         args = {"ids": ids[:6]}
         if count > 1:

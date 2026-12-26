@@ -489,22 +489,21 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         if (item.get("status") != "done" or item.get("placed") is False
                 or item.get("generation_succeeded") is False):
             continue
-        # waitResults only supplies delivered_size for confirmed raster image assets.
-        # A task ID can help identify a job but is not a preview target.
+        # The job holder can look like a shape ID even after the output was removed.
+        # Only waitResults.shapes identifies reusable canvas elements.
         shapes = item.get("shapes")
+        if not isinstance(shapes, list):
+            continue
         size = item.get("delivered_size")
-        if (review and item.get("placed") is True and isinstance(shapes, list)
-                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
-            for sid in shapes:
-                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
-                    images.append(sid)
-        raw_ids = shapes if isinstance(shapes, list) and shapes else (
-            [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
-        )
-        for sid in raw_ids:
-            s = str(sid).strip()
-            if s and s not in placed:
-                placed.append(s)
+        preview = (review and item.get("placed") is True and isinstance(size, dict)
+                   and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height")))
+        for sid in shapes:
+            if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+", sid):
+                continue
+            if sid not in placed:
+                placed.append(sid)
+            if preview and sid not in images:
+                images.append(sid)
     if not placed:
         return raw
     ids_str = ", ".join(placed[:6])
@@ -518,11 +517,11 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     )
     data["refs_hint"] = (
         f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
-        f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
+        "请在 arguments.refs 中传入与所选方案匹配的 shapeId，不按返回顺序选图。"
         if lang == "zh" else
         f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
-        f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
-        f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
+        "back panel, detail shot, or scene extension, pass the matching shape id in arguments.refs. "
+        "Match the chosen design, never the result order."
     )
     if images:
         args: dict = {"ids": images[:6]}

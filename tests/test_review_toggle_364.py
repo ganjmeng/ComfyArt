@@ -51,6 +51,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "repeated poses" in on and "requested applications" in on
     assert "beyond color" in on and "board layout" in on
     assert "unequal coverage" in on and "visible tradeoffs" in on
+    assert "before choosing a source" in on and "audience interests" in on
     assert "at thumbnail size" in on and "option labels" in on and "deliberately matched" in on
     assert "excess detail" in on and "lost identifying features" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
