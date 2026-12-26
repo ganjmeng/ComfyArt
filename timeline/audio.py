@@ -40,8 +40,11 @@ def _tempo(samples: np.ndarray, speed: float) -> np.ndarray:
         node, rest = stage, rest / step
     stage = graph.add("atempo", f"{rest:.6f}")
     node.link_to(stage)
+    # atempo can emit packed stereo. The mixer expects one float plane per channel.
+    planar = graph.add("aformat", "sample_fmts=fltp:channel_layouts=stereo")
+    stage.link_to(planar)
     sink = graph.add("abuffersink")
-    stage.link_to(sink)
+    planar.link_to(sink)
     graph.configure()
     frame = av.AudioFrame.from_ndarray(np.ascontiguousarray(samples, dtype=np.float32), format="fltp", layout="stereo")
     frame.sample_rate, frame.pts, frame.time_base = RATE, 0, Fraction(1, RATE)

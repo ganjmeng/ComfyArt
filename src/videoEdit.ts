@@ -8,6 +8,7 @@ export interface Edit { clips: Clip[]; transitions: Transition[]; subtitles: Sub
 export interface Source { name: string; duration: number; width: number; height: number; thumbs: string[] }
 
 export const MIN_CLIP = 0.1
+export const RENDER_FPS = 24
 
 export const clipLength = (c: Clip) => (c.end - c.start) / c.speed
 
@@ -27,30 +28,51 @@ export function moveClip(edit: Edit, i: number, to: number): Edit {
   return { ...edit, clips }
 }
 
-export function layout(edit: Edit): { offsets: number[]; total: number } {
+// A crossfade occupies its full duration on both clips. A dip straddles a hard cut.
+// Solve both neighbours together, in playback seconds, without changing slider values.
+function fitTransitions(edit: Edit): Transition[] {
+  const lengths = edit.clips.map(clipLength)
+  const spans = edit.transitions.map((tr, i) => {
+    const requested = tr.type === 'none' ? 0 : tr.type === 'fade' ? tr.duration : tr.duration / 2
+    return Math.max(0, Math.min(requested, lengths[i], lengths[i + 1]))
+  })
+  const scales = lengths.map((length, i) => {
+    const left = spans[i - 1], right = spans[i]
+    if (!left || !right) return 1
+    // Leave one unblended frame between two transitions, even for a sped-up insert.
+    return Math.min(1, Math.max(0, length - 1 / RENDER_FPS) / (left + right))
+  })
+  return edit.transitions.map(({ type }, i) => {
+    const span = spans[i] * Math.min(scales[i], scales[i + 1])
+    return { type, duration: type === 'fade' ? span : span * 2 }
+  })
+}
+
+export function layout(edit: Edit) {
+  const transitions = fitTransitions(edit)
   const offsets: number[] = []
   let t = 0
   edit.clips.forEach((c, i) => {
-    const tr = edit.transitions[i - 1]
-    if (i > 0 && tr?.type === 'fade') t -= Math.min(tr.duration, clipLength(c), clipLength(edit.clips[i - 1]))
+    const tr = transitions[i - 1]
+    if (tr?.type === 'fade') t -= tr.duration
     offsets.push(t)
     t += clipLength(c)
   })
-  return { offsets, total: Math.max(t, 0) }
+  return { offsets, total: Math.max(t, 0), transitions }
 }
 
 export interface Frame { layers: { clip: number; src: number; alpha: number }[]; dip: { color: string; alpha: number } | null }
 
 export function sample(edit: Edit, t: number): Frame {
-  const { offsets } = layout(edit)
+  const { offsets, transitions } = layout(edit)
   const layers: Frame['layers'] = []
   let dip: Frame['dip'] = null
   edit.clips.forEach((c, i) => {
     const len = clipLength(c)
     const local = t - offsets[i]
-    if (local < 0 || local > len) return
-    const prev = edit.transitions[i - 1]
-    const next = edit.transitions[i]
+    if (local < 0 || local > len || (local === len && i + 1 < edit.clips.length)) return
+    const prev = transitions[i - 1]
+    const next = transitions[i]
     let alpha = 1
     if (prev?.type === 'fade' && local < prev.duration) alpha = local / prev.duration
     layers.push({ clip: i, src: c.start + local * c.speed, alpha })

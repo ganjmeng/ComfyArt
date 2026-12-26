@@ -1,9 +1,7 @@
 import { queuePrompt, uploadImage, viewUrl, waitForImages, type ImageRef } from './comfy'
-import { clipLength, drawSubtitle, layout, type Edit, type Subtitle } from './videoEdit'
+import { clipLength, drawSubtitle, layout, RENDER_FPS, type Edit, type Subtitle } from './videoEdit'
 import { annotated, type Built } from './workflows'
 import { onComfyEvent } from './ws'
-
-const RENDER_FPS = 24
 
 async function overlay(s: Subtitle, i: number, width: number, height: number) {
   const canvas = document.createElement('canvas')
@@ -16,13 +14,13 @@ async function overlay(s: Subtitle, i: number, width: number, height: number) {
 }
 
 function spec(edit: Edit) {
-  const { offsets, total } = layout(edit)
+  const { offsets, total, transitions } = layout(edit)
   const fade = (i: number) => {
-    const tr = edit.transitions[i - 1]
-    return tr?.type === 'fade' ? Math.min(tr.duration, clipLength(edit.clips[i]), clipLength(edit.clips[i - 1])) : 0
+    const tr = transitions[i - 1]
+    return tr?.type === 'fade' ? tr.duration : 0
   }
   const dip = (i: number) => {
-    const tr = edit.transitions[i - 1]
+    const tr = transitions[i - 1]
     return tr && (tr.type === 'black' || tr.type === 'white') ? tr : null
   }
   const video = edit.clips.map((c, i) => {
