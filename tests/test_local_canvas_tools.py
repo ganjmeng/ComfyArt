@@ -125,6 +125,16 @@ async def test_place_image_projects_visible_detail_using_applied_crop(monkeypatc
         "detail_crop": dict(x=42, y=63, width=72, height=39),
     }
 
+    # The same detail on a 410 × 316 original, placed at half scale.
+    receipt.update(crop_width_px=246, crop_height_px=158, scale_x=0.5, scale_y=0.5)
+    result = await place_image(args)
+    assert result["source_detail_crop"] == dict(x=131, y=120, width=144, height=76)
+    assert result["detail_crop"] == dict(x=42, y=63, width=72, height=39)
+    receipt.update(crop_width_px=246.5, source_detail_crop=result["source_detail_crop"])
+    incomplete = await place_image(args)
+    assert "source_detail_crop" not in incomplete
+    assert incomplete["detail_crop"] == result["detail_crop"]
+
     for receipt in (
         {"id": "shape:copy"},
         {"id": "shape:copy", "applied_crop": {**crop, "right": 0.1}},

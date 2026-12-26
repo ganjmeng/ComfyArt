@@ -1844,6 +1844,31 @@ def _detail_crop(args, detail, result):
     if not all(type(v) in (int, float) and 0 <= v < 2**53 for v in (x, y, w, h)) or min(w, h) <= 0:
         return None
 
+    return _project_detail(detail, crop, x, y, w, h)
+
+
+def _source_detail_crop(args, detail, result):
+    """Recover original pixels only when both axes agree with the placement receipt."""
+    crop = args.get("crop", result.get("applied_crop"))  # validated by _detail_crop
+    dimensions = []
+    for axis, extent, lo, hi in (("x", "width", "left", "right"), ("y", "height", "top", "bottom")):
+        pixels, scale = result.get(f"crop_{extent}_px"), result.get(f"scale_{axis}")
+        if not all(type(v) in (float, int) and 0 < v < 2**53 for v in (pixels, scale)):
+            return None
+        span = crop[hi] - crop[lo]
+        size = pixels / span
+        # The editor reports ten significant digits. Require a unique integer source size
+        # and check the scale independently against the unrounded crop.
+        if size >= 1e8 or not math.isclose(size, round(size), rel_tol=5.1e-10):
+            return None
+        if not math.isclose(args[extent], round(size) * span * scale, rel_tol=5.1e-10):
+            return None
+        dimensions.append(round(size))
+    full = dict(left=0, top=0, right=1, bottom=1)
+    return _project_detail(detail, full, 0, 0, *dimensions)
+
+
+def _project_detail(detail, crop, x, y, w, h):
     def interval(origin, size, lo, hi):
         def project(edge):
             # Remove floating-point noise at pixel boundaries before rounding outwards.
@@ -2220,9 +2245,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     "user_message": _unregistered_copy()}
         if detail is not None:
             result.pop("detail_crop", None)
+            result.pop("source_detail_crop", None)
             region = _detail_crop(args, detail, result)
             if region:
                 result["detail_crop"] = region
+                source = _source_detail_crop(args, detail, result)
+                if source:
+                    result["source_detail_crop"] = source
         if action == "place_html":
             ids_checked = result.pop("image_ids_checked", None) is True
             result.pop("actions_unverified", None)
@@ -3828,7 +3857,8 @@ SPECS: dict[str, dict] = {
              "Protected detail in normalized original bounds including desired padding. "
              "Omit crop to fit the largest centred crop shifted to retain that region. Returns applied_crop. "
              "Rejects impossible fits and explicit crops that cut it. When available, detail_crop is the protected "
-             "region in frame pixels for view_canvas at placement. Recheck after overlays. Invalid after moving or resizing the image."}},
+             "region in frame pixels at placement. source_detail_crop covers the same detail in original asset pixels. "
+             "Use each on its own view_canvas source. Recheck after overlays. Recompute frame crop after moving or resizing."}},
         ["frame", "x", "y", "width", "height"]),
     "export_artboard": _tool(
         "Save one exact-size static PNG from a finished non-empty canvas artboard at 1x without a model call. "
