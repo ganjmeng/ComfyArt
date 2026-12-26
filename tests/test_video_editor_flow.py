@@ -95,3 +95,13 @@ def test_export_missing_clip_fails_without_output(fresh_user_dir, no_wavespeed):
     with pytest.raises(FileNotFoundError):
         Timeline().render(json.dumps(spec), "comfyart/edit")
     assert not list(fresh_user_dir.rglob("edit*.mp4"))
+
+
+@needs_node
+def test_timeline_reaches_host_without_cloud_generation(tmp_path):
+    out = tmp_path / "timeline.mjs"
+    subprocess.run(
+        [str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/storyboard/rolldown.config.mjs"],
+        cwd=ROOT, check=True, env={**os.environ, "OUT": str(out), "ENTRY": "timeline.ts"},
+    )
+    subprocess.run(["node", str(out)], check=True)

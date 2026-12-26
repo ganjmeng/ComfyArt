@@ -3,7 +3,7 @@ import { confirmAtom } from './ui/Confirm'
 import { readLocal } from './localPrefs'
 import { confirmDesc, type ConfirmDetail, type ConfirmGif } from './confirmText'
 import { t } from './i18n'
-import { onComfyEvent } from './ws'
+import { CLIENT_ID, onComfyEvent } from './ws'
 import { isWsGraph, WS_ID } from './wavespeed'
 import { logRawGenError, mapUnknownError, wsErrorText } from './wsErrors'
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, outOfCredit, refreshKeyStatus } from './wavespeedKey'
@@ -208,8 +208,22 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, runOn = defaultTarget(), confirmed = false): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
+  // Both the editor and edit_video build one model-free timeline. Never forward arbitrary graphs.
+  if (runOn === 'local' && Object.keys(prompt).length === 1 && prompt.r?.class_type === 'ComfyArtTimeline') {
+    const { timeline, filename_prefix } = prompt.r.inputs
+    if (typeof timeline !== 'string' || !timeline || filename_prefix !== 'comfyart/edit' ||
+        Object.keys(prompt.r.inputs).length !== 2) throw new Error(t('jobs.notInCloud'))
+    const local = { r: { class_type: 'ComfyArtTimeline', inputs: { timeline, filename_prefix } } }
+    const res = await api('/prompt', { ...init, body: JSON.stringify({ client_id: CLIENT_ID, prompt: local }) })
+      .catch(() => { throw new UncertainResultError(t('jobs.resultPendingHint')) })
+    const body = await res.json().catch(() => null)
+    if (!res.ok) throw new Error(promptError(body, res.status))
+    const id = body?.prompt_id
+    if (typeof id !== 'string' || !id.trim() || id.startsWith(WS_ID)) throw new UncertainResultError(t('jobs.resultPendingHint'))
+    return id
+  }
   if (isWsGraph(prompt)) {
     let key = keyStatusAtom.get()
     if (!key) key = await refreshKeyStatus()  // #305: null is loading, not a free pass
@@ -254,7 +268,7 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new UncertainResultError(t('jobs.resultPendingHint'))
     return String(wsBody.prompt_id)
   }
-  // Only WaveSpeed graphs can run; tools not yet ported fail clearly.
+  // Other local workflows remain unavailable.
   throw new Error(t('jobs.notInCloud'))
 }
 
