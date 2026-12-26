@@ -2018,9 +2018,14 @@ async def test_sheet_background_changes_preview_not_source_comparison(monkeypatc
     # The two composited rows look identical despite different transparent source pixels.
     # Mean of blue, half red over blue and white in linear sRGB, excluding the gray gutters.
     assert [tile["mean_luminance"] for tile in result["tiles"]] == [0.3778, 0.3778]
+    assert [tile.get("same_preview_as") for tile in result["tiles"]] == [None, 1]
     assert result["tiles"][1]["pixels_match_first"] is False
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
         assert sheet.getpixel((0, 0)) == (229, 229, 229)
         for tile in result["tiles"]:
             row = [sheet.getpixel((tile["x"] + i, tile["y"])) for i in range(3)]
             assert row == [(0, 0, 255), (128, 0, 127), (255, 255, 255)]
+
+    # On the default background the transparent tile stands apart from the three blue ones.
+    series = await view({**args, "ids": [*ids, "shape:c", "shape:d"], "tile_crops": [box] * 4})
+    assert [tile.get("same_preview_as") for tile in series["tiles"]] == [None, None, 2, 2]

@@ -324,6 +324,7 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, 
         slots.extend((left + col * cell_w, top, height) for col in range(count))
         top += height
     tiles = []
+    first_visible = {}
     for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
         left, top, height = slots[i]
         x = left + (cell_w - image.width) // 2
@@ -333,6 +334,11 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, 
         # Measure the final tile, including alpha compositing, but not its padding.
         with sheet.crop((x, y, x + image.width, y + image.height)) as visible:
             tile["mean_luminance"] = _mean_luminance(visible)
+            # Distinct sources can converge at delivery size or on a particular background.
+            key = (visible.size, hashlib.sha256(visible.tobytes()).digest())
+            first = first_visible.setdefault(key, i + 1)
+            if first != i + 1:
+                tile["same_preview_as"] = first
         if shape_id is not None:
             tile["id"] = shape_id
         if i in matches:
@@ -3429,7 +3435,8 @@ SPECS: dict[str, dict] = {
              "Pack 2–6 tiles in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels and mean_luminance (0 black to 1 white, "
              "mean relative luminance of that composited sRGB preview before JPEG, excluding gutters). "
-             "For crop-ready whole shapes, "
+             "same_preview_as gives the first 1-based tile number with identical displayed dimensions "
+             "and RGB pixels before JPEG. Source pixels may differ. For crop-ready whole shapes, "
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop. max_px at least 128."},
          "tile_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
