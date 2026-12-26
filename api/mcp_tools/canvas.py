@@ -360,7 +360,9 @@ def _tile_rows(sizes, columns, limit):
     heights = [h + 4 for _, h in sizes]
     max_rows = limit // max(heights)
     if max_rows * max_columns >= count:
-        # Preserve the original grid including unused slots in the last row.
+        # Keep a sequence together when wrapping would strand its last tile.
+        if count % columns == 1 and max_columns == count:
+            return [(count, max(heights))]
         columns = min(max(columns, math.ceil(count / max_rows)), max_columns)
         return [(columns, max(heights))] * math.ceil(count / columns)
 

@@ -1525,6 +1525,8 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
 
 @pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [
     (780, 1024, (912, 784)),
+    (168, 912, (912, 172)),  # Three adjacent views, including gutters.
+    (168, 911, (608, 344)),
     (100, 320, (304, 312)),
 ])
 async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch, crop_height, max_px, sheet_size):
