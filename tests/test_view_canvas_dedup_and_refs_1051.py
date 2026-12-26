@@ -752,6 +752,19 @@ async def test_thumbnail_only_isolates_first_read_and_allows_later_overview(monk
         assert not _view_canvas_key("view_canvas", bad)
     assert calls == [frame, frame]
 
+    # A mark may be delivered as a favicon. Preserve the requested axis, even below 64 px.
+    for field, limit, size in (("thumbnail_width", 32, (32, 43)), ("thumbnail_px", 16, (12, 16))):
+        args = {**frame, field: limit, "thumbnail_only": True}
+        proof = await view(args)
+        assert proof["thumbnail"] == {"width": size[0], "height": size[1]}
+        image, = proof["_images"]
+        with Image.open(io.BytesIO(base64.b64decode(image["data"]))) as preview:
+            assert preview.size == size
+        assert not local_llm._already_viewed(_view_canvas_key("view_canvas", args), seen)
+        with pytest.raises(ValueError, match=field):
+            await view({**args, field: 15})
+    assert calls == [frame] * 4
+
 
 @pytest.mark.parametrize("external", [False, True])
 @pytest.mark.parametrize("only", [False, True])

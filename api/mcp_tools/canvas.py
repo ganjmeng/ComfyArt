@@ -634,6 +634,10 @@ def _vision_filter(mode: str) -> ImageFilter.Color3DLUT:
     return ImageFilter.Color3DLUT.generate(33, transform)
 
 
+_MIN_THUMBNAIL = 16
+_MAX_THUMBNAIL = 512
+
+
 class ThumbnailRequest(NamedTuple):
     field: str
     limit: int
@@ -717,8 +721,8 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
         raise ValueError("Choose thumbnail_px or thumbnail_width, not both")
     field = "thumbnail_width" if "thumbnail_width" in args else "thumbnail_px"
     limit = args[field]
-    if type(limit) is not int or not 64 <= limit <= 512:
-        raise ValueError(f"{field} must be an integer from 64 to 512")
+    if type(limit) is not int or not _MIN_THUMBNAIL <= limit <= _MAX_THUMBNAIL:
+        raise ValueError(f"{field} must be an integer from {_MIN_THUMBNAIL} to {_MAX_THUMBNAIL}")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
     return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling, squint)
@@ -3344,7 +3348,7 @@ SPECS: dict[str, dict] = {
              "description": "With contact_sheet=true, compare 2–6 distinct whole installed images in order. "
              "Use {id, path} per image, optionally max_px and tile_width. No ids, crops or skill_image. "
              "Each tile echoes skill_image and the original source dimensions."},
-         "thumbnail_px": {"type": "integer", "minimum": 64, "maximum": 512, "description":
+         "thumbnail_px": {"type": "integer", "minimum": _MIN_THUMBNAIL, "maximum": _MAX_THUMBNAIL, "description":
              "For a whole preview only (no crop or contact_sheet), also return a smaller second image "
              "with this long edge and thumbnail.width/height. In color, omitted if already small enough."},
          "check_palette": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": True,
@@ -3353,7 +3357,7 @@ SPECS: dict[str, dict] = {
              "palette.exact_pixels counts fully opaque matches in the preview PNG, before JPEG. Check opaque_pixels "
              "and dimensions. Low-color artwork may include largest_other. Returns unverified for ICC or high depth. "
              "Scaling, transparency and antialiasing affect counts. Verify placement and the final export separately."},
-         "thumbnail_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
+         "thumbnail_width": {"type": "integer", "minimum": _MIN_THUMBNAIL, "maximum": _MAX_THUMBNAIL, "description":
              "For a fixed viewing width, use instead of thumbnail_px. Return the whole preview plus a "
              "second image at this width, preserving aspect ratio. In color, omitted if already this narrow or "
              "narrower. Tall thumbnails can be narrower to fit the planner long-edge limit. "
