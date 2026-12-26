@@ -50,6 +50,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "full artboard crop" in on and "visual impact separately" in on
     assert "relative size and position" in on and "unintended carryover" in on
     assert "original reference" in on and "foreshortening" in on and "subject's perspective" in on
+    assert "screen direction" in on and "asymmetric details" in on and "mirrored" in on
     assert "excess detail" in on and "lost identifying features" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
     assert "view_canvas" in on and "view_video" in on and "without pixels" in on
