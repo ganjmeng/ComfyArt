@@ -1416,16 +1416,14 @@ def _guide_targets(data):
             if isinstance(path, str) and path.lower().endswith(".md") and type(offset) is int and offset >= 0]
 
 
-def _image_revision_start(groups, active_skill):
-    """Find the first root read after the last observed change of image inventory."""
+def _image_revision_starts(groups):
+    """Find the latest observed change per installation, including other sources on a board."""
     from .local_llm import _skill_image_index
 
     # A guide can sit between two SKILL.md reads. Establish the boundary
     # before choosing its pages, even when the old root was superseded.
-    if not active_skill:
-        return 0
-    current = None
-    start = 0
+    latest = {}
+    changed = {}
     for index in reversed(range(len(groups))):
         group = groups[index]
         for call in reversed(group[0].get("tool_calls") or []):
@@ -1434,7 +1432,7 @@ def _image_revision_start(groups, active_skill):
                 continue
             args = _parse_json(fn.get("arguments")) or {}
             if args.get("action") == "save":
-                return 0
+                return changed
             if args.get("action") != "read" or args.get("path") or "find_text" in args:
                 continue
             uid = call.get("id")
@@ -1442,15 +1440,37 @@ def _image_revision_start(groups, active_skill):
             if not uid or len(replies) != 1:
                 continue
             data = _skill_read_data(replies[0].get("content"))
-            if data.get("id") != active_skill or not skill_read_matches(skill_read_selector(args), data):
+            key = data.get("id")
+            if not isinstance(key, str) or not key or key in changed:
+                continue
+            if not skill_read_matches(skill_read_selector(args), data):
                 continue
             inventory = _skill_image_index(data)
             if inventory is None:
                 continue
-            if current is not None and inventory != current:
-                return max(start, index + 1)  # Never split a mixed-version batch.
-            current, start = inventory, index
-    return 0
+            if key in latest and latest[key][0] != inventory:
+                changed[key] = max(latest[key][1], index + 1)  # Never split a mixed-version batch.
+            else:
+                latest[key] = inventory, index
+    return changed
+
+
+def _stale_previews(groups, changed):
+    """Locate previews referencing an outdated image inventory. A sheet's pixels are indivisible."""
+    stale = set()
+    for index in range(max(changed.values(), default=0)):
+        for call in groups[index][0].get("tool_calls") or []:
+            args = _bundle_preview(call.get("function") or {})
+            if not args:
+                continue
+            refs = args.get("skill_images")
+            if not isinstance(refs, list):
+                refs = [args.get("skill_image")]
+            if any(isinstance(ref, dict) and isinstance(ref.get("id"), str)
+                   and index < changed.get(ref["id"], 0) for ref in refs):
+                stale.add(index)
+                break
+    return stale
 
 
 def _design_reads(groups, folded, active_skill, available, image_tokens, *, image_start=None):
@@ -1479,7 +1499,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens, *, imag
                                  folded, available, image_tokens)
 
     if image_start is None:
-        image_start = _image_revision_start(groups, active_skill)
+        image_start = _image_revision_starts(groups).get(active_skill, 0)
     listed_files = None
     seen_pages = set()
     seen_docs = set()
@@ -1814,8 +1834,11 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     header = message_tokens(row, img)
     # Fold exchanges from earlier image inventories now. If the old root
     # vanishes but its guide stays verbatim, a second fold can revive it.
-    image_start = _image_revision_start(groups, active_skill)
-    keep = min(policy["verbatim_steps"], len(groups) - image_start)
+    changed = _image_revision_starts(groups)
+    image_start = changed.get(active_skill, 0)
+    stale = _stale_previews(groups, changed)
+    preview_start = max(image_start, max(stale, default=-1) + 1)
+    keep = min(policy["verbatim_steps"], len(groups) - preview_start)
     # A tighter fit can fold more steps. Measure each new card only once.
     measured = 0
     answer_sizes = {}
@@ -1917,7 +1940,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                 retained.add(index)
         # Spend only spare room after the full summary, brief and data checks.
         candidate = _fit_bundle_preview(messages, groups, len(groups) - keep, active_skill, policy["keep_screenshots"])
-        if candidate and candidate[0] >= image_start:
+        if candidate and candidate[0] >= image_start and candidate[0] not in stale:
             preview, whole = candidate
             available = room - header - _SUMMARY_CAP - sum(messages_tokens(old[i], img) for i in retained)
             if messages_tokens(whole, img) <= min(available, limit // 4):

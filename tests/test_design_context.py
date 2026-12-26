@@ -1280,6 +1280,19 @@ def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
     for output in (fit(first + final + update), fit(first, final + update, verbatim_steps=2)):
         assert final[2] not in output and sheet[2] not in output and update[1] in output
 
+    # A second installation can change independently while moon stays active.
+    def other(uid, key, version):
+        return step(uid, "skill", {"action": "read", "id": key},
+                    {"id": key, "instructions": "Use it.", "image_revision": version * 64})
+
+    dawn = other("before", "dawn", "a")
+    changed = other("after", "dawn", "b")
+    for output in (fit(dawn + sheet + changed), fit(dawn, sheet + changed, verbatim_steps=2)):
+        assert sheet[2] not in output
+    assert sheet[2] in fit(dawn + changed + sheet)
+    assert sheet[2] in fit(dawn + sheet + other("again", "dawn", "a"))
+    assert sheet[2] in fit(other("x", "sun", "a") + sheet + other("y", "sun", "b"))
+
     # A folded detail should not consume a screenshot slot after compaction.
     area = {"x": 0, "y": 0, "width": 48, "height": 32}
 
@@ -1295,6 +1308,8 @@ def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
     for candidate, extra in ((sheet, detail(refs[0])), (final, final + crop)):
         result = fit(extra, keep_screenshots=1)
         assert result[result.index(candidate[0]):][:3] == candidate and crop[2] not in result
+    # A stale crop of another installation must not retire a valid whole source.
+    assert final[2] in fit(dawn + final + detail(refs[1]) + changed)
     recent = fit(final, last=crop, keep_screenshots=1)
     assert crop[2] in recent and final[2] not in recent
     for extra in (final + detail(ref, width=720), final + detail(refs[0]), final + crop + final[:2],
