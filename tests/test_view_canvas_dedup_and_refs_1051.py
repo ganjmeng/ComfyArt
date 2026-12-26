@@ -1054,6 +1054,43 @@ async def test_thumbnail_insets_cover_only_the_declared_edges(monkeypatch):
             await view({**masked, **extra})
 
 
+async def test_thumbnail_overlays_leave_space_between_controls(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (96, 64), "white").save(buf, "PNG")
+
+    async def render(action, options, *_, **kwargs):
+        assert options == {"ids": ["shape:cover"]}
+        return {"id": "shape:cover", "png": base64.b64encode(buf.getvalue()).decode()}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = dict(ids=["shape:cover"], thumbnail_only=True, thumbnail_width=48)
+    button = dict(x=40, y=0, width=8, height=8)
+    controls = [button, dict(x=36, y=26, width=12, height=6)]
+    masked = dict(normal, thumbnail_overlays=controls)
+    assert _view_canvas_key("view_canvas", normal) != _view_canvas_key("view_canvas", masked)
+    reordered = dict(normal, thumbnail_overlays=[dict(reversed(list(r.items()))) for r in controls])
+    assert _view_canvas_key("view_canvas", reordered) == _view_canvas_key("view_canvas", masked)
+    result = await view(masked.copy())
+    image, = result.pop("_images")
+    src = "data:image/png;base64," + image["data"]
+    assert local_llm._valid_first_read(masked, result, src)
+    assert not local_llm._valid_first_read(normal, result, src)
+    with Image.open(io.BytesIO(base64.b64decode(image["data"]))) as small:
+        expected = Image.new("RGB", (48, 32), "white")
+        expected.paste("#808080", (40, 0, 48, 8))
+        expected.paste("#808080", (36, 26, 48, 32))
+        assert small.convert("RGB").tobytes() == expected.tobytes()
+    for boxes in ([], [dict(button, x=True)], [dict(button, y=25)], [button] * 9,
+                  [dict(x=x, y=0, width=24, height=32) for x in (0, 24)]):
+        with pytest.raises(ValueError, match="thumbnail_overlays"):
+            await view(dict(normal, thumbnail_overlays=boxes))
+
+
 async def test_squint_keeps_a_separate_composition_read(monkeypatch):
     import base64
     import io

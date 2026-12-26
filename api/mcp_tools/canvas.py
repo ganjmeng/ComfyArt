@@ -658,12 +658,24 @@ class ThumbnailRequest(NamedTuple):
     sampling: str | None = None
     squint: bool = False
     insets: dict[str, int] | None = None
+    overlays: list[dict[str, int]] | None = None
 
-    def covered_edges(self, size):
-        """Bands covered by the host UI in final preview pixels, never source coordinates."""
+    def covered_boxes(self, size):
+        """Host UI bounds in final preview pixels. Never change the source."""
+        w, h = size
+        if self.overlays:
+            boxes = [(r["x"], r["y"], r["x"] + r["width"], r["y"] + r["height"]) for r in self.overlays]
+            if w != self.limit or any(x2 > w or y2 > h for _, _, x2, y2 in boxes):
+                raise ValueError(f"thumbnail_overlays must fit the preview ({w}x{h}) at the exact requested width.")
+            # Overlapping controls count only once when checking for visible artwork.
+            visible = Image.new("1", size, 1)
+            for box in boxes:
+                visible.paste(0, box)
+            if not visible.getbbox():
+                raise ValueError("thumbnail_overlays must leave some of the preview visible.")
+            return boxes
         if not self.insets:
             return []
-        w, h = size
         left, top, right, bottom = (self.insets.get(k, 0) for k in ("left", "top", "right", "bottom"))
         if w != self.limit or left + right >= w or top + bottom >= h:
             raise ValueError(f"thumbnail_insets need the requested width and a visible interior. "
@@ -677,10 +689,10 @@ class ThumbnailRequest(NamedTuple):
 
     def matches_pixels(self, image: Image.Image) -> bool:
         """Check visible evidence, including neutral RGB and indexed legacy previews."""
-        if not self.gray and not self.requires_opaque and not self.insets:
+        if not self.gray and not self.requires_opaque and not self.insets and not self.overlays:
             return True
         rgba = _preview_rgba(image)
-        for box in self.covered_edges(rgba.size):
+        for box in self.covered_boxes(rgba.size):
             if rgba.crop(box).getextrema() != ((128, 128),) * 3 + ((255, 255),):
                 return False
         alpha = rgba.getchannel("A")
@@ -732,6 +744,16 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
             raise ValueError("Use thumbnail_insets with thumbnail_width and thumbnail_only=true. "
                              "Specify nonnegative integer edge sizes, at least one positive, without other simulations.")
         insets = dict(sorted(insets.items()))
+    overlays = args.get("thumbnail_overlays")
+    if "thumbnail_overlays" in args:
+        if (not only or "thumbnail_width" not in args or gray or glare or vision or spread or sampling or squint or insets
+                or not isinstance(overlays, list) or not 1 <= len(overlays) <= 8
+                or any(not isinstance(r, dict) or r.keys() != {"x", "y", "width", "height"}
+                       or any(type(v) is not int or not (0 if k in ("x", "y") else 1) <= v <= 2048
+                              for k, v in r.items()) for r in overlays)):
+            raise ValueError("Use thumbnail_overlays with thumbnail_width and thumbnail_only=true. "
+                             "Specify 1–8 integer x/y/width/height rectangles without other simulations.")
+        overlays = [dict(sorted(r.items())) for r in overlays]
     background = args.get("thumbnail_background")
     if "thumbnail_background" in args:
         ids = args.get("ids")
@@ -759,7 +781,7 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
         raise ValueError(f"{field} must be an integer from {_MIN_THUMBNAIL} to {_MAX_THUMBNAIL}")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling, squint, insets)
+    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread, sampling, squint, insets, overlays)
 
 
 def _preview_palette(data: str, colors: list[str]) -> dict:
@@ -882,10 +904,12 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
             info["sampling"] = request.sampling
         if background:
             info["background"] = background
+        for box in request.covered_boxes(small.size):
+            small.paste("#808080", box)
         if request.insets:
-            for box in request.covered_edges(small.size):
-                small.paste("#808080", box)
             info["insets"] = request.insets
+        if request.overlays:
+            info["overlays"] = request.overlays
         if request.spread:
             # One pixel at the viewing size, independent of the source resolution.
             kernel = ImageFilter.MinFilter if request.spread == "dark" else ImageFilter.MaxFilter
@@ -2151,6 +2175,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         or len({c.lower() for c in palette}) != len(palette)):
                     raise ValueError("Use check_palette with 1–8 distinct #RRGGBB colors on a single preview without thumbnails")
                 palette = [c.lower() for c in palette]
+            args.pop("thumbnail_overlays", None)
             args.pop("thumbnail_insets", None)
             args.pop("thumbnail_squint", None)
             args.pop("thumbnail_sampling", None)
@@ -2396,11 +2421,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 if thumbnail.sampling:
                     raise ValueError("thumbnail_sampling requires preview pixels. Refresh the canvas.")
                 return result
-            if thumbnail.insets and "skill_image" not in args:
+            if (thumbnail.insets or thumbnail.overlays) and "skill_image" not in args:
                 ids = args.get("ids")
                 if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
                         or result.get("id") != ids[0]):
-                    raise ValueError("thumbnail_insets require one confirmed frame or image. Refresh the canvas.")
+                    option = "thumbnail_insets" if thumbnail.insets else "thumbnail_overlays"
+                    raise ValueError(f"{option} require one confirmed frame or image. Refresh the canvas.")
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], thumbnail)
             if pair:
                 info, image = pair
@@ -3446,6 +3472,13 @@ SPECS: dict[str, dict] = {
              "For a skill_image or one loose:N with thumbnail_only=true or thumbnail_sampling=compare, "
              "composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
+         "thumbnail_overlays": {"type": "array", "minItems": 1, "maxItems": 8,
+             "items": {"type": "object", "additionalProperties": False, "required": ["x", "y", "width", "height"],
+                       "properties": {k: {"type": "integer", "minimum": 0 if k in ("x", "y") else 1, "maximum": 2048}
+                                      for k in ("x", "y", "width", "height")}},
+             "description": "With thumbnail_width and thumbnail_only=true on a single image or frame, simulate "
+             "localized UI controls as gray rectangles in preview pixels from top left. Use exact preview width, "
+             "stay inside the preview, leave artwork visible. Returns thumbnail.overlays. No other simulation."},
          "thumbnail_insets": {"type": "object", "additionalProperties": False,
              "properties": {edge: {"type": "integer", "minimum": 0, "maximum": 2048}
                             for edge in ("top", "right", "bottom", "left")},

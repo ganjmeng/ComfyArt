@@ -540,7 +540,10 @@ def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
         size = info.get("width"), info.get("height")
         if (not all(type(n) is int and 0 < n <= PLANNER_LONG_EDGE for n in size)
                 or (size[0] if request.field == "thumbnail_width" else max(size)) > request.limit
-                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision", "spread", "sampling", "squint", "insets"}
+                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision", "spread", "sampling", "squint", "insets", "overlays"}
+                or info.get("overlays") != request.overlays
+                or ("overlays" in info and (not request.overlays or any(
+                    type(v) is not int for rect in info["overlays"] for v in rect.values())))
                 or info.get("insets") != request.insets
                 or ("insets" in info and (not request.insets or any(type(v) is not int for v in info["insets"].values())))
                 or info.get("sampling") != request.sampling or ("sampling" in info and request.sampling is None)
@@ -569,6 +572,7 @@ def _thumbnail_readback(args: dict, reply: dict, image: str, source: str):
     info = reply.get("thumbnail")
     if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0].startswith("shape:")
             or reply.get("thumbnail_only") is not True or not isinstance(info, dict)
+            or info.get("overlays") != args.get("thumbnail_overlays")
             or info.get("insets") != args.get("thumbnail_insets")
             or info.get("sampling") != args.get("thumbnail_sampling")
             or info.get("spread") != args.get("thumbnail_spread")
