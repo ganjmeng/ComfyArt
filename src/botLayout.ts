@@ -816,6 +816,26 @@ function boxObstruction(editor: Editor, shape: TextShape | TLImageShape, sibling
   if (foreground || panel) return detail ? 'detail_overlap' : { image: foreground, panel }
 }
 
+// Only sample a bordered panel's fill when the whole label clears its stroke.
+// VectorShape doubles non-centred strokes. Even an outside stroke can show
+// through translucent paint, so reserve its full inward extent.
+function clearOfStroke(p: VectorShape['props'], corners: Box['corners']) {
+  if (!p.stroke) return true
+  const inset = p.strokeWidth * (p.strokeAlign === 'center' ? 0.5 : 1)
+  if (!(inset >= 0)) return false
+  const a = p.w / 2, b = p.h / 2
+  const r = Math.min(p.radius, a, b)
+  return corners.every(({ x, y }) => {
+    const u = Math.abs(x - a), v = Math.abs(y - b)
+    if (p.kind === 'ellipse') {
+      // The smaller semi-axis gives a lower bound on clearance in pixels.
+      return (1 - Math.hypot(u / a, v / b)) * Math.min(a, b) > inset
+    }
+    if (a - u <= inset || b - v <= inset) return false
+    return r <= inset || Math.hypot(Math.max(0, u - a + r), Math.max(0, v - b + r)) < r - inset
+  })
+}
+
 function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShape, siblings: readonly TLShapeId[]) {
   const { w, h, color, stroke, rich } = shape.props
   if (!(shape.opacity > 0 && shape.opacity <= 1) || !color || stroke || rich || !(w > 0)) return false
@@ -839,17 +859,22 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
     const matrix = editor.getShapeLocalTransform(layer)
     const local = matrix.clone().invert().applyToPoints(corners)
     const box = Box.FromPoints(local)
-    if (!overlapsBox(box, width, height)) return
-    const points = matrix.applyToPoints(new Box(0, 0, width, height).corners)
+    // A stroke can reach the label from outside the panel's fill bounds.
+    const stroke = layer.type === VECTOR && layer.props.stroke && layer.props.strokeAlign !== 'inside'
+      ? layer.props.strokeWidth * (layer.props.strokeAlign === 'center' ? 0.5 : 1) : 0
+    if (!(stroke >= 0)) return null
+    const bounds = new Box(-stroke, -stroke, width + 2 * stroke, height + 2 * stroke)
+    if (!overlapsBox(stroke ? new Box(box.x + stroke, box.y + stroke, box.w, box.h) : box, bounds.w, bounds.h)) return
+    const points = matrix.applyToPoints(bounds.corners)
     if (!overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)) return
     if (layer.type !== VECTOR || !(layer.opacity > 0 && layer.opacity <= 1)) return null
     const p = layer.props
-    if ((p.kind !== 'rect' && p.kind !== 'ellipse') || p.stroke || p.blend !== 'normal') return null
+    if ((p.kind !== 'rect' && p.kind !== 'ellipse') || p.blend !== 'normal') return null
     // A label in the unused corner sees the layer below. A label crossing
     // the curve has no single background to compare against.
     const contact = panelContact(p, local)
-    if (!contact) return
-    if (contact !== 'covered') return null
+    if (!contact) return stroke ? null : undefined
+    if (contact !== 'covered' || !clearOfStroke(p, local)) return null
     if (p.fillType !== 'solid') {
       if (i >= at || layer.opacity !== 1 || !opaquePanel(p)) return null
       return p.stops.map(stop => hexPaint(stop.color)!)

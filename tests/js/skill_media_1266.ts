@@ -704,6 +704,15 @@ async function main() {
     assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
   }
   shapes.set(panel.id, panel)
+  // The text sits 5 px from the rim. A centred 6 px line leaves it clear.
+  for (const strokeAlign of ['center', 'inside', 'outside']) {
+    const props = { ...panel.props, stroke: '#222', strokeWidth: 6, strokeAlign }
+    shapes.set(panel.id, { ...panel, props })
+    const expected = strokeAlign === 'center' ? [0] : undefined
+    assert.deepEqual((await contrast(exactText)).required_text_low_contrast, expected)
+    assert.deepEqual((await contrast({ _row_text_ids: [time.id] })).row_text_low_contrast, expected)
+  }
+  shapes.set(panel.id, panel)
   // A curved backing must cover the actual text box, not just its centre.
   panel.props.radius = 12
   assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
