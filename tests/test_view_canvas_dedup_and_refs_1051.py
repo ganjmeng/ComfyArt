@@ -882,6 +882,8 @@ def test_gray16_canvas_preserves_tone_key_and_crop_precision():
     assert digests[0] != digests[1]
     sheet = canvas._compose_sheet([(None, data), (None, other)], 2, 68, [(64, 4)] * 2, [reply] * 2)
     assert sheet["tiles"][1]["pixels_match_first"] is False
+    assert sheet["tiles"][1]["pixel_diff_count"] == 64 * 4 - 1  # Same transparent corner.
+    assert sheet["tiles"][1]["pixel_diff_bounds"] == dict(x=0, y=0, width=64, height=4)
 
 
 @pytest.mark.parametrize("mode", [{"thumbnail_grayscale": True}, {"thumbnail_spread": "light"}])
@@ -1304,6 +1306,7 @@ async def test_skill_source_and_placed_crop_contact_sheet(monkeypatch):
         image = Image.new("RGBA", (2, 2) if fault == "scaled" and not is_source else (4, 3), "red")
         if not is_source and differs:
             image.putpixel((0, 0), (255, 0, 0, 254))
+            image.putpixel((2, 1), (254, 0, 0, 255))
         png = io.BytesIO()
         image.save(png, "PNG")
         reply = dict(crop=options["crop"], width=4, height=3,
@@ -1322,6 +1325,11 @@ async def test_skill_source_and_placed_crop_contact_sheet(monkeypatch):
         first, final = result["tiles"]
         assert first["skill_image"] == source and "id" not in first
         assert final["id"] == "shape:f" and final["pixels_match_first"] is (not differs)
+        if differs:
+            assert final["pixel_diff_count"] == 2
+            assert final["pixel_diff_bounds"] == dict(x=9, y=12, width=3, height=2)
+        else:
+            assert "pixel_diff_bounds" not in final and "pixel_diff_count" not in final
         assert [(t["source_width"], t["source_height"], t["crop"]) for t in (first, final)] == [
             (20, 30, crops[0]), (40, 30, crops[1])]
         assert result["_images"][0]["mime"] == "image/png"

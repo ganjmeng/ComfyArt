@@ -191,18 +191,47 @@ def _preview_rgba(image: Image.Image) -> Image.Image:
     return rgba
 
 
-def _crop_digest(image: Image.Image, rgba: Image.Image) -> bytes:
-    # Do not confirm an exact match based on the rounded thumbnail channels.
+def _precise_gray(image: Image.Image) -> bytes | None:
     if image.mode in ("I;16", "I"):
         raw = (image if image.mode == "I;16" else image.convert("I;16")).tobytes()
         # Values lifted from 8 bits are exactly n * 257 (equal high/low
         # bytes). Keep those comparable to equivalent RGBA previews.
         if raw[::2] != raw[1::2]:
-            digest = hashlib.sha256(b"gray16")
-            digest.update(raw)
-            digest.update(rgba.getchannel("A").tobytes())
-            return digest.digest()
+            return raw
+    return None
+
+
+def _crop_digest(image: Image.Image, rgba: Image.Image) -> bytes:
+    # Do not confirm an exact match based on the rounded thumbnail channels.
+    if raw := _precise_gray(image):
+        digest = hashlib.sha256(b"gray16")
+        digest.update(raw)
+        digest.update(rgba.getchannel("A").tobytes())
+        return digest.digest()
     return hashlib.sha256(rgba.tobytes()).digest()
+
+
+def _crop_difference(first, current, crop):
+    """Measure decoded samples before color conversion, compositing or sheet scaling."""
+    (a, a16), (b, b16) = first, current
+    # RGBA.getbbox() can ignore RGB changes when the alpha difference is zero.
+    delta = Image.new("L", a.size)
+    for channel in "RGBA":
+        diff = ImageChops.difference(a.getchannel(channel), b.getchannel(channel))
+        delta = ImageChops.lighter(delta, diff)
+    if a16 or b16:
+        # Compare both bytes, even for adjacent grays rounded to the same 8-bit value.
+        for i in (0, 1):
+            left = Image.frombytes("L", a.size, a16[i::2]) if a16 else a.getchannel("R")
+            right = Image.frombytes("L", b.size, b16[i::2]) if b16 else b.getchannel("R")
+            delta = ImageChops.lighter(delta, ImageChops.difference(left, right))
+    box = delta.getbbox()
+    if not box:
+        return {"pixels_match_first": True}
+    x, y, r, bottom = box
+    return {"pixels_match_first": False,
+            "pixel_diff_count": delta.width * delta.height - delta.histogram()[0],
+            "pixel_diff_bounds": {"x": crop["x"] + x, "y": crop["y"] + y, "width": r - x, "height": bottom - y}}
 
 
 def _preview_srgb(rgba: Image.Image, mode: str) -> Image.Image:
@@ -247,9 +276,9 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, 
             if (crop and "source_width" in tile_info[i]
                     and tile.size == target == (crop["width"], crop["height"])):
                 if i == 0:
-                    baseline = (tile.size, _crop_digest(image, tile))
-                elif baseline is not None and tile.size == baseline[0]:
-                    matches[i] = _crop_digest(image, tile) == baseline[1]
+                    baseline = (tile, _precise_gray(image))
+                elif baseline is not None and tile.size == baseline[0].size:
+                    matches[i] = _crop_difference(baseline, (tile, _precise_gray(image)), crop)
             tile = _preview_srgb(tile, image.mode)
             if background:
                 # Composite on the chosen background before shrinking. Keep gutters neutral
@@ -289,7 +318,7 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, 
         if shape_id is not None:
             tile["id"] = shape_id
         if i in matches:
-            tile["pixels_match_first"] = matches[i]
+            tile.update(matches[i])
         tiles.append(tile)
         image.close()
     buffer = io.BytesIO()
@@ -3367,7 +3396,9 @@ SPECS: dict[str, dict] = {
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it. For confirmed equal-size 1x crops, "
-             "pixels_match_first compares decoded RGBA to the first crop, retaining 16-bit grayscale precision."},
+             "pixels_match_first compares decoded RGBA to the first crop, retaining 16-bit grayscale precision. "
+             "On mismatch, pixel_diff_count counts changed pixels including hidden channels. pixel_diff_bounds "
+             "encloses them in this tile's source coordinates (x,y,width,height), before background or scaling."},
          "crop": _schema({
              "check_ids": {"type": "array", "items": _ID, "minItems": 1, "maxItems": 12, "description":
                  "For one upright artboard only. Check distinct visible direct children against this crop. "
