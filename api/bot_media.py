@@ -274,6 +274,8 @@ class _PreviewRuns:
         self.first = self.last = self.duration = 0
         self.best = self.timed = self.initial = None
         self.before = self.held = None
+        self.steps = []
+        self.peak_step = None
         self.cells = {}
         self.index = 0
 
@@ -298,6 +300,10 @@ class _PreviewRuns:
     def report(self, end_s=None):
         self._close_run(end_s)
         fields = {"repeated_preview": self.best} if self.best else {}
+        if self.peak_step:
+            peak, at = self.peak_step
+            p95 = sorted(self.steps)[math.ceil(.95 * len(self.steps)) - 1]
+            fields["peak_step"] = {"at_s": at, "rgb_mae": round(peak, 5), "p95": round(p95, 5)}
         if self.timed:
             fields["repeated_preview_by_time"] = self.timed
         # A brief end card can be a single frame, or shorter than an earlier pause.
@@ -313,7 +319,16 @@ class _PreviewRuns:
         # Compare RGB, not frame metadata. At 16x16 even one changed pixel
         # gives a nonzero rounded mean after thresholding (255 / 256).
         delta = ImageChops.difference(previous, current)
-        if not delta.getbbox():
+        changed = delta.getbbox()
+        # A jump can persist instead of reversing. Reuse the RGB delta, counting
+        # still intervals too. At most 899 scalars and a single seek pair.
+        if self.last >= 0:
+            step = sum(ImageStat.Stat(delta).sum) / (3 * delta.width * delta.height) if changed else 0.0
+            self.steps.append(step)
+            if step and (self.peak_step is None or step > self.peak_step[0]):
+                before = float((self.last + start_s) / 2)
+                self.peak_step = step, [before, math.nextafter(float(start_s), math.inf)]
+        if not changed:
             return False
         mask = delta.convert("L", (1, 1, 1, 0)).point(_NONZERO).reduce(16).point(_NONZERO)
         # Each cell remembers its own last distinct neighbor. An animated

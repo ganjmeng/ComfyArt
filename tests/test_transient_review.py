@@ -148,9 +148,13 @@ async def test_transient_review_finds_a_local_flash_in_the_penultimate_frame(fre
     assert result["transient"]["score"] > 0
     # These are starts relative to the first displayed frame, even with irregular PTS.
     assert result["transient"]["repeated_preview"] == {"frames": 4, "first_s": 0, "last_s": 2}
+    step = result["transient"]["peak_step"]
+    assert step["rgb_mae"] == step["p95"] > 0
+    assert (await tool["handler"]({"url": url, "at_s": step["at_s"]}))["frames_at_s"] == [2, 3.5]
     # A strong pulse outside the queried area should not displace its own quiet frames.
     quiet = await tool["handler"]({"url": url, "transient": True, "scan_crop": True,
                                    "crop": {"x": 0, "y": 0, "width": 16, "height": 16}})
+    assert "peak_step" not in quiet["transient"]
     assert quiet["transient"]["scan_px"] == [0, 0, 16, 16]
     assert quiet["transient"]["repeated_preview"] == {"frames": 6, "first_s": 0, "last_s": 4}
     assert quiet["transient"]["score"] == 0 and quiet["transient"]["box_px"] is None
@@ -190,6 +194,9 @@ def test_opening_and_loop_hold_follow_the_selected_region(tmp_path):
     assert local["initial_preview"]["duration_ms"] == 115
     assert local["final_preview"]["duration_ms"] == 85
     assert local["seam_preview_ms"] == 200
+    step = local["peak_step"]
+    assert step["rgb_mae"] == 170  # Red to blue, averaged across all three channels.
+    assert [t for t, _ in animated_image(path, at_s=step["at_s"])[0]] == [0.04, 0.115]
     times = [local[key]["at_s"] for key in ("initial_preview", "final_preview")]
     assert [t for t, _ in animated_image(path, at_s=times)[0]] == [0.04, 0.265]
 
