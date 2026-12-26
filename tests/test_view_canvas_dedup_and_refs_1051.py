@@ -1221,6 +1221,16 @@ async def test_thumbnail_background_on_transparent_mark(monkeypatch):
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as image:
         assert image.getpixel((0, 0)) == (34, 255)  # sRGB luminance of #10204a
 
+    # Transparent ink must land on the same surface for both sampling methods.
+    compare = {**loose, "thumbnail_width": 64, "thumbnail_sampling": "compare"}
+    with pytest.raises(ValueError, match="opaque"):
+        await view(compare.copy())
+    pair = await view({**compare, "thumbnail_background": "#10204A"})
+    assert pair["thumbnail"]["background"] == "#10204a"
+    for index, mode in enumerate(({}, {"thumbnail_sampling": "bilinear"})):
+        single = await view({**first, **loose, "thumbnail_width": 64, **mode})
+        assert pair["_images"][index] == single["_images"][0]
+
     def appearance(color):
         return canvas.thumbnail_request({**first, **loose, "thumbnail_background": color})
 
@@ -1230,6 +1240,26 @@ async def test_thumbnail_background_on_transparent_mark(monkeypatch):
                   {**loose, "thumbnail_background": "#abc"}, {**loose, "thumbnail_background": None}):
         with pytest.raises(ValueError, match="thumbnail_background"):
             await view({**first, **extra})
+
+
+async def test_sampling_pair_requires_the_requested_surface(monkeypatch):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    info = {"sampling": "compare"}
+
+    async def reply(*_, **kwargs):
+        content = [{"type": "text", "text": json.dumps({"thumbnail": info})},
+                   {"type": "image", "data": "normal"}, {"type": "image", "data": "stress"}]
+        return {"result": {"content": content}}
+
+    monkeypatch.setattr(provider, "_request_auxiliary_json", reply)
+    args = {"ids": ["loose:0"], "thumbnail_px": 144, "thumbnail_sampling": "compare",
+            "thumbnail_background": "#10204A"}
+    for surface in (None, "#ffffff", "#10204a"):
+        if surface:
+            info["background"] = surface
+        text, images = await provider._mcp_call_tool(None, "unused", "view_canvas", args)
+        assert len(images) == (2 if surface == "#10204a" else 0)
+        assert text.startswith("[tool error]") == (not images)
 
 
 async def test_older_thumbnail_relay_cannot_attach_overview_to_first_read(monkeypatch):

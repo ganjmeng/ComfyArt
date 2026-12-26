@@ -713,9 +713,11 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
         ids = args.get("ids")
         upload = (isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str)
                   and re.fullmatch(r"loose:[0-9]+", ids[0]))
-        if (not only or not isinstance(background, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", background)
+        if ((not only and sampling != "compare")
+                or not isinstance(background, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", background)
                 or not (upload or isinstance(args.get("skill_image"), dict))):
-            raise ValueError("Use thumbnail_background #RRGGBB with thumbnail_only=true and a skill_image or one loose:N")
+            raise ValueError("Use thumbnail_background #RRGGBB with thumbnail_only=true or thumbnail_sampling=compare "
+                             "on a skill_image or one loose:N")
         background = background.lower()
     if "thumbnail_px" not in args and "thumbnail_width" not in args:
         if only:
@@ -844,7 +846,10 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
                                      resample=Image.Resampling.BILINEAR)
             if request.sampling == "compare":
                 small.thumbnail((limit, height), Image.Resampling.LANCZOS)
-                return _sampling_comparison(small, stress)
+                info, pair = _sampling_comparison(small, stress)
+                if background:
+                    info["background"] = background
+                return info, pair
             small = stress
         else:
             small.thumbnail((limit, height), Image.Resampling.LANCZOS)
@@ -3404,14 +3409,16 @@ SPECS: dict[str, dict] = {
              "Never enlarges. Tall previews can be narrower to fit the agent's long-edge limit. "
              "Read the returned dimensions before requesting the overview. Does not clear prior context."},
          "thumbnail_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
-             "With thumbnail_only=true on a skill_image or one loose:N, composite transparency on this solid "
+             "For a skill_image or one loose:N with thumbnail_only=true or thumbnail_sampling=compare, "
+             "composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
          "thumbnail_squint": {"type": "boolean", "description":
              "With thumbnail_only=true, blur the opaque thumbnail to inspect large masses of light and color. "
              "Gaussian radius is 1/40 of the shorter edge, minimum 1 px. Compare with a normal read at the same size. "
              "Optional grayscale. Use separately from other simulations. Returns thumbnail.squint=true."},
          "thumbnail_sampling": {"type": "string", "enum": ["bilinear", "compare"], "description":
-             "With thumbnail_width or thumbnail_px on larger opaque previews, use bilinear with thumbnail_only=true "
+             "With thumbnail_width or thumbnail_px on larger previews, supply thumbnail_background "
+             "for transparent skill images or uploads. Use bilinear with thumbnail_only=true "
              "for one stress image. Or use compare without thumbnail_only for two thumbnails instead of the overview "
              "(normal then bilinear). thumbnail.peak_box_px is the most different grid cell [left,top,right,bottom) "
              "in thumbnail pixels, null if identical. peak_rgb_mae is its mean absolute RGB difference (0–255) "

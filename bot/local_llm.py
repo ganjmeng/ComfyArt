@@ -2834,7 +2834,9 @@ class LocalLlmProvider(AgentProvider):
         elif _tool_base(name) == "view_canvas" and arguments.get("thumbnail_sampling") == "compare":
             # Older relays may return two images too, but the first is the full overview.
             info = (_json_obj(text) or {}).get("thumbnail")
-            if len(images) != 2 or not isinstance(info, dict) or info.get("sampling") != "compare":
+            background = arguments.get("thumbnail_background")
+            if (len(images) != 2 or not isinstance(info, dict) or info.get("sampling") != "compare"
+                    or info.get("background") != (background.lower() if isinstance(background, str) else background)):
                 return "[tool error] Sampling comparison unconfirmed. Check the MCP server version.", []
         return text, images
 

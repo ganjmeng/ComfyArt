@@ -292,6 +292,7 @@ AGENT_GUIDE = (
     "Keep deliberate asymmetry. Adjust competing shapes or light, then verify the unblurred design. "
     "For mesh or repeated lines, use thumbnail_sampling=bilinear with thumbnail_only=true for a blind stress read. "
     "After first impressions, use thumbnail_sampling=compare without thumbnail_only at the intended width. "
+    "For transparent skill images and uploads, repeat thumbnail_background so both samples use the same surface. "
     "Inspect the normal and bilinear thumbnails near peak_box_px. Sharp text can also differ. "
     "If false bands compete with the subject, simplify the pattern "
     "or lower its contrast and recheck. Verify the full export separately. "
