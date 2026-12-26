@@ -150,11 +150,15 @@ async def test_transient_review_finds_a_local_flash_in_the_penultimate_frame(fre
     assert result["transient"]["repeated_preview"] == {"frames": 4, "first_s": 0, "last_s": 2}
     step = result["transient"]["peak_step"]
     assert step["rgb_mae"] == step["p95"] > 0
+    series = result["transient"]["strongest_steps"]
+    assert series["rgb_mae"] == [step["rgb_mae"]] * 2
+    assert (await tool["handler"]({"url": url, "at_s": series["at_s"]}))["frames_at_s"] == [3.5, 4]
     assert (await tool["handler"]({"url": url, "at_s": step["at_s"]}))["frames_at_s"] == [2, 3.5]
     # A strong pulse outside the queried area should not displace its own quiet frames.
     quiet = await tool["handler"]({"url": url, "transient": True, "scan_crop": True,
                                    "crop": {"x": 0, "y": 0, "width": 16, "height": 16}})
     assert "peak_step" not in quiet["transient"]
+    assert "strongest_steps" not in quiet["transient"]
     assert quiet["transient"]["scan_px"] == [0, 0, 16, 16]
     assert quiet["transient"]["repeated_preview"] == {"frames": 6, "first_s": 0, "last_s": 4}
     assert quiet["transient"]["score"] == 0 and quiet["transient"]["box_px"] is None

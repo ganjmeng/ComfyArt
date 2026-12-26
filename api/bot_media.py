@@ -275,7 +275,6 @@ class _PreviewRuns:
         self.best = self.timed = self.initial = None
         self.before = self.held = None
         self.steps = []
-        self.peak_step = None
         self.cells = {}
         self.index = 0
 
@@ -300,10 +299,20 @@ class _PreviewRuns:
     def report(self, end_s=None):
         self._close_run(end_s)
         fields = {"repeated_preview": self.best} if self.best else {}
-        if self.peak_step:
-            peak, at = self.peak_step
-            p95 = sorted(self.steps)[math.ceil(.95 * len(self.steps)) - 1]
+        # Stable sort keeps the earliest change on ties. Rank by magnitude,
+        # then return the selected destinations in playback order for at_s.
+        ranked = sorted(self.steps, key=lambda item: item[0], reverse=True)
+        if ranked and ranked[0][0]:
+            peak, before, after = ranked[0]
+            at = [float((before + after) / 2), math.nextafter(float(after), math.inf)]
+            p95 = ranked[-math.ceil(.95 * len(ranked))][0]
             fields["peak_step"] = {"at_s": at, "rgb_mae": round(peak, 5), "p95": round(p95, 5)}
+            strongest = sorted((item for item in ranked[:8] if item[0]), key=lambda item: item[2])
+            if len(strongest) > 1:
+                fields["strongest_steps"] = {
+                    "at_s": [math.nextafter(float(t), math.inf) for _, _, t in strongest],
+                    "rgb_mae": [round(score, 5) for score, _, _ in strongest],
+                }
         if self.timed:
             fields["repeated_preview_by_time"] = self.timed
         # A brief end card can be a single frame, or shorter than an earlier pause.
@@ -321,13 +330,10 @@ class _PreviewRuns:
         delta = ImageChops.difference(previous, current)
         changed = delta.getbbox()
         # A jump can persist instead of reversing. Reuse the RGB delta, counting
-        # still intervals too. At most 899 scalars and a single seek pair.
+        # still intervals too. Keep only scores and times, never extra images.
         if self.last >= 0:
             step = sum(ImageStat.Stat(delta).sum) / (3 * delta.width * delta.height) if changed else 0.0
-            self.steps.append(step)
-            if step and (self.peak_step is None or step > self.peak_step[0]):
-                before = float((self.last + start_s) / 2)
-                self.peak_step = step, [before, math.nextafter(float(start_s), math.inf)]
+            self.steps.append((step, self.last, start_s))
         if not changed:
             return False
         mask = delta.convert("L", (1, 1, 1, 0)).point(_NONZERO).reduce(16).point(_NONZERO)

@@ -186,6 +186,8 @@ TOOLS: dict[str, dict] = {
             "Optional transient.peak_step identifies the first largest adjacent change, even if it persists. "
             "Compare rgb_mae (0-255) to nearest-rank p95 across adjacent 128x128 previews within one play, "
             "excluding negative start times. Recheck with its at_s pair. A cut or intended motion can also peak. "
+            "For uneven motion, pass transient.strongest_steps.at_s back to review the frames just after "
+            "the 2-8 largest nonzero changes in time order. Matching rgb_mae values measure change, not speed. "
             "Optional transient.held_reversal ranks reversals held for at least two frames in one grid cell "
             "even if other cells move. Only that cell must stay identical in the scan previews. "
             "It gives local frames, duration_ms, score and full-frame "
