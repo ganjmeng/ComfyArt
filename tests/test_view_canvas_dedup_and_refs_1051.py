@@ -1398,6 +1398,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         assert [tile["id"] for tile in result["tiles"]] == ids
         assert [image.getpixel((t["x"], t["y"])) for t in result["tiles"]] == [(255, 0, 0), (0, 0, 255)]
     assert [(tile["width"], tile["height"]) for tile in result["tiles"]] == [(96, 48)] * 2
+    assert [t["mean_luminance"] for t in result["tiles"]] == [0.2126, 0.0722]
     assert [(tile["source_width"], tile["source_height"]) for tile in result["tiles"]] == [
         (192, 96), (384, 192),
     ]
@@ -1999,6 +2000,9 @@ async def test_sheet_background_changes_preview_not_source_comparison(monkeypatc
     assert key != _view_canvas_key("view_canvas", {**dark, "tile_background": "#ffffff"})
     result = await view(dark)
     assert result["tile_background"] == "#0000ff"
+    # The two composited rows look identical despite different transparent source pixels.
+    # Mean of blue, half red over blue and white in linear sRGB, excluding the gray gutters.
+    assert [tile["mean_luminance"] for tile in result["tiles"]] == [0.3778, 0.3778]
     assert result["tiles"][1]["pixels_match_first"] is False
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
         assert sheet.getpixel((0, 0)) == (229, 229, 229)

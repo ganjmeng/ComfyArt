@@ -247,6 +247,21 @@ def _preview_srgb(rgba: Image.Image, mode: str) -> Image.Image:
     return rgb
 
 
+def _linear_srgb(v):
+    return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+
+
+_LINEAR_CHANNEL = tuple(_linear_srgb(code / 255) for code in range(256))
+
+
+def _mean_luminance(rgb):
+    # Channel histograms give the exact mean without iterating over pixels in Python.
+    counts = rgb.histogram()
+    total = sum(weight * sum(count * value for count, value in zip(counts[start:start + 256], _LINEAR_CHANNEL))
+                for start, weight in ((0, .2126), (256, .7152), (512, .0722)))
+    return round(total / (rgb.width * rgb.height), 4)
+
+
 def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, background=None, rows=None):
     images = []
     baseline = None
@@ -315,6 +330,9 @@ def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None, 
         y = top + (height - image.height) // 2
         sheet.paste(image, (x, y), image)
         tile = {"x": x, "y": y, "width": image.width, "height": image.height, **tile_info[i]}
+        # Measure the final tile, including alpha compositing, but not its padding.
+        with sheet.crop((x, y, x + image.width, y + image.height)) as visible:
+            tile["mean_luminance"] = _mean_luminance(visible)
         if shape_id is not None:
             tile["id"] = shape_id
         if i in matches:
@@ -605,15 +623,12 @@ def _vision_filter(mode: str) -> ImageFilter.Color3DLUT:
     # directly to encoded channels can invent contrast in saturated artwork.
     matrix = ((.2126, .7152, .0722),) * 3 if mode == "luminance" else _VISION[mode]
 
-    def linear(v):
-        return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
-
     def encode(v):
         v = min(1., max(0., v))
         return 12.92 * v if v <= .0031308 else 1.055 * v ** (1 / 2.4) - .055
 
     def transform(red, green, blue):
-        r, g, b = linear(red), linear(green), linear(blue)
+        r, g, b = _linear_srgb(red), _linear_srgb(green), _linear_srgb(blue)
         return tuple(encode(x*r + y*g + z*b) for x, y, z in matrix)
 
     return ImageFilter.Color3DLUT.generate(33, transform)
@@ -751,9 +766,7 @@ def _preview_palette(data: str, colors: list[str]) -> dict:
 def _glare_channel(code: int) -> int:
     # Add ambient white equal to 5% of peak white in linear light and renormalize.
     # Even black ends above the sRGB encoding curve's linear segment.
-    v = code / 255
-    linear = v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-    washed = (linear + 0.05) / 1.05
+    washed = (_LINEAR_CHANNEL[code] + 0.05) / 1.05
     return round(255 * (1.055 * washed ** (1 / 2.4) - 0.055))
 
 
@@ -3379,7 +3392,9 @@ SPECS: dict[str, dict] = {
              "The overview stays in color unless omitted. Check for cues that rely on color alone."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 tiles in order. Repeat an id only for different tile_crops. "
-             "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
+             "Each tile gives its preview rectangle in sheet pixels and mean_luminance (0 black to 1 white, "
+             "mean relative luminance of that composited sRGB preview before JPEG, excluding gutters). "
+             "For crop-ready whole shapes, "
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop. max_px at least 128."},
          "tile_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
