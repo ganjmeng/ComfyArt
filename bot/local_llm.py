@@ -422,6 +422,16 @@ def _skill_text_files(data: dict) -> Optional[set[str]]:
     return set(files)
 
 
+def _skill_image_urls(data: dict) -> Optional[list[str]]:
+    """Only whole SKILL.md reads list all installed image URLs, including an empty list."""
+    urls = data.get("images")
+    if (not data.get("path") and isinstance(data.get("instructions"), str)
+            and "error" not in data and "omitted" not in data
+            and isinstance(urls, list) and all(isinstance(url, str) and url for url in urls)):
+        return urls
+    return None
+
+
 def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
     """A fresh page can supersede earlier cached offsets, including name aliases."""
     data = _json_obj(content) or {}
@@ -429,12 +439,21 @@ def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
     revision = _file_revision(data)
     files = _skill_text_files(data)
     if data.get("id") and (design or "file_revision" in data or "content" in data or "instructions" in data):
-        for prior_key, raw in list(cache.items()):
-            prior = _json_obj(raw) or {}
-            if prior.get("id") != data["id"]:
+        reads = [(k, prior) for k, raw in cache.items()
+                 if (prior := _json_obj(raw)) and prior.get("id") == data["id"]]
+        urls = _skill_image_urls(data)
+        changed_images = urls is not None and any(
+            old != urls for _, prior in reads if (old := _skill_image_urls(prior)) is not None
+        )
+        for prior_key, prior in reads:
+            path = prior.get("path")
+            # URLs aren't keyed by bundle path. Re-read image dimensions and
+            # Markdown indexes, including guides gaining their first valid link.
+            if changed_images and (not path or prior.get("kind") == "image"
+                                   or isinstance(path, str) and path.lower().endswith(".md")):
+                del cache[prior_key]
                 continue
             if files is not None:
-                path = prior.get("path")
                 # A bundle update need not change SKILL.md itself. Retire old
                 # directory aliases too, or a cache hit can undo this update.
                 if ((isinstance(path, str) and path and path not in files and "content" in prior)

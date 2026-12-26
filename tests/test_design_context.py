@@ -546,6 +546,24 @@ def test_compact_card_keeps_confirmed_copy():
         assert ink["selected"] == [{"id": "a", "label": "靛蓝"}]
 
 
+def test_replaced_skill_image_invalidates_dimensions_and_guide_even_if_text_is_unchanged():
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    root = {"id": "atlas", "instructions": "Read the guide.", "files": ["guide.md", "tokens.css"]}
+    cache = {}
+    for key, fields in [
+        ("alias", {**root, "images": ["wide.png"]}),
+        ("size", {"kind": "image", "path": "cover.png", "source_width": 720}),
+        ("guide", {"path": "guide.md", "content": "![sample](cover.png)", "image_paths": ["cover.png"]}),
+        ("tokens", {"path": "tokens.css", "content": "--accent: red"}),
+    ]:
+        _cache_skill_read(cache, key, json.dumps({"id": "atlas", **fields}))
+    _cache_skill_read(cache, "id", json.dumps({**root, "images": ["wide.png"]}))
+    assert set(cache) == {"alias", "size", "guide", "tokens", "id"}
+    _cache_skill_read(cache, "id", json.dumps({**root, "images": ["tall.png"]}))
+    assert set(cache) == {"tokens", "id"}
+
+
 def test_short_skill_revision_evicts_stale_alias_and_keeps_matching_page():
     import hashlib
     from ComfyArt.bot.local_llm import _cache_skill_read
