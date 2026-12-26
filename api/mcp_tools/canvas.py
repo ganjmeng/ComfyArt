@@ -3759,6 +3759,8 @@ SPECS: dict[str, dict] = {
              "Solid hex rectangles (including rounded) and ellipses fully behind or over the text box count, "
              "with normal blend and composited color alpha and layer opacity. Uneven or unknown foregrounds "
              "fall back to checking the underlying contrast. "
+             "For a fully backing opaque linear or radial gradient, warn only when the entire range of "
+             "hex stop colors stays below 3:1. "
              "Inspect small type and complex backgrounds separately even without warnings. No OCR."},
          "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
                                       **{k: {f: v for f, v in spec.items() if f != "description"}

@@ -24,7 +24,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { readableTextColor, TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
-import { hexPaint, lowTextContrast } from './textContrast'
+import { hexPaint, lowGradientContrast, lowTextContrast } from './textContrast'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
@@ -849,7 +849,11 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
     // the curve has no single background to compare against.
     const contact = panelContact(p, local)
     if (!contact) return
-    if (contact !== 'covered' || p.fillType !== 'solid') return null
+    if (contact !== 'covered') return null
+    if (p.fillType !== 'solid') {
+      if (i >= at || layer.opacity !== 1 || !opaquePanel(p)) return null
+      return p.stops.map(stop => hexPaint(stop.color)!)
+    }
     const paint = hexPaint(p.fill)
     if (!paint) return null
     paint.a *= layer.opacity
@@ -861,7 +865,7 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
     const paint = panelAt(i)
     // An incomplete stack can't predict the final pixels. Keep the
     // underlying contrast check when any foreground layer is uncertain.
-    if (paint === null) {
+    if (paint === null || Array.isArray(paint)) {
       knownForeground = false
       tints.length = 0
       break
@@ -872,6 +876,7 @@ function textBoxLowContrast(editor: Editor, shape: TextShape, frame: TLFrameShap
     const paint = panelAt(i)
     if (paint === null) return knownForeground && lowTextContrast(ink, undefined, shape.opacity, overlays, tints)
     if (!paint) continue
+    if (Array.isArray(paint)) return knownForeground && lowGradientContrast(ink, paint, shape.opacity, overlays, tints)
     if (paint.a === 1) return lowTextContrast(ink, paint, shape.opacity, overlays, tints)
     if (paint.a > 0) overlays.push(paint)
   }

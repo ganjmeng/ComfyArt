@@ -26,6 +26,29 @@ function overOpaque(ink: Paint, paper: Paint, opacity = 1): Paint {
 export function lowTextContrast(ink: Paint | undefined, paper: Paint | undefined, opacity = 1,
   overlays: readonly Paint[] = [], tints: readonly Paint[] = []) {
   if (!ink) return false
+  if (paper?.a === 1) return belowThreshold(ink, paper, paper, opacity, overlays, tints)
+  if (!overlays.length && !tints.length) return false
+  return belowThreshold(ink, { r: 0, g: 0, b: 0, a: 1 }, { r: 1, g: 1, b: 1, a: 1 }, opacity, overlays, tints)
+}
+
+// Every sRGB interpolation stays within the component bounds of its stops.
+// Testing just the stops can miss a readable midtone under translucent ink.
+export function lowGradientContrast(ink: Paint, colors: readonly Paint[], opacity = 1,
+  overlays: readonly Paint[] = [], tints: readonly Paint[] = []) {
+  if (colors.length < 2) return false
+  const dark = { ...colors[0] }, light = { ...colors[0] }
+  for (const color of colors) {
+    if (color.a !== 1) return false
+    for (const channel of ['r', 'g', 'b'] as const) {
+      dark[channel] = Math.min(dark[channel], color[channel])
+      light[channel] = Math.max(light[channel], color[channel])
+    }
+  }
+  return belowThreshold(ink, dark, light, opacity, overlays, tints)
+}
+
+function belowThreshold(ink: Paint, lower: Paint, upper: Paint, opacity: number,
+  overlays: readonly Paint[], tints: readonly Paint[]) {
   const luminances = (base: Paint) => {
     let background = base
     for (let i = overlays.length - 1; i >= 0; i--) background = overOpaque(overlays[i], background)
@@ -40,16 +63,11 @@ export function lowTextContrast(ink: Paint | undefined, paper: Paint | undefined
       back: textLuminance(background.r, background.g, background.b),
     }
   }
-  if (paper?.a === 1) {
-    const { front, back } = luminances(paper)
-    return (Math.max(front, back) + .05) / (Math.min(front, back) + .05) < 3
-  }
-  if (!overlays.length && !tints.length) return false
   // With normal blending, each luminance increases monotonically with
   // every base channel. Bound the two luminances independently: the ratio
   // itself can peak on a midtone. Warn only if neither polarity can reach 3.
-  const dark = luminances({ r: 0, g: 0, b: 0, a: 1 })
-  const light = luminances({ r: 1, g: 1, b: 1, a: 1 })
+  const dark = luminances(lower)
+  const light = lower === upper ? dark : luminances(upper)
   return (light.front + .05) / (dark.back + .05) < 3 &&
     (light.back + .05) / (dark.front + .05) < 3
 }

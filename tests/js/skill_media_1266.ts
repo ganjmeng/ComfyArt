@@ -694,6 +694,16 @@ async function main() {
   shapes.set(note.id, time)
   assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
   assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_low_contrast, [0])
+  // A light ramp washes out this label everywhere. One dark stop prevents that guarantee.
+  for (const fillType of ['linear', 'radial']) {
+    const stops = [{ offset: 0, color: '#fff' }, { offset: 1, color: '#eee' }]
+    shapes.set(panel.id, { ...panel, props: { ...panel.props, fillType, angle: 45, stops } })
+    assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
+    assert.deepEqual((await contrast({ _row_text_ids: [time.id] })).row_text_low_contrast, [0])
+    stops[1].color = '#123'
+    assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
+  }
+  shapes.set(panel.id, panel)
   // A curved backing must cover the actual text box, not just its centre.
   panel.props.radius = 12
   assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
