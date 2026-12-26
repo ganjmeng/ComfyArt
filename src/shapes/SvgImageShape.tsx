@@ -34,6 +34,9 @@ export class ComfyImageShapeUtil extends ImageShapeUtil {
     if (!crop || crop.isCircle || flipX || flipY) return super.toSvg(shape, original)
 
     const size = getUncroppedSize(shape.props, crop)
+    const { w: width, h: height } = asset.props
+    if (!(width > 0 && height > 0)) return super.toSvg(shape, original)
+    const standalone = context.pixelRatio === null
     const key = asset.id
     let ids = exportIds.get(context)
     if (!ids) exportIds.set(context, ids = new Map())
@@ -41,18 +44,36 @@ export class ComfyImageShapeUtil extends ImageShapeUtil {
     if (!id) {
       id = 'ca-raster-' + uniqueId()
       ids.set(key, id)
-      const { w: width, h: height } = asset.props
       const full = { ...shape, props: { ...shape.props, w: width, h: height, crop: null, altText: '' } }
       context.addExportDef({
         key: id,
-        // Set the image size on each use without scaling its coordinate system.
+        // Browser rasterization sizes the shared image per placement.
         getElement: async () => (
           <g id={id}>
-            <style>{`#${id} > image { width: var(--ca-w); height: var(--ca-h) }`}</style>
+            {!standalone && <style>{`#${id} > image { width: var(--ca-w); height: var(--ca-h) }`}</style>}
             {await super.toSvg(full, original)}
           </g>
         ),
       })
+    }
+    if (standalone) {
+      // Desktop SVG readers may ignore CSS variables, CSS transforms and
+      // nested viewport clipping. Match the image's default xMidYMid meet.
+      const scale = Math.min(size.w / width, size.h / height)
+      const x = (size.w - width * scale) / 2 - crop.topLeft.x * size.w
+      const y = (size.h - height * scale) / 2 - crop.topLeft.y * size.h
+      // Keep the browser's CSS placement and give non-CSS readers the same
+      // presentation attribute. CSS overrides the attribute, it does not add to it.
+      const transform = `matrix(${scale},0,0,${scale},${x},${y})`
+      const clip = 'ca-crop-' + uniqueId()
+      return (
+        <g aria-label={altText}>
+          <defs><clipPath id={clip}><rect width={w} height={h} /></clipPath></defs>
+          <g clipPath={`url(#${clip})`}>
+            <use href={`#${id}`} transform={transform} style={{ transform }} />
+          </g>
+        </g>
+      )
     }
     return (
       <svg width={w} height={h} overflow="hidden" aria-label={altText}>
