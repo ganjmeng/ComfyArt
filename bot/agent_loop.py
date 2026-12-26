@@ -1181,6 +1181,7 @@ def _summary_parts(groups, previous):
                     data = _skill_read_data(m.get("content"))
                     if ((c.lstrip().startswith(("{", "[cached]")) and c.endswith("…[compressed]"))
                             or "omitted" in data or "match_offsets" in data
+                            or data.get("kind") == "image"
                             or data.get("path") and isinstance(data.get("content"), str)):
                         # A prefix may end mid-value and is not a user instruction.
                         lines.append("  → Skill file omitted. Re-read the source before using its values.")
@@ -1415,7 +1416,44 @@ def _guide_targets(data):
             if isinstance(path, str) and path.lower().endswith(".md") and type(offset) is int and offset >= 0]
 
 
-def _design_reads(groups, folded, active_skill, available, image_tokens):
+def _image_revision_start(groups, active_skill):
+    """Find the first root read after the last observed change of image inventory."""
+    from .local_llm import _skill_image_index
+
+    # A guide can sit between two SKILL.md reads. Establish the boundary
+    # before choosing its pages, even when the old root was superseded.
+    if not active_skill:
+        return 0
+    current = None
+    start = 0
+    for index in reversed(range(len(groups))):
+        group = groups[index]
+        for call in reversed(group[0].get("tool_calls") or []):
+            fn = call.get("function") or {}
+            if fn.get("name") != "skill":
+                continue
+            args = _parse_json(fn.get("arguments")) or {}
+            if args.get("action") == "save":
+                return 0
+            if args.get("action") != "read" or args.get("path") or "find_text" in args:
+                continue
+            uid = call.get("id")
+            replies = [m for m in group[1:] if m.get("role") == "tool" and m.get("tool_call_id") == uid]
+            if not uid or len(replies) != 1:
+                continue
+            data = _skill_read_data(replies[0].get("content"))
+            if data.get("id") != active_skill or not skill_read_matches(skill_read_selector(args), data):
+                continue
+            inventory = _skill_image_index(data)
+            if inventory is None:
+                continue
+            if current is not None and inventory != current:
+                return max(start, index + 1)  # Never split a mixed-version batch.
+            current, start = inventory, index
+    return 0
+
+
+def _design_reads(groups, folded, active_skill, available, image_tokens, *, image_start=None):
     """Keep complete read exchanges under their original tool role, never as user instructions.
 
     Recent reads supersede the same page. Keep a parallel design read as
@@ -1440,6 +1478,8 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
         return _fit_design_reads(briefs + reads + sources + guides, files, roots, groups,
                                  folded, available, image_tokens)
 
+    if image_start is None:
+        image_start = _image_revision_start(groups, active_skill)
     listed_files = None
     seen_pages = set()
     seen_docs = set()
@@ -1501,6 +1541,8 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                     listed_files = directory if listed_files is None else listed_files & directory
                 if superseded:
                     continue
+            if index < image_start and (not path or data.get("image_paths")):
+                continue
             if lookup:
                 # A lookup can reveal a revision change but has no page content.
                 # Never count it as reading page zero or replay it as a brief.
@@ -1770,7 +1812,10 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     head = [m for i, m in enumerate(head) if i not in positions]
     row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
     header = message_tokens(row, img)
-    keep = min(policy["verbatim_steps"], len(groups))
+    # Fold exchanges from earlier image inventories now. If the old root
+    # vanishes but its guide stays verbatim, a second fold can revive it.
+    image_start = _image_revision_start(groups, active_skill)
+    keep = min(policy["verbatim_steps"], len(groups) - image_start)
     # A tighter fit can fold more steps. Measure each new card only once.
     measured = 0
     answer_sizes = {}
@@ -1818,7 +1863,8 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         def fit_reads(space):
             available = min(limit // 4, space - max(reserve, answer_room))
             spare = space - _SUMMARY_CAP - header
-            return _design_reads(groups, len(old), active_skill, max(available, min(limit // 2, spare)), img)
+            return _design_reads(groups, len(old), active_skill, max(available, min(limit // 2, spare)),
+                                 img, image_start=image_start)
 
         retained = fit_reads(room)
         if active_skill and old and not retained:
@@ -1850,7 +1896,8 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         # enough space for the entire brief unused. Borrow only when every
         # answer and edit survives, keeping the half-window ceiling.
         if active_skill and answer_room and not retained and room > answer_room:
-            extra = _design_reads(groups, len(old), active_skill, min(limit // 2, room - answer_room), img)
+            extra = _design_reads(groups, len(old), active_skill, min(limit // 2, room - answer_room),
+                                  img, image_start=image_start)
             if extra:
                 cost = sum(messages_tokens(old[i], img) for i in extra)
                 cap = min(_SUMMARY_CAP, room - cost - header)
@@ -1870,7 +1917,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                 retained.add(index)
         # Spend only spare room after the full summary, brief and data checks.
         candidate = _fit_bundle_preview(messages, groups, len(groups) - keep, active_skill, policy["keep_screenshots"])
-        if candidate:
+        if candidate and candidate[0] >= image_start:
             preview, whole = candidate
             available = room - header - _SUMMARY_CAP - sum(messages_tokens(old[i], img) for i in retained)
             if messages_tokens(whole, img) <= min(available, limit // 4):

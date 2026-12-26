@@ -564,6 +564,26 @@ def test_replaced_skill_image_invalidates_dimensions_and_guide_even_if_text_is_u
     assert set(cache) == {"tokens", "id"}
 
 
+def test_fold_does_not_resurrect_an_earlier_image_guide_or_partial_dimensions():
+    from ComfyArt.bot.agent_loop import _summary_parts
+
+    args = {"action": "read", "id": "press"}
+    root = {"id": "press", "content": "See guide.", "file_revision": "a" * 64, "offset": 0}
+    first = step("first", "skill", args, {**root, "image_revision": "b" * 64})
+    guide = step("guide", "skill", {**args, "path": "guide.md"}, {
+        "id": "press", "path": "guide.md", "content": "See cover.", "image_paths": ["cover.png"],
+    })
+    second = step("second", "skill", args, {**root, "image_revision": "c" * 64})
+    # Returning to the original artwork does not validate the old guide.
+    assert _design_reads([first, guide, second, first], 4, "press", 5000, 1024) == {3}
+    assert _design_reads([first, guide, first], 3, "press", 5000, 1024) == {1, 2}
+    assert _design_reads([first, guide, second], 2, "press", 5000, 1024) == set()
+    image = step("photo", "skill", {**args, "path": "cover.png"}, {
+        "kind": "image", "path": "cover.png", "id": "press", "source_width": 1152,
+    })
+    assert "source_width" not in str(_summary_parts([image], ()))
+
+
 def test_paged_skill_image_revision_retires_old_previews_and_root_aliases():
     from ComfyArt.bot.local_llm import _cache_skill_read
 
@@ -1251,6 +1271,14 @@ def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
     assert result[result.index(final[0]):][:3] == final and sheet[2] not in result
     for output in (fit(final[:2]), fit([final[0], sheet[1], final[2]]), fit(final, keep_screenshots=0)):
         assert final[2] not in output and sheet[2] not in output and "marks/final.png" not in str(output)
+
+    # Replacing the bundle without changing the image path must also
+    # retire the actual returned pixels, even in the recent window.
+    read = {"id": "moon", "action": "read"}
+    first = step("old", "skill", read, {"id": "moon", "instructions": "Use it.", "image_revision": "a" * 64})
+    update = step("new", "skill", read, {"id": "moon", "instructions": "Use it.", "image_revision": "b" * 64})
+    for output in (fit(first + final + update), fit(first, final + update, verbatim_steps=2)):
+        assert final[2] not in output and sheet[2] not in output and update[1] in output
 
     # A folded detail should not consume a screenshot slot after compaction.
     area = {"x": 0, "y": 0, "width": 48, "height": 32}
