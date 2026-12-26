@@ -1,6 +1,6 @@
 import { atom } from 'tldraw'
 
-import { readUserJson, writeUserJson } from './comfy'
+import { isViewUrl, readUserJson, writeUserJson } from './comfy'
 import { t } from './i18n'
 
 export type LibraryKind = 'brand' | 'character' | 'product' | 'custom'
@@ -20,11 +20,28 @@ export const libraryAtom = atom<LibraryItem[]>('library', [])
 
 const loadedFonts = new Set<string>()
 
+// SVG export discovers CSS faces used by the exported shapes. A JS-only
+// FontFace is visible on canvas but missing from the standalone SVG and PNG.
+function registerUpload({ family, src }: FontFile) {
+  const style = document.createElement('style')
+  const name = `"${CSS.escape(family)}"`
+  style.textContent = `@font-face { font-family: ${name}; src: url("${CSS.escape(src)}"); }`
+  document.head.appendChild(style)
+  void document.fonts.load(`16px ${name}`).catch(() => {
+    style.remove()
+    loadedFonts.delete(src)
+  })
+}
+
 export function registerFonts(list: LibraryItem[]) {
   for (const f of list.flatMap((x) => x.fontFiles ?? [])) {
     if (loadedFonts.has(f.src)) continue
     loadedFonts.add(f.src)
-    void new FontFace(f.family, `url("${f.src}")`).load().then((face) => document.fonts.add(face))
+    if (isViewUrl(f.src) && /\.(ttf|otf|woff2?)$/i.test(new URL(f.src, location.origin).searchParams.get('filename') ?? '')) {
+      registerUpload(f)
+    } else {
+      void new FontFace(f.family, `url("${f.src}")`).load().then((face) => document.fonts.add(face))
+    }
   }
 }
 

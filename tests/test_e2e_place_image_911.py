@@ -145,6 +145,59 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert final[2]["props"]["crop"] == {"topLeft": {"x": 0.2, "y": 0.1}, "bottomRight": {"x": 1, "y": 1}}
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
+
+            async def assert_one_embedded_bitmap():
+                embedded_bitmaps = await page.evaluate(r"""async ids => {
+                  const {svg} = await window.__caEditor.getSvgString(ids, {
+                    background: false, padding: 0, scale: 1, pixelRatio: 1,
+                  });
+                  return (svg.match(/data:image\/(?:png|jpeg|webp);base64,/g) || []).length;
+                }""", [new_id, recrop_id])
+                assert embedded_bitmaps == 1
+
+            await assert_one_embedded_bitmap()
+
+            exported = await call("export_artboard", {
+                "id": frame_id, "width": 320, "height": 180, "background": False,
+            })
+            assert not exported["isError"]
+            delivery = json.loads(exported["content"][0]["text"])
+            saved_png = await page.request.get(urljoin(page.url, delivery["url"]))
+            assert saved_png.ok
+            with Image.open(BytesIO(await saved_png.body())) as image:
+                assert image.format == "PNG" and image.size == (320, 180)
+                rgb = image.convert("RGB")
+                blue = (80, 130, 200)
+                black = (0, 0, 0)
+                assert rgb.getpixel((35, 95)) == blue
+                assert rgb.getpixel((35, 30)) == black
+                assert rgb.getpixel((170, 95)) == black
+                # The right crop cuts through the blue region at the seam.
+                assert rgb.getpixel((162, 30)) == blue
+                assert rgb.getpixel((158, 30)) == black
+                assert rgb.getpixel((212, 30)) == black
+
+            resize_crop = """([id, w, h]) => {
+              window.__caEditor.updateShape({id, type: 'image', props: {w, h}});
+            }"""
+            await page.evaluate(resize_crop, [recrop_id, 80, 90])
+            try:
+                await assert_one_embedded_bitmap()
+                scaled = await call("export_artboard", {
+                    "id": frame_id, "width": 320, "height": 180, "background": False,
+                })
+                assert not scaled["isError"]
+                scaled_url = json.loads(scaled["content"][0]["text"])["url"]
+                scaled_png = await page.request.get(urljoin(page.url, scaled_url))
+                assert scaled_png.ok
+                with Image.open(BytesIO(await scaled_png.body())) as image:
+                    rgb = image.convert("RGB")
+                    assert rgb.getpixel((170, 25)) == blue
+                    assert rgb.getpixel((192, 25)) == black
+                    assert rgb.getpixel((170, 52)) == black
+            finally:
+                await page.evaluate(resize_crop, [recrop_id, 160, 180])
+
             # The two crops share a source but occupy different pixels in the PSD.
             await page.evaluate("""([left, right]) => {
               const ed = window.__caEditor;
@@ -175,6 +228,16 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+            # Use the same CSS translation as tldraw's image. SVG x/y attributes
+            # can sample adjacent pixels differently for non-integer offsets.
+            offset = await page.evaluate("""async id => {
+              const ed = window.__caEditor;
+              ed.updateShape({id, type: 'image', props: {w: 159, h: 178.875}});
+              const {svg} = await ed.getSvgString([id], {padding: 0, scale: 1});
+              const use = new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('use');
+              return new DOMMatrix(use.style.transform).e;
+            }""", new_id)
+            assert offset == pytest.approx(-159 * 0.05 / 0.8)
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
