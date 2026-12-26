@@ -546,6 +546,22 @@ def test_compact_card_keeps_confirmed_copy():
         assert ink["selected"] == [{"id": "a", "label": "靛蓝"}]
 
 
+def test_short_skill_revision_evicts_stale_alias_and_keeps_matching_page():
+    import hashlib
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    cache = {}
+    root = {"id": "tea", "name": "Tea", "files": ["tokens.css"]}
+    for key, text in [("name", "靠左排版"), ("id", "靠右排版")]:
+        _cache_skill_read(cache, key, json.dumps({**root, "instructions": text}))
+    assert set(cache) == {"id"}
+
+    page = {**root, "offset": 0, "content": "靠右", "has_more": True,
+            "file_revision": hashlib.sha256("靠右排版".encode()).hexdigest()}
+    _cache_skill_read(cache, "page", json.dumps(page))
+    assert set(cache) == {"id", "page"}
+
+
 def test_removed_bundle_files_retire_when_the_root_text_is_unchanged():
     from ComfyArt.bot.local_llm import _cache_skill_read
 

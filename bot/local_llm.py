@@ -381,10 +381,11 @@ def _text_revision(text) -> str:
 
 
 def _file_revision(data: dict) -> Optional[str]:
-    """Short, unpaged bundle reads contain the text in place of its revision."""
-    if "file_revision" in data or not data.get("path") or "offset" in data or data.get("has_more"):
+    """Match whole SKILL.md and attachment reads to their paged revisions."""
+    if "file_revision" in data or "offset" in data or data.get("has_more"):
         return data.get("file_revision")
-    return _text_revision(data.get("content")) or None
+    text = data.get("content") if data.get("path") else data.get("instructions")
+    return _text_revision(text) or None
 
 
 def _design_revision(data: dict) -> str:
