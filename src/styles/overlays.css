@@ -432,6 +432,7 @@
 .ca-skillform__tabs .ca-icon { width: 14px; height: 14px; }
 .ca-skillform__preview { max-height: 260px; overflow: auto; padding: 4px 14px 14px; font: 400 13px/20px var(--ca-font); color: var(--ca-text); }
 .ca-skillform__code { display: block; width: 100%; height: 260px; box-sizing: border-box; padding: 8px 14px; border: 0; outline: none; resize: none; background: transparent; color: var(--ca-text); }
+.ca-skillform__errors { flex: none; max-height: 100px; overflow: auto; padding: 0 20px; color: var(--ca-error-text); font: 400 12px/18px var(--ca-font); overflow-wrap: anywhere; }
 .ca-skillform__foot { flex: none; align-items: center; padding: 12px 20px 20px; background: var(--ca-float); }
 
 .ca-skills__md { min-height: 140px; font-family: ui-monospace, monospace; font-size: 12px; }
@@ -1374,7 +1375,18 @@
 }
 
 /* #463 G4 — Import a Skill drop dialog (folder or ZIP drag & drop). Lucide stroke 2 via .ca-icon. */
-.ca-skimport { width: 520px; }
+.ca-skimport { width: min(520px, calc(100vw - 32px)); }
+.ca-skimport__options { display: grid; gap: 4px; }
+.ca-skimport__options button {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  border: 0; border-radius: 10px; padding: 12px; color: var(--ca-text); background: transparent;
+  cursor: pointer; font: 400 14px/20px var(--ca-font);
+}
+.ca-skimport__options button:hover, .ca-skimport__options button:focus-visible { background: var(--ca-hover); }
+.ca-skimport__path { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ca-skimport__path bdi:first-child { font-weight: 500; }
+.ca-skimport__path bdi:last-child { color: var(--ca-muted); font-size: 12px; }
+.ca-skimport__options button > span:not(.ca-skimport__path) { flex: none; color: var(--ca-text-2); font-size: 13px; }
 .ca-skimport__drop {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   width: 100%; min-height: 100px; padding: 14px 24px; box-sizing: border-box;

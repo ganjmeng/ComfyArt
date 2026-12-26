@@ -10,8 +10,9 @@ from server import PromptServer
 
 from ..bot import BotEvent, TurnHandle, TurnRequest, get_provider
 from ..bot.local_llm import (
+    _deleted_shape_ids, _tool_base,
     ask_card_lang, is_english_skill_first_prefix, localize_first_sentence,
-    turn_result_from_blocks,
+    remaining_shape_ids, turn_result_from_blocks,
 )
 from ..bot._cli_common import resolve_comfy_mcp_argv
 from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
@@ -320,9 +321,23 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
                     "actually done — the canvas is unchanged."}
 
 
+def _turn_deletions(blocks: list[dict]):
+    for block in blocks:
+        if (not isinstance(block, dict) or block.get("type") != "tool_result"
+                or _tool_base(str(block.get("name") or "")) != "delete_shapes"):
+            continue
+        try:
+            data = json.loads(block.get("text") or "")
+        except (ValueError, TypeError):
+            continue
+        if isinstance(data, dict):
+            yield from _deleted_shape_ids(block, data)
+
+
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     rows = _replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
+    deleted_before: dict[str, int] = {}
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
@@ -333,6 +348,10 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         text = blocks_text(row["blocks"])
         refs = refs_from_blocks(row["blocks"])
         item = {"role": row["role"], "text": text}
+        if row["role"] == "assistant":
+            # Same-turn replacements are resolved by turn_result_from_blocks.
+            for sid in _turn_deletions(row["blocks"]):
+                deleted_before[sid] = len(history)
         if refs:
             item["refs"] = refs  # #422: previous-turn image refs for fit_history
         # #234: each assistant turn records the shapes it placed and the failures,
@@ -343,7 +362,24 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
                 item["result"] = recorded
         if text or item.get("result") or refs:
             history.append(item)
+    if deleted_before:
+        return _discard_deleted_placements(history, deleted_before)
     return history
+
+
+def _discard_deleted_placements(history: list[dict], deleted_before: dict[str, int]) -> list[dict]:
+    """Remove only earlier placements. Keep answers, references and failed attempts."""
+    kept = []
+    for index, item in enumerate(history):
+        result = item.get("result")
+        if result:
+            result["shapes"] = [s for s in result["shapes"] if index >= deleted_before.get(s["id"], 0)]
+            if not result["shapes"] and not result["failures"]:
+                del item["result"]
+                if not item["text"] and item.keys() == {"role", "text"}:
+                    continue
+        kept.append(item)
+    return kept
 
 
 def _derive_title(text: str) -> str:
@@ -590,7 +626,9 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                                  if b.get("type") == "text" else b) for b in state.blocks]
         elif goal_text:
             already = bool(error) and any(k in error for k in ("目标核对未通过", "Goal check failed"))
-            state.blocks, self_check_info = _sc.apply_to_blocks(goal_text, state.blocks, lang, note=not already)
+            state.blocks, self_check_info = _sc.apply_to_blocks(
+                goal_text, state.blocks, lang, canvas_ids=remaining_shape_ids(state.blocks), note=not already,
+            )
         if self_check_info.get("self_check") == "fail" and error:
             error = _sc.scrub_done_claims(error)
     if error:

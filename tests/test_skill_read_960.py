@@ -396,6 +396,31 @@ def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
     assert not tracker.skill_read_cursors
 
 
+def test_skill_search_allows_returned_lines_once_without_claiming_output():
+    from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
+
+    tracker = ProgressTracker()
+    resource = {"id": "spec", "path": "table.csv"}
+
+    def read(args, result):
+        key = "skill\x00" + json.dumps({"action": "read", **resource, **args})
+        return StepObservation("skill", key, json.dumps({**resource, **result}))
+
+    offsets = [99, 18119, 37580]
+    search = read({"find_text": "FQ"}, {"match_offsets": offsets, "line_offsets": offsets})
+
+    def row(i):
+        return read({"offset": i}, {"offset": i, "content": "FQ", "total_chars": 38000,
+                                    "has_more": True, "next_offset": i + 2})
+
+    for n, observation in enumerate([row(0), search, *map(row, offsets)], 1):
+        assert tracker.observe(n, [observation]) is None
+    assert not tracker.seen_artifacts
+    assert not tracker._skill_read_advances(search)
+    assert not tracker._skill_read_advances(row(99))
+    assert not tracker._skill_read_advances(row(41))
+
+
 def test_long_wait_preserves_batch_receipts_and_goal_counts():
     from ComfyArt.bot.self_check import check
 
@@ -416,3 +441,26 @@ def test_long_wait_preserves_batch_receipts_and_goal_counts():
               {"type": "tool_result", "name": "wait_generation", "text": text}]
     sc = check("生成四张海报", blocks)
     assert (sc.generated, sc.placed, sc.pending, sc.missing) == (3, 3, 0, 1)
+
+
+def test_resource_search_pagination_tracks_each_normalized_query():
+    from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
+
+    tracker = ProgressTracker()
+    skill = {"id": "print-proof"}
+    pages = [
+        (" \ufeffPoster ", 0, "poster/cover.png", 1, 0),
+        ("FONT", 0, "font/body.md", 1, 0),
+        ("poster", 0, "poster/cover.png", 1, 1),
+        ("POSTER", 1, "poster/back.png", None, 0),
+        (" font ", 1, "font/title.md", None, 0),
+        ("font", 1, "font/title.md", None, 1),
+        ("ink", 0, "poster/cover.png", None, 2),
+    ]
+    for step, (query, offset, path, next_offset, same_tool_run) in enumerate(pages, 1):
+        args = {"action": "resources", **skill, "query": query, "offset": offset}
+        page = {**skill, "resources": [{"path": path}], "has_more": next_offset is not None,
+                "next_offset": next_offset}
+        obs = StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(page))
+        assert tracker.observe(step, [obs]) is None
+        assert tracker.same_tool_run == same_tool_run, (query, offset)

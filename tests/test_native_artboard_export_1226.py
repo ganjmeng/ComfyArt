@@ -51,6 +51,11 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
             await handler(args)
     else:
         assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
+        # A legacy editor can save a valid PNG while ignoring new requirements.
+        args["absent_text"] = ["retired address"]
+        with pytest.raises(ValueError, match="Removal check unavailable"):
+            await handler(args)
+        del args["absent_text"]
         rendered = file.read_bytes()
         Image.new("RGB", size, "#ABCDEF").save(file, format="PNG")
         async def stale(*args):
@@ -93,6 +98,13 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert not result["isError"], result
                 return json.loads(content["text"])
 
+            before = (await call("get_canvas", {}))["shapes"]
+            await call("add_text", {}, error="text")
+            await call("create_frame", {}, error="width")
+            await call("add_text", {"text": "Title", "frame": "shape:missing"}, error="editable shape")
+            await call("create_frame", {"width": 100, "height": 100, "children": ["shape:missing"]}, error="editable shape")
+            assert (await call("get_canvas", {}))["shapes"] == before
+
             await call("add_shape", {"kind": "rect", "x": -4000, "y": 0, "width": 120, "height": 80})
             frame = (await call("create_frame", {"x": 4000, "y": 0, "name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
             args = {"id": frame, "width": 220, "height": 205, "background": False}
@@ -112,8 +124,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 await call("add_gradient_shape", {**fade, "frame": target}, error="destination must be a frame")
             overlay = (await call("add_gradient_shape", fade))["id"]
             label = (await call("add_text", {
-                "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "line_height": 1.0,
-                "letter_spacing": -0.5, "text": "Title",
+                "frame": frame, "x": 10, "y": 100, "font_size": 20, "line_height": 1.0,
+                "letter_spacing": -0.5, "text": "Title", "text_stroke": "#123ABC",
             }))["id"]
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
             before_arrow = set(await page.evaluate(page_shape_ids))
@@ -134,8 +146,66 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                     assert layer["letter_spacing"] == spacing
                 return layer["height"]
 
+            # An overview is not safe replacement copy. Read the exact layer across JSON pages.
+            copy = "A" * 199 + "🌿\n" + '"\\' * 1050 + "  末行  "
+            await call("update_shapes", {"updates": [{"id": label, "text": copy}]})
+            target = {"ids": [label]}
+            preview = (await call("get_canvas", target))["shapes"][0]
+            assert preview["auto_size"] and preview["align"] == "left"
+            assert preview["name"] == "A" * 199 and preview["text_truncated"] and "text" not in preview
+            chunks = []
+            cursor = 0
+            while cursor is not None:
+                part, = (await call("get_canvas", {**target, "text_offset": cursor}))["shapes"]
+                assert part["id"] == label and part["text_offset"] == cursor
+                chunks.append(part["text"])
+                cursor = part.get("next_text_offset")
+                assert cursor is None or cursor > part["text_offset"]
+            assert len(chunks) > 1 and "".join(chunks) == copy
+            await call("get_canvas", {"ids": [child], "text_offset": 0}, error="editable text")
+            # The matching phrase is beyond the preview boundary, inside a longer text layer.
+            search = {"ids": [frame], "find_text": "末行"}
+            assert (await call("get_canvas", search))["text_hits"] == [{"frame": frame, "ids": [label]}]
+            await call("get_canvas", {**search, "ids": [child]}, error="Expected frames")
+            # Both names hide the differing character, which shares the first UTF-16 unit.
+            prefix = "A" * 205
+            proof = (await call("add_text", {"x": -3000, "y": 0, "text": prefix + "🌿"}))["id"]
+            compare = {"compare_text_to": proof, "ids": [label]}
+            await call("update_shapes", {"updates": [{"id": label, "text": prefix + "🌱"}]})
+            layer, = (await call("get_canvas", compare))["shapes"]
+            assert not layer["text_matches"] and layer["first_difference"] == len(prefix)
+            await call("get_canvas", {**compare, "ids": [child]}, error="editable text")
+            await call("get_canvas", {**compare, "ids": [proof]}, error="distinct")
+            await call("update_shapes", {"updates": [{"id": proof, "text": "Title"}, {"id": label, "text": "Title"}]})
+            # A width revision can repeat the original copy without flattening inline marks.
+            rich = {"type": "doc", "content": [{"type": "paragraph", "content": [
+                {"type": "text", "text": "Title", "marks": [{"type": "italic"}]},
+            ]}]}
+            await page.evaluate("""([id, rich]) => {
+              window.__caEditor.updateShape({id, type: 'ca-text', props: {rich}})
+            }""", [label, rich])
+            assert (await call("get_canvas", compare))["shapes"][0]["text_matches"]
+            assert (await call("get_canvas", search))["text_hits"] == [{"frame": frame, "ids": []}]
+            # Rich text counts. An identical layer outside the frame does not.
+            hits = await call("get_canvas", {**search, "find_text": "Tit"})
+            assert hits["text_hits"] == [{"frame": frame, "ids": [label]}]
+            await call("delete_shapes", {"ids": [proof]})
+            await call("update_shapes", {"updates": [{"id": label, "width": 0}]}, error="finite positive")
+            await call("update_shapes", {"updates": [{"id": label, "width": 180, "align": "right", "text": "Title"}]})
             single = await measured_height(1, -0.5)
+            read_props = "id => window.__caEditor.getShape(id).props"
+            resized = await page.evaluate(read_props, label)
+            assert resized["align"] == "right"
+            assert not resized["autoSize"] and resized["w"] == 180 and resized["rich"] == rich
+            # Query the label alone. The frame is far from the page origin.
+            await call("update_shapes", {"updates": [{"id": label, "x": 4180, "width": 60}]})
+            bounds = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+            assert bounds["text_box_overflow"] == {"right": 20}
+            await call("update_shapes", {"updates": [{"id": label, "x": 4010, "width": 180}]})
+            assert "text_box_overflow" not in (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
+            assert (await page.evaluate(read_props, label))["rich"] is None
             double = await measured_height(single)
             assert 19 <= double - single <= 21
             await call("update_shapes", {"updates": [{"id": label, "line_height": 1.25}]})
@@ -149,19 +219,28 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await call("update_shapes", {"updates": [{"id": label, "line_height": 0.4}]}, error="line_height")
             await call("style_text", {"id": label}, error="requires id and at least one text style")
             await call("style_text", {"id": label, "font": " , "}, error="font must")
-            await call("style_text", {"id": label, "font": "serif"})
-            assert (await call("get_canvas", {"ids": [label]}))["shapes"][0]["font"] == "serif"
+            await call("style_text", {"id": label, "align": "justify"}, error="align")
+            initial = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+            assert initial["text_stroke"] == "#123ABC"
+            await call("style_text", {"id": label, "font": "serif", "text_stroke": "#ABC123", "align": "center"})
+            restyled = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+            assert restyled["align"] == "center" and not restyled["auto_size"]
+            assert restyled["font"] == "serif"
+            assert restyled["text_stroke"] == "#ABC123"
             await call("style_text", {"id": label, "font_size": 0}, error="finite positive")
             for invalid, hint in [({"font": "mono"}, "require an editable text shape"),
                                   ({"font_weight": 700}, "require an editable text shape"),
                                   ({"line_height": 1}, "require an editable text shape"),
                                   ({"letter_spacing": 1}, "require an editable text shape"),
+                                  ({"align": "right"}, "get_canvas"),
+                                  ({"text_stroke": "#456DEF"}, "require an editable text shape"),
                                   ({"text": "Wrong layer"}, "get_canvas")]:
-                await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
+                await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected", "text_stroke": "#FFFFFF"},
                                                           {"id": child, **invalid}]}, error=hint)
+            assert (await call("get_canvas", {"ids": [label]}))["shapes"][0]["text_stroke"] == "#ABC123"
             await call("style_text", {"id": label, "font_size": 24, "font_weight": 650,
                                       "line_height": 1.5, "letter_spacing": 1.5})
-            await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif "}]})
+            await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif ", "text_stroke": "", "align": "left"}]})
             styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
             layers = {s["id"]: s for s in scene["shapes"]}
@@ -171,7 +250,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert subset["shapes"] == wanted[1:]
             assert not (await call("get_canvas", {"ids": []}))["shapes"]
             text = layers[label]
-            assert text["font"] == "sans-serif"
+            assert text["font"] == "sans-serif" and text["align"] == "left"
+            assert text["text_stroke"] == ""
             assert 71 <= styled <= 73 and text["line_height"] == 1.5 and text["letter_spacing"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 
@@ -234,6 +314,43 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]
             assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
+            # The upload service reuses the path for identical names and bytes.
+            copies = []
+            for x in (1200, 1600):
+                board = await call("create_frame", {"name": "Badge", "x": x, "y": 0, "width": 180, "height": 120})
+                await call("add_shape", {"kind": "rect", "frame": board["id"], "x": 0, "y": 0,
+                                         "width": 180, "height": 120, "fill": "#214962"})
+                copies.append(await call("export_artboard", {"id": board["id"], "width": 180, "height": 120}))
+            assert copies[0]["sha256"] == copies[1]["sha256"]
+            assert copies[0]["url"] != copies[1]["url"]
+            repeated = await call("export_artboard", {"id": board["id"], "width": 180, "height": 120})
+            assert repeated["url"] == copies[1]["url"]
+            # A distant swatch must not shrink the finished set. Once a board
+            # changes, reopen the full workspace instead of framing old exports.
+            deliveries = [updated, *copies]
+            for edited in (False, True):
+                if edited:
+                    change = await call("add_text", {"frame": copies[0]["id"], "text": "New", "x": 10, "y": 10})
+                for _ in range(40):
+                    saved = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
+                    records = (await saved.json())["document"]["store"]
+                    if edited and change["id"] in records:
+                        break
+                    if not edited and all(records.get(p["id"], {}).get("meta", {}).get("exported", {}).get("url")
+                                          == p["url"] for p in deliveries):
+                        break
+                    await sleep(0.1)
+                else:
+                    pytest.fail("artboard edits did not persist")
+                await page.goto(app_url + f"?project={project}")
+                await page.wait_for_function("id => !!window.__caEditor?.getShape(id)", arg=board["id"])
+                assert await page.evaluate("""([ids, edited]) => {
+                  const e = window.__caEditor, view = e.getViewportPageBounds()
+                  const bounds = ids.map(id => e.getShapePageBounds(id))
+                  const center = edited ? e.getCurrentPageBounds().center.x
+                    : (Math.min(...bounds.map(b => b.minX)) + Math.max(...bounds.map(b => b.maxX))) / 2
+                  return bounds.every(b => view.contains(b)) && Math.abs(view.center.x - center) < 2
+                }""", [[p["id"] for p in deliveries], edited])
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()

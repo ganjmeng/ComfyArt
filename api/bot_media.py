@@ -16,6 +16,7 @@ _ATTACH_JPEG_QUALITY = 85
 # The stored upload and WaveSpeed refs are not passed through this.
 PLANNER_LONG_EDGE = 1568
 PLANNER_JPEG_QUALITY = 85
+_PLANNER_444_MAX_BYTES = 512 * 1024
 # Declared pixels above this are refused before decode. Pillow's global
 # MAX_IMAGE_PIXELS is not changed outside the locked planner call.
 PLANNER_MAX_PIXELS = 250_000_000
@@ -132,18 +133,82 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def _encode_planner(im: Image.Image) -> dict:
-    frame = im.convert("RGB")
+def _planner_srgb(frame: Image.Image, profile: bytes) -> Image.Image:
+    # An untagged JPEG is displayed as sRGB. Interpret the source channels
+    # before stripping its profile, particularly for print references.
+    try:
+        from PIL import ImageCms
+    except ImportError:
+        return frame.convert("RGB")
+    try:
+        return ImageCms.profileToProfile(
+            frame, io.BytesIO(profile), ImageCms.createProfile("sRGB"), outputMode="RGB"
+        )
+    except (ImageCms.PyCMSError, ImportError, OSError, ValueError):
+        # An invalid profile or a Pillow build without LittleCMS must not
+        # turn otherwise readable artwork into a failed attachment.
+        return frame.convert("RGB")
+
+
+def _encode_planner(im: Image.Image, *, full_chroma: bool = False) -> dict:
+    from PIL import ImageOps
+
+    profile = im.info.get("icc_profile")
+    # Keep CMYK channels and alpha until the preview is bounded.
+    frame = im if profile and im.mode in ("RGB", "CMYK", "RGBA", "L") else im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
+    # Match the displayed reference. Rotate only the bounded preview, never
+    # allocate a second full-resolution copy just to apply EXIF orientation.
+    if frame.getexif().get(274, 1) in range(2, 9):
+        frame = ImageOps.exif_transpose(frame)
+    if isinstance(profile, bytes) and profile:
+        rgb = _planner_srgb(frame, profile)
+        if frame.mode == "RGBA":
+            background = Image.new("RGB", frame.size, "#e5e5e5")
+            background.paste(rgb, mask=frame.getchannel("A"))
+            rgb = background
+        frame = rgb
     width, height = frame.size
     buf = io.BytesIO()
-    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
+    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=0 if full_chroma else -1)
     raw = buf.getvalue()
     return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
             "width": width, "height": height, "jpeg_bytes": len(raw)}
 
 
-def planner_jpeg(data: bytes) -> dict:
+def _planner_gray(im: Image.Image) -> Image.Image:
+    # A grayscale ICC transform needs L input. Transform a small ramp rather
+    # than expanding a large print reference into RGB just to map its tones.
+    tones = bytes(range(256))
+    profile = im.info.get("icc_profile")
+    if isinstance(profile, bytes) and profile:
+        ramp = Image.frombytes("L", (256, 1), tones)
+        tones = _planner_srgb(ramp, profile).convert("L").tobytes()
+    key = im.info.get("transparency")
+    if im.mode in ("L", "LA"):
+        levels = [229 if n == key else value for n, value in enumerate(tones)]
+        frame = im.getchannel("L").point(levels)
+        if im.mode == "LA":
+            frame = Image.composite(frame, Image.new("L", im.size, 229), im.getchannel("A"))
+        frame.info.clear()
+        if "exif" in im.info:
+            frame.info["exif"] = im.info["exif"]
+        return frame
+    # Resolve the 16-bit color key before quantizing adjacent opaque shades.
+    levels = [229 if n == key else tones[(n + 128) // 257] for n in range(65536)]
+    frame = Image.new("L", im.size)
+    # The 16-bit lookup needs mode I. Limit that temporary to a strip.
+    rows = max(1, 2_000_000 // im.width)
+    for y in range(0, im.height, rows):
+        strip = im.crop((0, y, im.width, min(im.height, y + rows)))
+        frame.paste(strip.convert("I").point(levels, "L"), (0, y))
+    if "exif" in im.info:
+        frame.info["exif"] = im.info["exif"]
+    return frame
+
+
+def planner_jpeg(data: bytes, *, canvas_preview: bool = False, video_preview: bool = False,
+                 contact_sheet: bool = False) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -166,26 +231,62 @@ def planner_jpeg(data: bytes) -> dict:
                     width, height = im.size
                     if width < 1 or height < 1 or width * height > PLANNER_MAX_PIXELS:
                         raise PlannerPixelOverflow
+                    # At listing size a colored stroke may be only one pixel wide.
+                    # Keep its chroma at 1:1. Bound the extra bytes by the original
+                    # preview area, before any draft decoding or downsampling.
+                    full_chroma = (canvas_preview and width * height <= 512 * 512
+                                   and max(width, height) <= PLANNER_LONG_EDGE)
                     if (im.format or "").upper() == "JPEG":
                         long_edge = max(width, height)
                         if long_edge > PLANNER_LONG_EDGE:
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
-                        return _encode_planner(im)
+                        if video_preview:
+                            im.info.pop("comment", None)  # Pillow can carry JPEG notes across conversions.
+                        # Preserve a motion tool's fine type through the second JPEG encode.
+                        # Still normalize the image and drop metadata. Only upgrade
+                        # full-chroma inputs when both encodes fit the review allowance.
+                        if video_preview and long_edge <= PLANNER_LONG_EDGE and len(data) <= _PLANNER_444_MAX_BYTES:
+                            from PIL.JpegImagePlugin import get_sampling
+
+                            if get_sampling(im) == 0:
+                                review = _encode_planner(im, full_chroma=True)
+                                if review["jpeg_bytes"] <= _PLANNER_444_MAX_BYTES:
+                                    return review
+                        return _encode_planner(im, full_chroma=full_chroma)
                     im.load()
                     # Match view_canvas contact sheets. Resolve color keys before
                     # reduction so hidden RGB cannot bleed into visible edges.
                     frame = im
-                    if "A" in im.getbands() or "transparency" in im.info:
+                    if im.format == "PNG" and (im.mode in ("I", "I;16")
+                                               or (im.mode in ("L", "LA") and im.info.get("icc_profile"))):
+                        frame = _planner_gray(im)
+                    elif "A" in im.getbands() or "transparency" in im.info:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
-                        frame = Image.new("RGB", im.size, "#e5e5e5")
-                        frame.paste(rgba, mask=rgba)
+                        if rgba.info.get("icc_profile"):
+                            # The neutral backdrop belongs to sRGB, not the source profile.
+                            frame = rgba
+                        else:
+                            frame = Image.new("RGB", im.size, "#e5e5e5")
+                            frame.paste(rgba, mask=rgba)
+                            if "exif" in im.info:
+                                frame.info["exif"] = im.info["exif"]
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
+                        # reduce() cannot average palette indices or bilevel samples.
+                        if frame.mode in ("P", "1"):
+                            frame = frame.convert("L" if frame.mode == "1" else "RGB")
                         frame = frame.reduce(factor)
-                    return _encode_planner(frame)
+                    # A grid can exceed the single-thumbnail area even though its
+                    # tiles still contain one-pixel type. Limit the extra bytes.
+                    if (canvas_preview and contact_sheet and im.format == "PNG"
+                            and not full_chroma and long_edge <= PLANNER_LONG_EDGE):
+                        review = _encode_planner(frame, full_chroma=True)
+                        if review["jpeg_bytes"] <= _PLANNER_444_MAX_BYTES:
+                            return review
+                    return _encode_planner(frame, full_chroma=full_chroma)
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:

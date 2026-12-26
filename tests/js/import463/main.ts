@@ -21,7 +21,39 @@ async function safe<T>(fn: () => Promise<T> | T): Promise<T | { error: string }>
   try { return await fn() } catch (e) { return { error: String((e as Error)?.message ?? e) } }
 }
 
+async function zipRootChoice() {
+  const file = zipFile({
+    'SKILL.md': '---\nname: Collection Guide\n---\nRead the collection overview.',
+    'references/SKILL.md': 'Notes for the collection guide.',
+    'skills/typography/SKILL.md': '---\nname: Typography\n---\nSet the type scale.',
+    'skills/typography/references/type.md': 'Keep one type family.',
+  }, 'collection.zip')
+
+  async function select(root: string) {
+    reset()
+    try {
+      await S.importZip(file)
+    } catch (error) {
+      if (!(error instanceof S.SkillImportChoice)) throw error
+      const writesBeforeSelection = writes.length
+      const { skill } = await error.select(root)
+      const saved = (await S.loadSkills()).find((item) => item.id === skill.id)
+      return {
+        roots: [...error.roots].sort(), writesBeforeSelection,
+        instructions: saved?.instructions.trim(), attachments: saved?.files,
+      }
+    }
+    throw new Error('ZIP import completed without asking for a skill directory')
+  }
+
+  return { root: await select(''), child: await select('skills/typography/') }
+}
+
 async function main() {
+  if (process.argv[2] === 'zipRootChoice') {
+    console.log(JSON.stringify(await safe(zipRootChoice)))
+    return
+  }
   const out: Record<string, unknown> = {}
   for (const lang of ['zh', 'en'] as const) {
     setLang(lang)
@@ -32,6 +64,12 @@ async function main() {
     r.notZip = await attempt(() => S.importZip(new File(['hello'], 'notes.txt', { type: 'text/plain' })))
     r.slipDots = await attempt(() => S.importZip(zipFile({ ...GOOD, '../evil.md': 'x' })))
     r.slipAbs = await attempt(() => S.importZip(zipFile({ ...GOOD, '/etc/evil.md': 'x' })))
+    r.normalizedZipCollision = await attempt(() => S.importZip(zipFile({
+      ...GOOD, './poster/files//ref.md': 'conflicting attachment',
+    })))
+    r.normalizedMissingBasename = await attempt(() => S.importZip(zipFile({ ...GOOD, 'poster/.': 'x' })))
+    r.normalizedDrivePath = await attempt(() => S.importZip(zipFile({ ...GOOD, './C:/evil.md': 'x' })))
+    r.normalizedResourceDrivePath = await attempt(() => S.importZip(zipFile({ ...GOOD, 'poster/./C:/evil.md': 'x' })))
     const big = new File([new Uint8Array(20 * 1024 * 1024 + 1)], 'big.zip', { type: 'application/zip' })
     r.tooLarge = await attempt(() => S.importZip(big))
     r.tooLargeUnzipped = await attempt(() => S.importEntries([{ path: 'p/SKILL.md', file: new Blob(['x']) }, { path: 'p/big.md', file: new Blob([new Uint8Array(20 * 1024 * 1024)]) }], '', { strict: true }))
@@ -122,6 +160,42 @@ async function main() {
     })
     out[lang] = r
   }
+  out.zipChoice = await safe(async () => {
+    reset()
+    const selectedRoot = 'collection/typography/'
+    const file = zipFile({
+      ...GOOD,
+      [`${selectedRoot}SKILL.md`]: '---\nname: Typography\ndescription: |\n  Poster typography\n  with a quiet palette.\ntriggers:\n  - poster\n---\nSet the type scale.',
+      './collection/typography/references/type.md': 'Keep one type family.',
+      'collection/typography//styles/SKILL.md': 'Style notes for this skill.',
+      [`${selectedRoot}tool.exe`]: 'Unsupported tool',
+      '__MACOSX/SKILL.md': 'Archive metadata',
+      'collection/readme.md': 'Collection notes',
+    })
+    try {
+      await S.importZip(file)
+    } catch (error) {
+      if (!(error instanceof S.SkillImportChoice)) throw error
+      const writesBeforeSelection = writes.length
+      let invalidRejected = false
+      try {
+        await error.select(`${selectedRoot}styles/`)
+      } catch {
+        invalidRejected = true
+      }
+      const writesAfterInvalid = writes.length
+      const { skill, skipped } = await error.select(selectedRoot)
+      const saved = (await S.loadSkills()).find((item) => item.id === skill.id)
+      const reference = await S.skillTool({ action: 'read', id: skill.id, path: 'references/type.md' }) as { content: string }
+      return {
+        roots: [...error.roots].sort(), writesBeforeSelection, invalidRejected, writesAfterInvalid,
+        id: skill.id, name: skill.name, description: saved?.description, skipped, attachments: saved?.files,
+        referenceContent: reference.content,
+        wroteOnlySelected: writes.every((path) => path.startsWith(`comfyart/skills/${skill.id}/`)),
+      }
+    }
+    throw new Error('ZIP import completed without asking for a skill directory')
+  })
   // #463 progress: a large ZIP read in chunks reports 上传中...N% with N non-decreasing to 100, then 解析中...
   out.progress = await safe(async () => {
     reset()
@@ -159,7 +233,62 @@ async function main() {
     const parsed = S.parseMarkdown(files['comfyart/skills/desc/SKILL.md'])
     const kept = await S.skillTool({ action: 'save', id: 'desc', instructions: 'Body 2' })
     const read3 = await S.skillTool({ action: 'read', id: 'desc' }) as { description: string; instructions: string }
-    return { created, md1, list1: list1?.description, changed, read2, parsed, kept, read3 }
+    const folded = S.parseMarkdown('---\r\nname: Book\r\ndescription: >-\r\n  Set a title:\r\n  keep “白”\r\nversion: 2\r\n---\r\nRead the brief.')
+    return { folded, created, md1, list1: list1?.description, changed, read2, parsed, kept, read3 }
+  })
+  out.importedDescription = await safe(async () => {
+    reset()
+    const markdown = (description: string, following: string) =>
+      `---\ndescription: ${description}\n${following}\n---\nKeep the layout simple.`
+    const folded = markdown('>-\n  用途: 海报排版\n  Match ChromaticGrid layouts.',
+      'metadata:\n  description: Ignore this nested description.\nname: Layout Guide')
+    const { skill } = await S.importSkillFile(new File([folded], 'SKILL.md'))
+    const list = await S.skillTool({ action: 'list', query: 'cHROMATICgRID' }) as {
+      skills: { id: string; description: string }[]
+    }
+    const read = await S.skillTool({ action: 'read', id: skill.id }) as {
+      description: string; instructions: string
+    }
+    await S.skillTool({ action: 'save', id: skill.id, instructions: 'Keep the grid simple.' })
+    const saved = await S.skillTool({ action: 'read', id: skill.id }) as typeof read
+    const literal = await S.importSkillFile(new File([
+      markdown('|-\n  First: line\n  第二行', 'name: Literal Guide'),
+    ], 'SKILL.md'))
+    const literalRead = await S.skillTool({ action: 'read', id: literal.skill.id }) as typeof read
+    await S.skillTool({ action: 'save', id: literal.skill.id, description: 'A'.repeat(200) + ' ChromaticGrid' })
+    const late = await S.skillTool({ action: 'list', query: 'A ChromaticGrid ' }) as typeof list
+    const bodyOnly = await S.skillTool({ action: 'list', query: 'Keep the grid simple.' }) as typeof list
+    return {
+      listed: list.skills.map(({ id, description }) => ({ id, description })),
+      description: read.description,
+      instructions: read.instructions,
+      savedMarkdown: files[`comfyart/skills/${skill.id}/SKILL.md`],
+      saved: { description: saved.description, instructions: saved.instructions },
+      literal: literalRead.description,
+      late: late.skills.map(s => s.id),
+      bodyOnly: bodyOnly.skills,
+      empty: S.parseMarkdown(markdown('', 'name: Empty Guide')),
+    }
+  })
+  out.readSharedName = await safe(async () => {
+    reset()
+    const name = 'Print Layout Notes'
+    const path = 'references/layout.md'
+    const install = (id: string, content: string) => S.importZip(zipFile({
+      [`${id}/SKILL.md`]: `---\nname: ${name}\n---\nPlan the layout.`,
+      [`${id}/${path}`]: content,
+      [`${id}/${id}.txt`]: content,
+    }))
+    const first = (await install('print-layout-a', 'Use a two-column grid.')).skill.id
+    const uniqueName = await S.skillTool({ action: 'read', name, path })
+    const second = (await install('print-layout-b', 'Use a three-column grid.')).skill.id
+    return {
+      explicitRead: await S.skillTool({ action: 'read', id: second, name: first, path }),
+      explicitResources: await S.skillTool({ action: 'resources', id: second, name: first }),
+      missing: await safe(() => S.skillTool({ action: 'read', id: 'missing-edition', name: first, path })),
+      uniqueName,
+      nameAsId: await S.skillTool({ action: 'read', name: first, path }),
+    }
   })
   // m2 target: two custom skills share a name; save by id (with that shared name) must update exactly that id.
   out.saveByIdShared = await safe(async () => {

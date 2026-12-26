@@ -36,7 +36,16 @@ def content_box(img) -> tuple[int, int, int, int] | None:
     """
     import numpy as np
 
-    a = np.asarray(img.convert("RGB"), dtype=np.int16)
+    # Ignore invisible RGB when measuring the card against its backdrop.
+    if "A" in img.getbands() or "transparency" in img.info:
+        from PIL import Image
+
+        rgba = img if img.mode == "RGBA" else img.convert("RGBA")
+        rgb = Image.new("RGB", img.size, "#e5e5e5")
+        rgb.paste(rgba, mask=rgba)
+    else:
+        rgb = img if img.mode == "RGB" else img.convert("RGB")
+    a = np.asarray(rgb, dtype=np.int16)
     h, w = a.shape[:2]
     if w < 4 * EDGE_PIXELS or h < 4 * EDGE_PIXELS:
         return None
@@ -56,17 +65,19 @@ def content_box(img) -> tuple[int, int, int, int] | None:
 
 def reference_orientation(data: bytes) -> str | None:
     """portrait / landscape / square for an image file's bytes; None when it cannot be decoded."""
-    from PIL import Image
+    from PIL import Image, ImageOps
 
     try:
-        img = Image.open(io.BytesIO(data))
-        img.load()
+        with Image.open(io.BytesIO(data)) as source:
+            source.load()
+            # The row-based border detector must run in display coordinates.
+            img = ImageOps.exif_transpose(source) if source.getexif().get(274, 1) in range(2, 9) else source
+            box = content_box(img)
+            if box:
+                return _orientation(box[2] - box[0], box[3] - box[1])
+            return _orientation(*img.size)
     except Exception:
         return None
-    box = content_box(img)
-    if box:
-        return _orientation(box[2] - box[0], box[3] - box[1])
-    return _orientation(*img.size)
 
 
 def reference_ratio(data: bytes) -> str | None:
@@ -133,3 +144,31 @@ def ref_image_bytes(refs, user_text: str = "", attachments=None) -> bytes | None
         if data:
             return data
     return first_image_bytes(attachments)
+
+
+def sizing_reference(skill, data: bytes | None) -> bytes | None:
+    """Use the displayed aspect for tools that read only the image dimensions.
+
+    Card detection needs the original pixels. For a size-only skill and a camera
+    rotation that swaps axes, use the planner's bounded, upright view. Never
+    replace the original attachment or the reference sent to the provider.
+    """
+    if not data:
+        return data
+    from .skill_output import follows_ref
+
+    if not follows_ref(skill):
+        return data
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as img:
+            # Pillow already exposes TIFF dimensions in display coordinates.
+            if img.format == "TIFF" or img.getexif().get(274) not in (5, 6, 7, 8):
+                return data
+        from ..api.bot_media import planner_jpeg
+
+        return base64.b64decode(planner_jpeg(data)["data"])
+    except Exception:
+        # An unreadable preview must not prevent using the original reference.
+        return data

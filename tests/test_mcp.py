@@ -91,6 +91,36 @@ async def test_view_canvas_png_becomes_an_image_block(bot_client):
     assert result["isError"] and all(item["type"] != "image" for item in result["content"])
 
 
+async def test_skill_image_crop_requires_matching_source_region(bot_client):
+    import base64
+    import io
+    from PIL import Image
+
+    await _open(bot_client)
+    image = {"id": "kit", "path": "photo.png"}
+    rect = {"x": 1, "y": 2, "width": 8, "height": 4}
+    args = {"skill_image": image, "crop": {**rect, "contrast_against": "#fff8ee"}, "max_px": 4}
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 2), "#fff8ee").save(buf, "PNG")
+    png = base64.b64encode(buf.getvalue()).decode()
+    for echo in (rect, {**rect, "x": 2}, None):
+        call = asyncio.create_task(bot_client.post("/comfyart/mcp", json=_rpc(
+            "tools/call", {"name": "view_canvas", "arguments": args})))
+        reply = dict(skill_image=image, source_width=40, source_height=20, width=4, height=2,
+                     png=png, contrast_margins_px=None)
+        if echo:
+            reply["crop"] = echo
+        await _answer_commands(bot_client, lambda c: {"ok": True, "result": reply})
+        result = (await (await call).json())["result"]
+        if echo == rect:
+            assert not result["isError"] and result["content"][1]["data"] == png
+            info = json.loads(result["content"][0]["text"])
+            assert info["crop"] == rect and info["contrast_margins_px"] is None
+            assert info["source_bounds"] == {"left": 1/40, "top": 2/20, "right": 9/40, "bottom": 6/20}
+        else:
+            assert result["isError"] and all(item["type"] != "image" for item in result["content"])
+
+
 async def test_list_models_is_served_by_the_backend(bot_client, monkeypatch):
     from ComfyArt.api import wavespeed
 

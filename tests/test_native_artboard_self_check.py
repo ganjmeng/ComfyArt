@@ -489,6 +489,111 @@ def test_current_receipt_must_cover_requested_targets(goal):
     assert result.from_native_export and not result.passed
 
 
+def test_split_pages_need_one_current_png_per_page():
+    blocks, live = [], {}
+    for index in range(3):
+        frame = f"shape:page{index}"
+        request = {**REQUEST, "id": frame}
+        receipt = {**CURRENT_RECEIPT, **request, "url": RECEIPT["url"].replace("final", f"page{index}")}
+        blocks += export_blocks(receipt, request=request, call=f"export{index}")
+        live[frame] = LIVE[FRAME]
+
+    def verify(goal, history):
+        return agent_loop._check_delivery(goal, history, canvas_export_revisions=live)
+
+    repeat = export_blocks(receipt, request=request, call="again")
+    for goal in ("请把这三页分别导出为 PNG。", "Export the three slides as separate PNGs.",
+                 "Export three separate 2048x1152 PNGs.",
+                 "请将三个语言版本分别导出为 PNG。", "请导出三种语言各一张 PNG。",
+                 "Export the three localized versions as separate 2048x1152 PNGs.",
+                 "Export 3 versions as separate PNGs at 2048x1152.",
+                 "Export one PNG for each of the three languages.",
+                 "Export three languages, one PNG per language."):
+        assert verify(goal, blocks[:2]).missing == 2
+        assert verify(goal, blocks[2:] + repeat).missing == 1
+        assert verify(goal, blocks).passed
+    for single in ("请将第3页导出为 PNG。", "Export three pages as one PNG.",
+                   "Export three pages as separate PNGs or as one composite PNG.",
+                   "请导出一张三语海报 PNG。", "Export three versions as one PNG.",
+                   "Export three languages as separate PNGs or one combined PNG."):
+        assert verify(single, blocks[:2]).passed
+
+
+def test_separate_side_exports_need_two_current_frames():
+    back = {**REQUEST, "id": "shape:reverse"}
+    live = {**LIVE, back["id"]: LIVE[FRAME]}
+    front = export_blocks()
+    receipt = {**CURRENT_RECEIPT, **back, "url": CURRENT_RECEIPT["url"].replace("final.png", "back.png")}
+    both = front + export_blocks(receipt, request=back, call="back")
+
+    def verify(prompt, blocks):
+        return agent_loop._check_delivery(prompt, blocks, canvas_export_revisions=live)
+
+    split = "Export the front and back as separate PNGs"
+    assert verify(split + " or as one composite PNG.", front).passed
+    assert verify("请将正面和背面一起导出为一张 PNG。", front).passed
+    for prompt in (split, "请将正面和背面分别导出为 PNG。", "请导出正反面各一张 PNG。"):
+        assert verify(prompt, front).missing == 1
+        assert verify(prompt, front + export_blocks(call="again")).missing == 1
+        assert verify(prompt, both).passed
+    live[back["id"]] = ArtboardState((2048, 1152), "c" * 64)
+    assert verify(split, both).stale_export_ids == [back["id"]]
+    assert not verify(split, both).passed
+
+
+def test_unnamed_exports_fill_each_size_once_per_request():
+    goal = "Export two PNGs at 1080x1080 and 2048x1152."
+    square = {"id": "shape:square", "width": 1080, "height": 1080}
+    blocks = export_blocks() + export_blocks({**CURRENT_RECEIPT, **square}, request=square, call="square")
+    live = {**LIVE, square["id"]: ArtboardState((1080, 1080), CURRENT_REVISION)}
+    result = agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live)
+    assert result.passed and result.placed_ids == [square["id"], FRAME]
+    single = "请导出 2048×1152 的 PNG，并使用 1080×1080 的参考图。"
+    assert agent_loop._check_delivery(single, blocks, canvas_export_revisions=live).placed_ids == [FRAME]
+    assert not agent_loop._check_delivery(single, blocks[2:], canvas_export_revisions=live).passed
+    listed = "Export PNGs at 2048x1152 and 1080x1080 using the 720x900 reference image."
+    pending = agent_loop._check_delivery(listed, blocks[:2], canvas_export_revisions=live)
+    assert agent_loop._missing_export_sizes(listed, pending) == "2. 1080×1080"
+    assert agent_loop._check_delivery(listed, blocks, canvas_export_revisions=live).passed
+    for suffix in (" as JPG.", " and a 720x900 PNG."):
+        extra = listed[:-1] + suffix
+        assert agent_loop._export_targets(extra) == extra
+    for listed in ("Export PNGs at 1080x1080 and 2048x1152.", "请导出 PNG，尺寸为 1080×1080 和 2048×1152。"):
+        partial = agent_loop._check_delivery(listed, blocks[:2], canvas_export_revisions=live)
+        assert partial.missing == 1 and agent_loop._missing_export_sizes(listed, partial) == "1. 1080×1080"
+        done = agent_loop._check_delivery(listed, blocks, canvas_export_revisions=live)
+        assert done.passed and done.placed_ids == [square["id"], FRAME]
+    for ambiguous in ("Export one PNG at 1080x1080 and 2048x1152.", "Export PNGs at 1080x1080 or 2048x1152."):
+        assert not agent_loop._check_delivery(ambiguous, blocks, canvas_export_revisions=live).passed
+    split = goal.replace("two PNGs", "two pages as separate PNGs")
+    assert agent_loop._check_delivery(split, blocks, canvas_export_revisions=live).passed
+    for separator in (" or ", " instead of "):
+        assert not agent_loop._check_delivery(goal.replace(" and ", separator), blocks, canvas_export_revisions=live).passed
+
+    pair = "Export a 1080x1080 PNG and a 1080x1080 PNG."
+    pending = agent_loop._check_delivery(pair, blocks, canvas_export_revisions=live)
+    assert not pending.passed and agent_loop._missing_export_sizes(pair, pending) == "2. 1080×1080"
+    batch = "请导出两张 1080×1080 PNG 和一张 2048×1152 PNG。"
+    pending = agent_loop._check_delivery(batch, blocks, canvas_export_revisions=live)
+    assert pending.missing == 1 and agent_loop._missing_export_sizes(batch, pending) == "2. 1080×1080"
+
+    triple = "请导出三张 PNG，尺寸为 1080×1080、2048×1152 和 1080×1080。"
+    pending = agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live)
+    assert pending.placed_ids == [square["id"], FRAME]
+    assert pending.missing == 1 and "1080×1080" in agent_loop._native_export_pause_note(pending, "zh", triple)
+    extra = {**square, "id": "shape:extra"}
+    blocks += export_blocks({**CURRENT_RECEIPT, **extra}, request=extra, call="extra")
+    live[extra["id"]] = live[square["id"]]
+    assert agent_loop._check_delivery(pair, blocks, canvas_export_revisions=live).passed
+    assert agent_loop._check_delivery(batch, blocks, canvas_export_revisions=live).placed_ids == [
+        square["id"], extra["id"], FRAME]
+    result = agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live)
+    assert result.passed and result.placed_ids == [square["id"], FRAME, extra["id"]]
+    live[square["id"]] = ArtboardState((1080, 1080), "c" * 64)
+    assert agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live).passed
+    assert not agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live).passed
+
+
 def test_each_named_frame_uses_its_own_size_and_revision():
     goal = "Export artboard shape:comparison as 2048x1152 PNG. Export artboard shape:second as 1080x1080 PNG."
     second = {"id": "shape:second", "width": 1080, "height": 1080}
@@ -505,6 +610,45 @@ def test_each_named_frame_uses_its_own_size_and_revision():
         assert not check(invalid, blocks, canvas_export_revisions=live).passed
     assert not check(goal.replace("1080x1080", "2048x1152"), blocks, canvas_export_revisions=live).passed
     assert not check(GOAL, export_blocks(RECEIPT), canvas_export_revisions=LIVE).passed
+
+
+@pytest.mark.parametrize("mode", ["alias", "separate", "named-only", "revised"])
+async def test_export_set_counts_distinct_current_files(monkeypatch, saved_export_png, mode):
+    _, first = saved_export_png()
+    second = {**REQUEST, "id": "shape:second"}
+    if mode == "separate":
+        _, other = saved_export_png("copy.png")
+        assert other["sha256"] == first["sha256"]
+    else:
+        other = {**first, "url": "/api/view?type=input&subfolder=comfyart&filename=%66inal.png"}
+    prompt = ("Export artboard shape:second as a PNG." if mode == "named-only"
+              else "Export two PNGs from artboards shape:comparison and shape:second.")
+
+    def mcp(name, args, _index):
+        if name == TOOL:
+            return json.dumps(first if args == REQUEST else {**other, **second})
+        assert name == "get_canvas"
+        live = live_artboard()
+        revisions = live["export_revisions"]
+        revisions[second["id"]] = dict(revisions[FRAME])
+        if mode == "revised":
+            revisions[FRAME]["content_revision"] = "c" * 64
+        live["shapes"].append({**second, "type": "frame"})
+        return json.dumps(live)
+
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    rig = Rig(monkeypatch, [calls((TOOL, REQUEST), (TOOL, second)), reply("Export complete.")], mcp=mcp)
+    result, events = await rig.send(prompt)
+    summary = result.run["self_check"]
+    passed = mode in ("separate", "named-only")
+    assert stop_of(result)["code"] == ("done" if passed else "stuck:self_check_failed")
+    assert not rig.paid_mcp() and rig.n == 2
+    assert bool([e for e in events if e.t == "delta"]) == passed
+    assert summary["placed"] == (2 if mode == "separate" else 1)
+    if mode == "alias":
+        assert summary["missing"] == 1 and summary["unavailable_export_ids"] == [second["id"]]
+    elif mode != "separate":
+        assert summary["placed_ids"] == [second["id"]]
 
 
 @pytest.mark.parametrize("saved", ["retained", "removed", "replaced"])
@@ -567,15 +711,27 @@ def test_png_delivery_wording_keeps_both_requirements(goal):
     assert check(goal, gen_blocks(1) + export_blocks(), canvas_export_revisions=LIVE).passed
 
 
-async def test_mixed_empty_reply_rechecks_generated_image(monkeypatch, saved_export_png):
+@pytest.mark.parametrize("state", ["present", "deleted", "other-page", "unavailable"])
+async def test_mixed_empty_reply_rechecks_generated_image(monkeypatch, saved_export_png, state):
     _, receipt = saved_export_png()
-    full_reads = iter([[{"id": "shape:0-0", "type": "image"}], []])
+    reads = 0
 
     def mcp(name, args, _index):
+        nonlocal reads
         if name == TOOL:
             return json.dumps(receipt)
         assert name == "get_canvas"
-        return json.dumps(live_artboard() if args else {"shapes": next(full_reads)})
+        if "export_revisions_for" in args:
+            return json.dumps(live_artboard())
+        if not args:
+            return json.dumps({"page": "page:one", "shapes": [{"id": FRAME}], "truncated": True, "next_offset": 1})
+        assert args == {"page": "page:one", "offset": 1}
+        reads += 1
+        if reads > 1 and state == "unavailable":
+            return "[tool error] disconnected"
+        present = reads == 1 or state != "deleted"
+        page = "page:two" if reads > 1 and state == "other-page" else "page:one"
+        return json.dumps({"page": page, "shapes": [{"id": "shape:0-0", "type": "image"}] if present else []})
 
     # Supply the completed generation as history without dispatching a paid tool.
     original = agent_loop.sc_mod.check
@@ -585,8 +741,32 @@ async def test_mixed_empty_reply_rechecks_generated_image(monkeypatch, saved_exp
     monkeypatch.setattr(agent_loop.sc_mod, "check", check_history)
     rig = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("")], mcp=mcp)
     result, _ = await rig.send("Generate one image. Export the artboard as a PNG.")
-    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert reads == 2
+    assert stop_of(result)["code"] == ("done" if state == "present" else "stuck:self_check_failed")
     assert not rig.paid_mcp()
+
+
+async def test_live_lookup_includes_both_still_and_video(monkeypatch):
+    history = gen_blocks(1) + [
+        {"type": "tool_use", "name": "generate_video", "input": {}},
+        {"type": "tool_result", "name": "generate_video", "text": '{"ids":["v"]}'},
+        {"type": "tool_result", "name": "wait_generation",
+         "text": '{"results":[{"id":"v","status":"done","shapes":["shape:v"]}]}'},
+    ]
+    original = agent_loop.sc_mod.check
+
+    def check_history(goal, blocks, *args, **kwargs):
+        return original(goal, history + list(blocks or []), *args, **kwargs)
+
+    def mcp(name, args, _index):
+        return json.dumps({"shapes": [{"id": sid} for sid in args.get("ids", [])]})
+
+    monkeypatch.setattr(agent_loop.sc_mod, "check", check_history)
+    rig = Rig(monkeypatch, [reply("Delivered.")], mcp=mcp)
+    result, _ = await rig.send("Generate an image and a video.")
+    assert rig.mcp and all(name == "get_canvas" and set(args["ids"]) == {"shape:0-0", "shape:v"}
+                           for name, args in rig.mcp)
+    assert stop_of(result)["code"] == "done"
 
 
 @pytest.mark.parametrize("goal", [
@@ -614,3 +794,345 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     assert json.loads(rig.requests[2][-1]["content"]) == receipt
     assert hint not in json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
     assert not any(event.t == "delta" or hint in event.text for event in events)
+
+
+def test_export_review_points_to_original_results_and_input_positions():
+    from types import SimpleNamespace
+
+    def receipt(failed=False, **fields):
+        return SimpleNamespace(failed=failed, result=json.dumps(fields))
+
+    batch = [receipt(True, required_text_hidden=[1]), receipt(),
+             receipt(required_text_low_contrast=[False, -1, "unsafe", 4, 3, 3],
+                     row_text_wrap_risk=[36, 35], row_text_unsafe=[2])]
+    limits = [(0, 0), (0, 0), (4, 36), (12, 6)]
+    for lang in ("zh", "en"):
+        hint = agent_loop._export_followup(batch, lang, partial=True, limits=limits)
+        assert hint.count("#3 required_text[3] low_contrast") == 1
+        assert "#3 required_rows.ids[35] wrap_risk" in hint
+        assert hint.count("#") == 2 and "unsafe" not in hint
+    batch.append(receipt(required_text_covered=list(range(12)), row_text_hidden=[5]))
+    hint = agent_loop._export_followup(batch, "en", partial=True, limits=limits)
+    assert hint.count("#") == 4 and "hidden" in hint and "view_canvas" in hint
+
+
+def test_partial_export_reviews_only_distinct_successful_boards():
+    good = export_blocks({**CURRENT_RECEIPT, "required_text_low_contrast": [0], "layers_checked": True},
+                         request={**REQUEST, "required_text": ["unsafe"]})
+    other = {**REQUEST, "id": "shape:other"}
+    failed = export_blocks({**CURRENT_RECEIPT, **other, "required_image_covered": True},
+                           request=other, call="failed", result_status="error")
+    blocks = [good[0], failed[0], failed[1], good[1]]
+    obs = [agent_loop.StepObservation(TOOL, "", b["text"], agent_loop._result_failed(b)) for b in blocks[2:]]
+    batch, frames, partial, limits = agent_loop._export_review_batch(obs, blocks)
+    assert partial and frames == {FRAME} and batch == obs
+    hint = agent_loop._export_followup(batch, "en", partial=partial, limits=limits)
+    assert "#2 required_text[0] low_contrast" in hint and "unsafe" not in hint
+    assert "failed" in hint and "3:1" in hint and "view_canvas" in hint
+    assert "covers a required image" not in hint and "If all are satisfied" not in hint
+    failed[0]["input"] = REQUEST
+    assert agent_loop._export_review_batch(obs, blocks) is None
+
+
+def test_identical_png_warning_tracks_latest_receipt_per_board(saved_export_png):
+    from ComfyArt.api.mcp_tools import canvas
+
+    other = {**REQUEST, "id": "shape:encore"}
+    saved = {**CURRENT_RECEIPT, **other, "url": RECEIPT["url"].replace("final", "encore")}
+    history = export_blocks() + export_blocks(saved, request=other, call="second")
+    prompt = "Export two separate PNGs."
+    check = agent_loop._check_delivery(prompt, history)
+    assert agent_loop._duplicate_png(check, {other["id"]})
+    assert not agent_loop._duplicate_png(check, {"shape:unrelated"})
+    history += export_blocks({**saved, "sha256": "c" * 64}, request=other, call="corrected")
+    assert not agent_loop._duplicate_png(agent_loop._check_delivery(prompt, history), {other["id"]})
+
+    path, original = saved_export_png()
+    _, second = saved_export_png("encore.png")
+    size = LIVE[FRAME].size
+    canvas.verified_artboard_png(second["url"], size)
+    Image.new("RGBA", size, "#A49E99").save(path, compress_level=1)
+    _, digest = canvas.verified_artboard_png(original["url"], size)
+    assert digest != second["sha256"]
+    history = export_blocks({**original, "sha256": digest}) + export_blocks(
+        {**second, **other}, request=other, call="second")
+    assert agent_loop._duplicate_png(agent_loop._check_delivery(prompt, history), {FRAME})
+
+
+def test_duplicate_hint_considers_spare_boards_per_requested_size():
+    def saved(name, side, letter):
+        request = {"id": f"shape:{name}", "width": side, "height": side}
+        receipt = {**CURRENT_RECEIPT, **request, "sha256": letter * 64,
+                   "url": RECEIPT["url"].replace("final", name)}
+        return export_blocks(receipt, request=request, call=name)
+
+    prompt = "Export three PNGs at 800x800, 800x800 and 500x500."
+    pair = saved("one", 800, "a") + saved("two", 800, "a")
+    spare = saved("extra", 500, "b") + saved("small", 500, "c")
+
+    def warns(history, recent):
+        check = agent_loop._check_delivery(prompt, history)
+        return agent_loop._duplicate_png(check, {f"shape:{recent}"}, text=prompt)
+
+    assert warns(pair + spare, "two")
+    assert not warns(pair + spare, "extra")
+    assert not warns(pair + spare + saved("third", 800, "d"), "two")
+    assert not warns(saved("alt", 500, "b") + saved("small", 500, "b"), "small")
+
+
+def test_flat_export_hint_requires_decoded_pixels(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    def followup(digest):
+        obs = SimpleNamespace(result=json.dumps({**receipt, "sha256": digest, "uniform": True}))
+        return agent_loop._export_followup([obs], "en")
+
+    path, receipt = saved_export_png(color="#EFE4D2")
+    size = LIVE[FRAME].size
+    _, solid = canvas.verified_artboard_png(receipt["url"], size)
+    assert "single color" in followup(solid)
+    assert "single color" not in followup("e" * 64)
+    with Image.open(path) as source:
+        art = source.convert("RGBA")
+    # Even a single alpha change in the last strip breaks uniformity.
+    art.putpixel((art.width - 1, art.height - 1), (*art.getpixel((0, 0))[:3], 0))
+    art.save(path)
+    _, edited = canvas.verified_artboard_png(receipt["url"], size)
+    assert "single color" not in followup(edited)
+
+
+def test_export_review_checks_transparent_padding_across_strips(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    path, receipt = saved_export_png()
+    width, height = 1024, 512
+
+    def check_bounds(w, h):
+        # Cross the 256-row strip boundary. Hidden RGB must not count.
+        art = Image.new("RGBA", (width, height), (240, 230, 210, 0))
+        art.paste((12, 42, 87, 255), (24, 192, 24 + w, 192 + h))
+        art.save(path)
+        _, digest = canvas.verified_artboard_png(receipt["url"], art.size)
+        return digest
+
+    def followup(digest):
+        obs = SimpleNamespace(result=json.dumps({"sha256": digest, "small_extent": [1, 1]}))
+        return agent_loop._export_followup([obs], "en")
+
+    small = check_bounds(256, 128)
+    hint = followup(small)
+    assert "256×128 px" in hint and "view_canvas" in hint and "Do not crop automatically" in hint
+    assert "If all are satisfied" not in hint
+    for digest in (check_bounds(257, 128), check_bounds(256, 129), "not-verified"):
+        assert "nontransparent bounds" not in followup(digest)
+    assert "256×128 px" in followup(small)
+
+
+def test_export_review_keeps_coverage_without_pixel_equivalence(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    path, receipt = saved_export_png()
+
+    batch = []
+
+    def extent(image, **options):
+        image.save(path, **options)
+        _, digest = canvas.verified_artboard_png(receipt["url"], image.size)
+        batch.append(SimpleNamespace(result=json.dumps({"sha256": digest})))
+        assert canvas.artboard_pixel_keys()[digest] is None
+        assert not canvas.uniform_artboard_png(digest)
+        return canvas.artboard_small_extent(digest)
+
+    label = Image.new("RGBA", (320, 400), (140, 90, 60, 0))
+    label.paste((0, 0, 0, 1), (5, 20, 85, 120))
+    assert extent(label, icc_profile=b"profile") == (80, 100)
+    label.putpixel((85, 20), (0, 0, 0, 1))
+    assert extent(label, icc_profile=b"profile") is None
+
+    indexed = Image.new("P", (320, 400))
+    indexed.putpalette([0, 0, 0, 20, 60, 90, 255, 255, 255])
+    indexed.putpixel((0, 0), 1)
+    indexed.paste(2, (100, 160, 130, 250))
+    assert extent(indexed, icc_profile=b"profile", transparency=bytes([0, 0, 1])) == (30, 90)
+    hint = agent_loop._export_followup(batch, "en")
+    assert "#1 (80×100 px)" in hint and "#3 (30×90 px)" in hint and "#2" not in hint
+    batch[0].failed = True
+    hint = agent_loop._export_followup(batch, "zh", partial=True)
+    assert "#3 (30×90 px)" in hint and "#1" not in hint
+
+
+def test_series_grid_hint_requires_verified_crossing_rules(saved_export_png):
+    from types import SimpleNamespace
+    from ComfyArt.api.mcp_tools import canvas
+
+    path, receipt = saved_export_png()
+    size = LIVE[FRAME].size
+
+    def hint(digest, series=True):
+        obs = SimpleNamespace(result=json.dumps({"sha256": digest, "grid": [9, 9]}))
+        return agent_loop._export_followup([obs], "en", series=series)
+
+    image = Image.new("RGB", size, "white")
+    for x in (683, 1365):
+        image.paste("black", (x - 6, 0, x + 6, size[1]))
+    image.save(path)
+    _, stripes = canvas.verified_artboard_png(receipt["url"], size)
+    assert "grid" not in hint(stripes)
+    image.paste("black", (0, 570, size[0], 582))
+    # Artwork touches one side of the rule for part of its length.
+    image.paste("black", (0, 300, 500, 570))
+    image.save(path, icc_profile=b'test profile')
+    _, grid = canvas.verified_artboard_png(receipt["url"], size)
+    assert canvas.artboard_pixel_keys()[grid] is None
+    assert "3×2 grid" in hint(grid) and "If all are satisfied" not in hint(grid)
+    assert "grid" not in hint(grid, series=False)
+    assert "grid" not in hint("f" * 64)
+
+
+def test_export_review_flags_wrap_and_label_collision_without_echoing_tool_data():
+    from types import SimpleNamespace
+
+    def result(**fields):
+        return SimpleNamespace(result=json.dumps(fields))
+
+    for prefix in ("required_text", "row_text"):
+        wrap = result(**{f"{prefix}_wrap_risk": [0]})
+        overlap = result(**{f"{prefix}_label_overlaps": [1]})
+        assert "last word" in agent_loop._export_followup([wrap], "en")
+        assert "intersect" in agent_loop._export_followup([overlap], "en")
+        hint = agent_loop._export_followup([wrap, overlap, wrap], "zh")
+        assert hint.count("末尾") == hint.count("文字框相交") == 1
+        assert "view_canvas" in hint and "无需再调用" not in hint
+
+    invalid = result(required_text_wrap_risk=[False, -1, "untrusted"], row_text_label_overlaps="untrusted")
+    assert "view_canvas" not in agent_loop._export_followup([invalid], "en")
+    mixed = result(required_text_wrap_risk=["untrusted", 0], row_text_label_overlaps=[2])
+    hint = agent_loop._export_followup([mixed], "en", partial=True)
+    assert "failed" in hint and "last word" in hint and "intersect" in hint and "untrusted" not in hint
+
+
+def test_required_copy_overflow_requests_visual_check():
+    from types import SimpleNamespace
+
+    receipt = {"layers_checked": True, "required_text_overflows": [{"index": 0, "right": 18}]}
+    observation = SimpleNamespace(result=json.dumps(receipt))
+    assert "view_canvas" in agent_loop._export_followup([observation], "en")
+    receipt["required_text_overflows"] = []
+    observation.result = json.dumps(receipt)
+    assert "view_canvas" not in agent_loop._export_followup([observation], "en")
+
+
+@pytest.mark.parametrize("batch", [False, True])
+async def test_export_hint_lists_only_missing_size_slots(monkeypatch, saved_export_png, batch):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    _, receipt = saved_export_png()
+    requests = [REQUEST]
+    goal = "Export three PNGs at 1080x1080, 2048x1152 and 1080x1080."
+    if batch:
+        requests.append({**REQUEST, "id": "shape:second"})
+        goal = "Export four PNGs at 1080x1080, 2048x1152, 1080x1080 and 2048x1152."
+
+    def mcp(name, args, _):
+        if name == TOOL:
+            assert args in requests
+            warning = {"text_box_overflow_count": 1} if args["id"] == "shape:second" else {}
+            return json.dumps({**receipt, **args, **warning})
+        assert name == "get_canvas"
+        return json.dumps(live_artboard())
+
+    steps = [calls(*[(TOOL, req) for req in requests]), calls(("get_canvas", {})), reply("")]
+    rig = Rig(monkeypatch, steps, mcp=mcp, store=SqliteRunStore())
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    result, events = await rig.send(goal)
+    before, current, after = [request[0]["content"] for request in rig.requests]
+    assert current.startswith(before + "\n\n")
+    hint = current[len(before):]
+    assert "2048×1152" not in hint
+    assert ("view_canvas" in hint) == batch
+    assert ("无需再调用 get_canvas" in hint) != batch
+    if batch:
+        assert "文字框越界" not in after
+        assert any('"text_box_overflow_count"' in m.get("content", "") for m in rig.requests[1] if m["role"] == "tool")
+    state = json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
+    for slot in ("1. 1080×1080", "3. 1080×1080"):
+        assert slot in hint
+        assert slot not in after and slot not in state
+        assert not any(slot in event.text for event in events)
+
+
+def test_required_visibility_survives_other_board_warnings():
+    from types import SimpleNamespace
+
+    def result(**data):
+        return SimpleNamespace(result=json.dumps(data))
+
+    layout = result(text_box_overlap_count=1)
+    hidden = result(required_text_hidden=[0])
+    hint = agent_loop._export_followup([layout, hidden], "zh")
+    assert "重叠" in hint and "隐藏" in hint and "view_canvas" in hint
+    assert "hidden" in agent_loop._export_followup([result(required_skill_image_hidden=True)], "en")
+    clear = result(required_text_hidden=[], required_skill_image_hidden=False)
+    assert "view_canvas" not in agent_loop._export_followup([clear], "en")
+
+
+def test_image_above_copy_requests_review_without_claiming_occlusion():
+    from types import SimpleNamespace
+
+    def hint(indices):
+        result = json.dumps({"required_text_image_overlaps": indices})
+        return agent_loop._export_followup([SimpleNamespace(result=result)], "en")
+
+    assert "view_canvas" not in hint([])
+    assert "view_canvas" not in hint("untrusted")
+    assert "transparent" in hint([0]) and "view_canvas" in hint([0])
+    assert "opaque shape" not in hint([0]) and "untrusted" not in hint(["untrusted"])
+
+
+def test_covered_copy_prompts_visual_check_without_echoing_tool_data():
+    from types import SimpleNamespace
+
+    def hint(indices):
+        result = json.dumps({"layers_checked": True, "required_text_covered": indices})
+        return agent_loop._export_followup([SimpleNamespace(result=result)], "en")
+
+    assert "view_canvas" not in hint([])
+    assert "view_canvas" not in hint("untrusted")
+    assert "opaque shape" in hint([0]) and "view_canvas" in hint([0])
+    assert "untrusted" not in hint(["untrusted"])
+
+
+def test_text_review_prompts_for_valid_text_and_row_indices_only():
+    from types import SimpleNamespace
+
+    def hint(key, indices, lang="en"):
+        receipt = json.dumps({key: indices})
+        return agent_loop._export_followup([SimpleNamespace(result=receipt)], lang)
+
+    for key in ("required_text_low_contrast", "row_text_low_contrast",
+                "required_text_panel_overlaps", "row_text_panel_overlaps"):
+        expected = "3:1" if key.endswith("low_contrast") else "可能只碰到留白"
+        assert "view_canvas" in hint(key, [0]) and expected in hint(key, [0], "zh")
+        assert "view_canvas" not in hint(key, [False, -1, "untrusted"])
+        assert "untrusted" not in hint(key, [1, "untrusted"])
+        assert "view_canvas" not in hint(key, [])
+
+
+def test_required_reference_warnings_reach_the_next_turn():
+    from types import SimpleNamespace
+
+    def hint(key, value, lang):
+        obs = SimpleNamespace(result=json.dumps({key: value}))
+        return agent_loop._export_followup([obs], lang)
+
+    for key, en, zh in (("required_upload_hidden", "hidden", "隐藏"),
+                        ("required_image_outside", "outside", "画板外"),
+                        ("required_image_covered", "covers a required image", "图片被"),
+                        ("required_detail_overlap", "detail_crop", "指定保留区")):
+        assert en in hint(key, True, "en") and zh in hint(key, True, "zh")
+        assert "view_canvas" in hint(key, True, "en")
+        for value in (False, 1, "untrusted"):
+            assert "view_canvas" not in hint(key, value, "en")

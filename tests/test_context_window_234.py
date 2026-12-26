@@ -156,6 +156,56 @@ def test_each_turn_records_shape_id_and_model():
     assert "prompt=a watercolor cat." in msgs[1]["content"]
 
 
+def test_html_review_follows_its_page_through_compaction():
+    receipt = {"id": "shape:spec", "checked_copy_rows": 11,
+               "time_review": {"row_count": 1, "rows": [2]},
+               "quantity_review": {"row_count": 2, "rows": [3, 7]},
+               "currency_review": {"row_count": 1, "rows": [{"row": 8, "reason": "private"}]},
+               "navigation_unverified": "private"}
+    blocks = [{"type": "tool_result", "name": "place_html", "text": json.dumps(receipt)}]
+    record = turn_result_from_blocks(blocks)
+    history = [{"role": "user", "text": "Inspect both locales"},
+               {"role": "assistant", "text": "Placed", "result": record}]
+    render = LocalLlmProvider._history_messages
+    recent = render(history, context_window=32000)[-1]["content"]
+    old = render(history + _turns(1, "old " * 5000) + _turns(6, "next"), context_window=4000)[0]
+    assert old["role"] == "system"
+    for text in (recent, old["content"]):
+        assert "shape:spec" in text and "navigation_unverified" in text
+        assert "time_review rows=2" in text
+        assert "quantity_review rows=3,7" in text and "currency_review rows=8" in text
+        assert "private" not in text
+
+
+def test_later_deletion_retires_only_the_old_page_review(monkeypatch):
+    from ComfyArt.api import bot_turns
+
+    def receipt(name, **data):
+        return {"type": "tool_result", "name": name, "status": "success", "text": json.dumps(data)}
+
+    old = receipt("place_html", id="shape:page", navigation_unverified="Check")
+    new = receipt("place_html", id="shape:page", images_unverified="Check")
+    rows = [
+        {"id": "a", "role": "assistant", "status": "done",
+         "blocks": [old, receipt("place_html", id="shape:other")]},
+        {"id": "b", "role": "assistant", "status": "done",
+         "blocks": [receipt("delete_shapes", deleted=["shape:page"]), new]},
+    ]
+    monkeypatch.setattr(bot_turns.chat_store, "list_messages", lambda _: rows)
+    history = bot_turns._replay_history("chat", "next")
+    assert [[s["id"] for s in m["result"]["shapes"]] for m in history] == [["shape:other"], ["shape:page"]]
+    assert history[1]["result"]["shapes"][0]["placement_review"] == "images_unverified"
+
+    # A delete-only row contributes no history item. The next page can reuse the ID.
+    rows.append({"id": "c", "role": "assistant", "status": "done",
+                 "blocks": [receipt("delete_shapes", deleted=["shape:page", "shape:other"])]})
+    rows[0]["blocks"].append({"type": "text", "text": "Keep the approved copy"})
+    rows.append({"id": "d", "role": "assistant", "status": "done", "blocks": [old]})
+    note, replacement = bot_turns._replay_history("chat", "next")
+    assert note == {"role": "assistant", "text": "Keep the approved copy"}
+    assert replacement["result"]["shapes"][0]["placement_review"] == "navigation_unverified"
+
+
 def test_replay_attaches_the_turn_result():
     from ComfyArt.api import chat_store
     from ComfyArt.api.bot_turns import _replay_history

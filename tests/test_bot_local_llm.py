@@ -156,7 +156,7 @@ class TestAgentLoop:
             for args in crops
         ]
 
-        retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
+        retry = [dict(call, id="retry-" + call["id"]) for call in reversed(calls[:2])]
         batches = [calls[:2], calls[2:]] if split_batch else [calls]
         responses = iter(batches + [retry, []])
 
@@ -193,6 +193,9 @@ class TestAgentLoop:
             assert [message["tool_call_id"] for message in batch[1:1 + count]] == [
                 call["id"] for call in calls_in_batch
             ]
+            for index, message in enumerate(batch[1 + count:], 1):
+                suffix = f" (call {index} of {count})" if count > 1 else ""
+                assert message["content"][0]["text"] == f"Images returned by view_canvas{suffix}:"
             offset += len(batch)
 
         screenshots = [message["content"][1] for message in messages[2:] if message["role"] == "user"]
@@ -200,11 +203,12 @@ class TestAgentLoop:
         assert [part["image_url"]["url"] for part in screenshots[1:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
         # Only the omitted crop can be retried. The visible 320px one still deduplicates.
-        retried, unchanged, screenshot = requests[-1]["messages"][-3:]
+        unchanged, retried, screenshot = requests[-1]["messages"][-3:]
         assert [message["role"] for message in (retried, unchanged, screenshot)] == ["tool", "tool", "user"]
         assert retried["tool_call_id"] == "retry-crop-280"
         assert unchanged["tool_call_id"] == "retry-crop-320"
         assert "[unchanged]" in unchanged["content"]
+        assert screenshot["content"][0]["text"] == "Images returned by view_canvas (call 2 of 2):"
         assert screenshot["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
         assert sorted(mcp_widths) == [280, 280, 320, 390]
 

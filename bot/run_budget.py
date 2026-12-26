@@ -479,6 +479,10 @@ def artifact_ids(text: str) -> set[str]:
     return out
 
 
+# Match the skill directory's String.trim(), including a pasted BOM.
+_JS_WHITESPACE = "\t\n\v\f\r \xa0\u1680" + "".join(map(chr, range(0x2000, 0x200B))) + "\u2028\u2029\u202f\u205f\u3000\ufeff"
+
+
 def _h(*parts: str) -> str:
     return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:16]
 
@@ -582,6 +586,41 @@ class StepObservation:
 
 
 DEFAULT_PLANNED_IMAGES = 4  # generate_image page clamp (plan_quote.units_of)
+
+
+def skill_read_selector(args: dict) -> str:
+    """Mirror the reader: a nonblank id wins over a display name."""
+    for key in ("id", "name"):
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def skill_read_matches(selector: str, page: dict) -> bool:
+    """Check the alias used for a returned page, not the identity of the active installation."""
+    return bool(selector) and any(
+        isinstance(value, str) and value.strip().lower() == selector.lower()
+        for value in (page.get("id"), page.get("name"))
+    )
+
+
+def skill_search_lines(args: dict, page: dict) -> Optional[list[int]]:
+    """Return verified line starts. An older editor's ordinary read is not an empty search."""
+    hits, lines = page.get("match_offsets"), page.get("line_offsets")
+    start = args.get("offset", 0)
+    if (not args.get("path") or page.get("path") != args["path"] or type(start) is not int or start < 0
+            or not isinstance(hits, list) or not isinstance(lines, list) or len(hits) != len(lines) or len(hits) > 12):
+        return None
+    for hit, line in zip(hits, lines):
+        if type(hit) is not int or type(line) is not int or not 0 <= line <= hit or hit < start:
+            return None
+        start = hit + 1
+    if "next_search_offset" in page:
+        cursor = page["next_search_offset"]
+        if not hits or type(cursor) is not int or cursor < start:
+            return None
+    return lines
 
 
 def _call_args(obs: StepObservation) -> dict:
@@ -737,18 +776,26 @@ class ProgressTracker:
         if type(offset) is not int or offset < 0:
             return False
         skill_id = page.get("id", "")
-        if action != "list":
-            aliases = {v.strip().lower() for v in (skill_id, page.get("name")) if isinstance(v, str) and v.strip()}
-            if not isinstance(skill_id, str) or not skill_id or not any(
-                isinstance(v, str) and v.strip().lower() in aliases for v in (args.get("id"), args.get("name"))
-            ):
-                return False
+        if action != "list" and (
+            not isinstance(skill_id, str) or not skill_id.strip()
+            or not skill_read_matches(skill_read_selector(args), page)
+        ):
+            return False
         more, next_offset = page.get("has_more"), page.get("next_offset")
         if action == "read":
             path, total, content = page.get("path", ""), page.get("total_chars"), page.get("content")
             if not isinstance(path, str) or path != args.get("path", ""):
                 return False
             key = _h(action, skill_id, path, str(args.get("preset") or ""))
+            # Jumping to a returned line is real progress even if it is not the
+            # next sequential page. Bound this to one set of locations per file.
+            locations = _h("skill-lines", skill_id, path)
+            if "find_text" in args:
+                lines = skill_search_lines(args, page)
+                if not lines or locations in self.skill_read_cursors:
+                    return False
+                self.skill_read_cursors[locations] = list(dict.fromkeys(line for line in lines if line))
+                return True
             if "offset" not in page and not offset:
                 text = content if path else page.get("instructions")
                 image = bool(path) and page.get("skill_image") == {"id": skill_id, "path": path}
@@ -769,9 +816,21 @@ class ProgressTracker:
                     or not all(isinstance(row, dict) and isinstance(row.get(field), str) and row[field] for row in rows)):
                 return False
             end, total = offset + len(rows), -1  # Directory replies omit the total.
-            key = _h(action, str(args.get("query") or "").strip().lower() if action == "list" else skill_id)
+            query = args.get("query")
+            query = query.strip(_JS_WHITESPACE).lower() if isinstance(query, str) else ""
+            if action == "list":
+                key = _h(action, query)
+            else:
+                # A different search starts at zero. Keep unfiltered checkpoints compatible.
+                if query and any(query not in row["path"].lower() for row in rows):
+                    return False
+                key = _h(action, skill_id, query) if query else _h(action, skill_id)
         if (more and (type(next_offset) is not int or next_offset != end)) or (not more and next_offset is not None):
             return False
+        if action == "read" and offset in self.skill_read_cursors.get(locations, []):
+            self.skill_read_cursors[locations].remove(offset)
+            if self.skill_read_cursors.get(key) != [offset, total]:
+                return True  # Leave the ordinary pagination cursor intact.
         previous = self.skill_read_cursors.get(key)
         if previous is None:
             if offset != 0:

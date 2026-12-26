@@ -7,7 +7,7 @@ import logging
 import os
 import re
 import time
-from itertools import groupby
+from itertools import groupby, islice
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -374,6 +374,113 @@ def _skill_read_key(name: str, args: dict) -> str:
     return _call_key(name, args)
 
 
+def _text_revision(text) -> str:
+    if not isinstance(text, str) or re.search(r"[\ud800-\udfff]", text):
+        return ""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _file_revision(data: dict) -> Optional[str]:
+    """Match whole SKILL.md and attachment reads to their paged revisions."""
+    if "file_revision" in data or "offset" in data or data.get("has_more"):
+        return data.get("file_revision")
+    text = data.get("content") if data.get("path") else data.get("instructions")
+    return _text_revision(text) or None
+
+
+def _design_revision(data: dict) -> str:
+    """Match inline briefs, indexes, lookups and file reads from the same installation."""
+    if "error" in data or "omitted" in data:
+        return ""
+    if data.get("path") == "DESIGN.md":
+        text = data.get("content")
+        revision = data.get("file_revision")
+        if (isinstance(text, str) or isinstance(data.get("match_offsets"), list)) and isinstance(revision, str):
+            return revision
+        if "offset" in data or data.get("has_more"):
+            return ""  # A legacy fragment cannot identify the whole file.
+    elif not data.get("path"):
+        review = data.get("design_review")
+        if not isinstance(review, dict) or review.get("path") != "DESIGN.md":
+            return ""
+        text = review.get("text")
+        if isinstance(review.get("sections"), list) and isinstance(review.get("file_revision"), str):
+            return review["file_revision"]
+    else:
+        return ""
+    # Short briefs and unpaged reads carry the full text instead of its digest.
+    return _text_revision(text)
+
+
+def _skill_text_files(data: dict) -> Optional[set[str]]:
+    """Only a full SKILL.md directory can establish that a text file disappeared."""
+    files = data.get("files")
+    if (data.get("path") or "resources_note" in data or "error" in data or "omitted" in data
+            or not (isinstance(data.get("instructions"), str) or isinstance(data.get("content"), str))
+            or not isinstance(files, list) or not all(isinstance(p, str) and p.strip() for p in files)):
+        return None
+    return set(files)
+
+
+def _skill_image_index(data: dict) -> str | list[str] | None:
+    """Only a root read can establish the installed image inventory."""
+    if data.get("path") or "error" in data or "omitted" in data:
+        return None
+    revision = data.get("image_revision")
+    if (isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{64}", revision)
+            and isinstance(data.get("instructions", data.get("content")), str)):
+        return revision
+    # Legacy clients only send the full URL list with whole instructions.
+    urls = data.get("images")
+    if (isinstance(data.get("instructions"), str) and isinstance(urls, list)
+            and all(isinstance(url, str) and url for url in urls)):
+        return urls
+    return None
+
+
+def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
+    """A fresh page can supersede earlier cached offsets, including name aliases."""
+    data = _json_obj(content) or {}
+    design = _design_revision(data)
+    revision = _file_revision(data)
+    files = _skill_text_files(data)
+    if data.get("id") and (design or "file_revision" in data or "content" in data or "instructions" in data):
+        reads = [(k, prior) for k, raw in cache.items()
+                 if (prior := _json_obj(raw)) and prior.get("id") == data["id"]]
+        index = _skill_image_index(data)
+        changed_images = index is not None and any(
+            old != index for _, prior in reads if (old := _skill_image_index(prior)) is not None
+        )
+        for prior_key, prior in reads:
+            path = prior.get("path")
+            # The revision covers the entire bundle. Re-read dimensions and
+            # Markdown indexes, including guides gaining their first valid link.
+            if changed_images and (not path or prior.get("kind") == "image"
+                                   or isinstance(path, str) and path.lower().endswith(".md")):
+                del cache[prior_key]
+                continue
+            if files is not None:
+                # A bundle update need not change SKILL.md itself. Retire old
+                # directory aliases too, or a cache hit can undo this update.
+                if ((isinstance(path, str) and path and path not in files and "content" in prior)
+                        or (not path and _skill_text_files(prior) != files)):
+                    del cache[prior_key]
+                    continue
+            old_design = _design_revision(prior) if design else ""
+            if old_design and old_design != design:
+                del cache[prior_key]
+            elif (prior.get("path") == data.get("path")
+                  and not (old_design and data.get("path") == "DESIGN.md")
+                  and _file_revision(prior) != revision):
+                del cache[prior_key]
+    # Searches must see new editions even when their query or hit positions
+    # have not changed. They invalidate old pages but never supply page text.
+    if isinstance(data.get("match_offsets"), list):
+        cache.pop(key, None)
+        return
+    cache[key] = content
+
+
 _CACHED_SKILL_NOTE = {
     "zh": ("[cached] 这次技能读取（同一 id/name、path、offset）本回合已经读过，内容没有变化，下面重复给出。"
            "不要再读同一段：直接用这份内容继续任务；需要后面的内容就改 offset，或换 path。\n"),
@@ -398,20 +505,40 @@ def _view_canvas_key(name: str, args: dict) -> str:
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
     # Installed files can change independently of the page, including under the same id and path.
-    if isinstance(args, dict) and "skill_image" in args:
+    if isinstance(args, dict) and ("skill_image" in args or "skill_images" in args):
         return ""
-    if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
+    # A later message can reuse an upload alias without changing the canvas.
+    if isinstance(ids, list) and any(isinstance(i, str) and i.startswith("loose:") for i in ids):
+        return ""
+    if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args or "tile_background" in args)
             and args.get("contact_sheet") is not True):
         return ""
+    if isinstance(args, dict) and "check_palette" in args:
+        # An ordinary view at the same size carries no swatch measurements.
+        payload = json.dumps(args, sort_keys=True, separators=(",", ":"))
+        return "palette:" + hashlib.sha256(payload.encode()).hexdigest()
+    thumb = None
+    if isinstance(args, dict):
+        from ..api.mcp_tools.canvas import _tile_background, thumbnail_request
+        try:
+            thumb = thumbnail_request(args)
+            background = _tile_background(args)
+        except ValueError:
+            return ""
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
-        if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width"}:
+        if type(limit) is not int or set(args) - {
+            "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "tile_background",
+            "thumbnail_grayscale", "thumbnail_only",
+        }:
             return ""
         key = [ids, min(limit, 2048)]
         if "tile_crops" in args:
             key.append(args["tile_crops"])
         if "tile_width" in args:
             key.append({"tile_width": args["tile_width"]})
+        if background:
+            key.append({"tile_background": background})
         return "sheet:" + json.dumps(key, sort_keys=True, separators=(",", ":"))
     if isinstance(args, dict) and "crop" in args:
         return "crop:" + json.dumps(
@@ -421,39 +548,117 @@ def _view_canvas_key(name: str, args: dict) -> str:
     targets = sorted({str(i).strip() for i in ids if str(i).strip()}) if isinstance(ids, list) else []
     limit = args.get("max_px") if isinstance(args, dict) else None
     size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+    if thumb is not None:
+        # Single thumbnails, pairs and overviews are different observations.
+        return "thumb:" + json.dumps([targets, size, thumb], separators=(",", ":"))
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
 def _crop_readback(args: dict, reply: dict, image: str):
-    """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
-    from PIL import Image
+    from ..api.mcp_tools.canvas import read_crop_pixels
 
-    crop = args.get("crop")
     target = reply.get("id")
-    if (not isinstance(crop, dict) or not isinstance(target, str) or not target.startswith("shape:")
+    if (not isinstance(target, str) or not target.startswith("shape:")
             or args.get("ids") != [target] or not image.startswith("data:image/png;base64,")):
         return None
-    rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
-    x, y, w, h = rect.values()
-    sw, sh = reply.get("source_width"), reply.get("source_height")
-    limit = args.get("max_px", 1024)
-    if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
-            or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
+    sample = read_crop_pixels(args, reply, image.split(",", 1)[1], fingerprint=True)
+    if sample is None:
         return None
-    # Match previewPixels in the browser, including Math.round on half pixels.
-    scale = min(1, min(limit, 2048) / max(w, h))
-    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
-    if (reply.get("width"), reply.get("height")) != size:
+    geometry, digest = sample
+    return (target, *geometry), digest
+
+
+def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
+    """A legacy relay may label an overview as a thumbnail or include the answer in its metadata."""
+    from PIL import Image
+    from ..api.bot_media import PLANNER_LONG_EDGE
+    from ..api.mcp_tools.canvas import thumbnail_request
+
+    info = receipt.get("thumbnail")
+    if (receipt.keys() != {"thumbnail_only", "thumbnail"} or receipt["thumbnail_only"] is not True
+            or not isinstance(info, dict) or not image.startswith("data:image/png;base64,")):
+        return False
+    try:
+        request = thumbnail_request(args)
+        if not request or not request.only:
+            return False
+        size = info.get("width"), info.get("height")
+        if (not all(type(n) is int and 0 < n <= PLANNER_LONG_EDGE for n in size)
+                or (size[0] if request.field == "thumbnail_width" else max(size)) > request.limit
+                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision", "spread", "sampling", "squint", "insets", "overlays"}
+                or info.get("overlays") != request.overlays
+                or ("overlays" in info and (not request.overlays or any(
+                    type(v) is not int for rect in info["overlays"] for v in rect.values())))
+                or info.get("insets") != request.insets
+                or ("insets" in info and (not request.insets or any(type(v) is not int for v in info["insets"].values())))
+                or info.get("sampling") != request.sampling or ("sampling" in info and request.sampling is None)
+                or info.get("vision") != request.vision or ("vision" in info and request.vision is None)
+                or info.get("spread") != request.spread or ("spread" in info and request.spread is None)
+                or info.get("squint", False) is not request.squint
+                or info.get("glare", False) is not request.glare
+                or info.get("grayscale", False) is not request.gray
+                or info.get("background") != request.background):
+            return False
+        data = base64.b64decode(image.split(",", 1)[1], validate=True)
+        with Image.open(io.BytesIO(data), formats=["PNG"]) as png:
+            if png.size != size or png.is_animated or "exif" in png.info:
+                return False
+            png.load()
+            return request.matches_pixels(png)
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
+        return False
+
+
+def _thumbnail_readback(args: dict, reply: dict, image: str, source: str):
+    """Compare the planner's rendition at the requested scale, never the full export."""
+    from PIL import Image
+
+    ids = args.get("ids")
+    info = reply.get("thumbnail")
+    if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0].startswith("shape:")
+            or reply.get("thumbnail_only") is not True or not isinstance(info, dict)
+            or info.get("overlays") != args.get("thumbnail_overlays")
+            or info.get("insets") != args.get("thumbnail_insets")
+            or info.get("sampling") != args.get("thumbnail_sampling")
+            or info.get("spread") != args.get("thumbnail_spread")
+            or info.get("vision") != args.get("thumbnail_vision")
+            or info.get("squint", False) is not args.get("thumbnail_squint", False)
+            or info.get("glare", False) is not args.get("thumbnail_glare", False)
+            or info.get("grayscale", False) is not args.get("thumbnail_grayscale", False)
+            or not image.startswith("data:image/jpeg;base64,")):
+        return None
+    size = info.get("width"), info.get("height")
+    if (not all(type(n) is int and 0 < n <= 2048 for n in size)
+            or size[0] > args.get("thumbnail_width", 512) or max(size) > args.get("thumbnail_px", 2048)):
         return None
     try:
-        with Image.open(io.BytesIO(base64.b64decode(image.split(",", 1)[1], validate=True)), formats=["PNG"]) as png:
-            if png.size != size:
-                return None
-            png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
-            return (target, sw, sh, x, y, w, h), digest
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        return None
+        data = base64.b64decode(image.split(",", 1)[1], validate=True)
+        with Image.open(io.BytesIO(data), formats=["JPEG"]) as rendered:
+            if rendered.size == size:
+                # Keep only per-quadrant digests between edits.
+                w, h = size
+                x, y = w // 2, h // 2
+                boxes = ((0, 0, x, y), (x, 0, w, y), (0, y, x, h), (x, y, w, h))
+
+                def quadrants(frame):
+                    return tuple(hashlib.sha256(frame.crop(box).tobytes()).digest() for box in boxes)
+
+                jpeg = quadrants(rendered)
+                original = None
+                if source.startswith("data:image/png;base64,"):
+                    raw = base64.b64decode(source.split(",", 1)[1], validate=True)
+                    with Image.open(io.BytesIO(raw), formats=["PNG"]) as png:
+                        if (png.size == size and not png.is_animated and not png.info.get("icc_profile")
+                                and png.mode in ("RGB", "RGBA", "L", "LA")):
+                            # Match planner_jpeg's neutral paper. Invisible RGB is not an edit.
+                            rgba = png.convert("RGBA")
+                            paper = Image.new("RGB", size, "#e5e5e5")
+                            paper.paste(rgba, mask=rgba)
+                            original = quadrants(paper)
+                return size, jpeg, original
+    except (ValueError, OSError):
+        pass
+    return None
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
@@ -531,10 +736,10 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         data["review_next"] = {"name": "view_canvas", "arguments": args}
         receipt_hint = data["review_hint"]
         data["review_hint"] += (
-            " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
+            " 如允许且尚未看到成品，需检验小图时先逐张按目标尺寸用 thumbnail_only=true 读图，再用 review_next 核对简报。超过六张分批检查。"
             if lang == "zh" else
-            " If permitted and not yet seen, use review_next to check the brief before reporting. "
-            "Review remaining images in batches of up to six."
+            " If permitted and not yet seen, check required small sizes first with thumbnail_only=true "
+            "per image. Then use review_next to check the brief, in batches of up to six."
         )
         # Never truncate an otherwise usable receipt to fit optional guidance.
         suggested = json.dumps(data, ensure_ascii=False)
@@ -548,17 +753,17 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {
-    "zh": ("[unchanged] 这些画布元素自上次查看以来未发生任何变化，不再重复附图。"
+    "zh": ("[unchanged] 本轮工具记录没有新的画布修改，本次复用上次预览，未重新读取画布。"
            "如果要求的成品均已落到画布，请停止继续调用 view_canvas，直接向用户输出最终总结；"
            "若需修改画布，请直接执行编辑或生成工具。"),
-    "en": ("[unchanged] These canvas shapes have not changed since you last inspected them, so no image "
-           "is re-attached. If all requested deliverables are already on the canvas, stop calling "
+    "en": ("[unchanged] No canvas edit was recorded by the tools. The previous preview is reused without a "
+           "fresh canvas read. If all requested deliverables are already on the canvas, stop calling "
            "view_canvas and write the final summary for the user; otherwise proceed directly to the "
            "next edit or generation tool."),
 }
 
 
-def _canvas_page(text: str, offset: int) -> str | None:
+def _canvas_page(text: str, offset: int, *, token_limit: Optional[int] = None) -> str | None:
     """Fit whole layer records in the planner budget without skipping the remaining browser batch."""
     try:
         scene = json.loads(text)
@@ -574,15 +779,17 @@ def _canvas_page(text: str, offset: int) -> str | None:
     def encode(data):
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
-    # On oversized replies prioritize complete shape records over cross-record hints.
-    # Pagination can remove one side of a pair.
-    scene.pop("text_box_overlaps", None)
+    def fits(value):
+        return len(value) <= TOOL_RESULT_CAP and (token_limit is None or count_tokens(value) <= token_limit)
+
+    # Reserve room for complete layers before considering optional layout hints.
+    overlaps = scene.pop("text_box_overlaps", None)
     shapes = scene.pop("shapes")
     # Large selections or page lists must not crowd out the first layer.
     first_page = {**scene, "shapes": shapes[:1]}
     if len(shapes) > 1:
         first_page.update(truncated=True, next_offset=offset + 1)
-    if len(encode(first_page)) > TOOL_RESULT_CAP:
+    if not fits(encode(first_page)):
         scene = {key: scene[key] for key in ("page", "truncated", "next_offset") if key in scene}
         scene["metadata_omitted"] = True
     batch = []
@@ -590,7 +797,7 @@ def _canvas_page(text: str, offset: int) -> str | None:
         page = {**scene, "shapes": batch + [shape]}
         if i + 1 < len(shapes):
             page.update(truncated=True, next_offset=offset + i + 1)
-        if len(encode(page)) > TOOL_RESULT_CAP:
+        if not fits(encode(page)):
             if batch:
                 break
             if not isinstance(shape, dict):
@@ -600,8 +807,20 @@ def _canvas_page(text: str, offset: int) -> str | None:
         batch.append(shape)
     if len(batch) < len(shapes):
         scene.update(truncated=True, next_offset=offset + len(batch))
-    out = encode({**scene, "shapes": batch})
-    return out if len(out) <= TOOL_RESULT_CAP else None
+    page = {**scene, "shapes": batch}
+    out = encode(page)
+    if isinstance(overlaps, list) and len(batch) >= 2:
+        visible = {s["id"] for s in batch if isinstance(s, dict) and isinstance(s.get("id"), str)}
+        kept = []
+        for pair in overlaps[:8]:  # get_canvas reports up to eight pairs per browser batch
+            if not (isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1]
+                    and all(isinstance(sid, str) and sid in visible for sid in pair)):
+                continue
+            candidate = encode({**page, "text_box_overlaps": kept + [pair]})
+            if fits(candidate):
+                kept.append(pair)
+                out = candidate
+    return out if fits(out) else None
 
 
 def _compact_wait_result(text: str) -> Optional[str]:
@@ -1721,31 +1940,160 @@ def _failure_reason(text: str, data: Optional[dict]) -> str:
     return _one_sentence(cleaned, 160)
 
 
+_PAGE_RECHECK = "Recheck the current page before using it."
+
+
+def _valid_table_ids(tables) -> bool:
+    return (isinstance(tables, list) and 1 <= len(tables) <= 12
+            and all(isinstance(t, str) and 1 <= len(t) <= 128 for t in tables) and len(set(tables)) == len(tables))
+
+
+def _hidden_cell_targets(data: dict) -> list[str]:
+    """One-based review locations in checked_tables order, without author-supplied identifiers."""
+    if ("tables_unverified" in data or "error" in data or data.get("status") not in (None, "ok", "success")
+            or data.get("ok") is False or data.get("success") is False):
+        return []
+    cells = data.get("table_hidden_cells")
+    tables = data.get("checked_tables")
+    if cells is None and tables is None:
+        # A reduced tool receipt can be folded again into a user-role summary.
+        saved = data.get("recheck_hidden_cells")
+        if isinstance(saved, list):
+            return [s for s in saved[:8] if isinstance(s, str) and re.fullmatch(
+                r"T(?:[1-9]|1[0-2])/(?:header|R(?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))/C[1-9][0-9]{0,3}", s)]
+        return []
+    if not isinstance(cells, list) or not _valid_table_ids(tables):
+        return []
+    targets = []
+    for cell in cells[:8]:
+        if not isinstance(cell, dict) or cell.get("table_id") not in tables:
+            continue
+        row, col = cell.get("row"), cell.get("column")
+        if type(col) is not int or not 1 <= col <= 9999:
+            continue
+        if type(row) is int and 1 <= row <= 128:
+            row = f"R{row}"
+        elif row != "header":
+            continue
+        targets.append(f"T{tables.index(cell['table_id']) + 1}/{row}/C{col}")
+    return targets
+
+
+def _table_reading_targets(data: dict) -> dict:
+    """Keep only source coordinates to inspect in each layout, never page text or table ids."""
+    review, count = data.get("table_review"), data.get("rows_per_table")
+    if (not isinstance(review, dict) or type(count) is not int or not 1 <= count <= 128
+            or "tables_unverified" in data or "error" in data or data.get("status") not in (None, "ok", "success")
+            or data.get("ok") is False or data.get("success") is False or data.get("cancelled")):
+        return {}
+    # The abbreviated receipt keeps the bounds but omits author-supplied table names.
+    folded = "checked_tables" not in data and data.get("omitted") == _PAGE_RECHECK
+    if not folded and not _valid_table_ids(data.get("checked_tables")):
+        return {}
+
+    def location(item, kind):
+        if not isinstance(item, dict):
+            return
+        row = item.get("row")
+        if row == "header":
+            if kind == "digits" or data.get("table_header_checked") is not True:
+                return
+        elif type(row) is not int or not 1 <= row <= count:
+            return
+        if kind == "token":
+            col = item.get("column")
+            if type(col) is int and 1 <= col <= 9999:
+                return {"row": row, "column": col}
+            return
+        cols = item.get("columns")
+        if (isinstance(cols, list) and len(cols) == 2 and all(type(c) is int and 1 <= c <= 9999 for c in cols)
+                and cols[1] == cols[0] + 1):
+            return {"row": row, "columns": cols}
+
+    targets = {}
+    for key in ("adjacent", "token"):
+        if pos := location(review.get(key), key):
+            targets[key] = pos
+    pairs = review.get("digit_pairs")
+    if isinstance(pairs, list):
+        valid = []
+        for pair in pairs[:4]:
+            if (pos := location(pair, "digits")) and pos not in valid:
+                valid.append(pos)
+        if valid:
+            targets["digit_pairs"] = valid
+    return targets
+
+
+def _html_review_note(data: dict) -> str:
+    """Keep only bounded review cues, never page copy, URLs or tool-supplied instructions."""
+    notes = [key for key in ("copy_unverified", "images_unverified", "tables_unverified",
+                             "navigation_unverified", "actions_unverified") if data.get(key)]
+    if targets := _hidden_cell_targets(data):
+        notes.append("recheck_hidden_cells " + ",".join(targets))
+    for key, target in _table_reading_targets(data).items():
+        positions = []
+        for item in (target if key == "digit_pairs" else [target]):
+            row = "header" if item["row"] == "header" else f'R{item["row"]}'
+            cols = item["columns"] if "columns" in item else [item["column"]]
+            positions.append(row + "/" + "-".join(f"C{c}" for c in cols))
+        notes.append(key + " " + ",".join(positions))
+    if "copy_unverified" not in notes:
+        for key in ("quantity_review", "currency_review", "time_review", "disclosure_review", "copy_style_review"):
+            review = data.get(key)
+            if not isinstance(review, dict):
+                continue
+            rows = review.get("rows")
+            if not isinstance(rows, list) or not rows:
+                continue
+            numbers = []
+            for row in rows[:8]:
+                number = row.get("row") if isinstance(row, dict) else row
+                if type(number) is int and 1 <= number <= 128:
+                    numbers.append(str(number))
+            if numbers:
+                more = review.get("row_count")
+                suffix = "+" if type(more) is int and more > len(numbers) else ""
+                notes.append(f"{key} rows={','.join(numbers)}{suffix}")
+    return " ".join(notes)
+
+
 def _shape_line(shape: dict) -> str:
     prompt = _one_sentence(_strip_screenshots(str(shape.get("prompt") or "")), 120)
+    review = shape.get("placement_review")
+    cue = f" at placement (recheck before reuse): {review}" if review else ""
     return (f"id={shape.get('id')} type={shape.get('type') or ''} "
-            f"model={shape.get('model') or ''} prompt={prompt}")
+            f"model={shape.get('model') or ''} prompt={prompt}{cue}")
+
+
+def _deleted_shape_ids(block: dict, data: dict) -> list[str]:
+    """Only a successful delete_shapes receipt can revoke an earlier placement."""
+    deleted = data.get("deleted")
+    if (block.get("status") not in (None, "", "ok", "success", "done")
+            or data.get("status") not in (None, "", "ok", "success", "done")
+            or data.get("error") or data.get("cancelled") or data.get("success") is False
+            or not isinstance(deleted, list)):
+        return []
+    return [sid for sid in deleted if isinstance(sid, str) and sid.strip()]
 
 
 def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
     pending: list[dict] = []
-    shapes: list[dict] = []
+    shapes: dict[str, dict] = {}
     failures: list[dict] = []
-    seen: set[str] = set()
 
     def add_shape(sid: str, kind: str, model: str, prompt: str) -> None:
         sid = str(sid or "").strip()
-        if not sid or sid in seen:
+        if not sid or sid in shapes:
             return
-        seen.add(sid)
-        shapes.append({
+        shapes[sid] = {
             "id": sid,
             "type": kind or "shape",
             "model": model or "",
             "prompt": _one_sentence(_strip_screenshots(prompt), 120),
-        })
+        }
 
     def slot_for(job: str) -> Optional[dict]:
         if job:
@@ -1782,6 +2130,10 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             continue
         if not isinstance(data, dict):
             continue
+        if name == "delete_shapes":
+            for sid in _deleted_shape_ids(block, data):
+                shapes.pop(sid, None)
+            continue
         model = str(data.get("model") or "")
         slot = next((s for s in reversed(pending) if s["tool"] == name), None)
         if slot is not None:
@@ -1813,13 +2165,28 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             prompt = owner.get("prompt") or ""
             if data.get("id"):
                 add_shape(str(data["id"]), kind_name, model_name, prompt)
+                if name == "place_html" and (note := _html_review_note(data)):
+                    shape = shapes.get(str(data["id"]).strip())
+                    if shape and shape["type"] == "html":
+                        shape["placement_review"] = note
             for sid in _shape_ids(data.get("frames")):
                 add_shape(str(sid), "frame", model_name, prompt)
             for sid in _shape_ids(data.get("shapes")):
                 add_shape(str(sid), kind_name, model_name, prompt)
     if not shapes and not failures:
         return None
-    return {"shapes": shapes, "failures": failures}
+    return {"shapes": list(shapes.values()), "failures": failures}
+
+
+def remaining_shape_ids(blocks: list[dict]) -> Optional[set[str]]:
+    """Restrict receipt-only checks after a delete. None leaves ordinary turns unchanged."""
+    for block in blocks or []:
+        if (isinstance(block, dict) and block.get("type") == "tool_result"
+                and _tool_base(str(block.get("name") or "")) == "delete_shapes"
+                and _deleted_shape_ids(block, _json_obj(str(block.get("text") or "")) or {})):
+            record = turn_result_from_blocks(blocks) or {}
+            return {shape["id"] for shape in record.get("shapes", [])}
+    return None
 
 
 def _result_suffix(result: Optional[dict]) -> str:
@@ -2053,7 +2420,8 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def planner_image_url(url: str, *, canvas_preview: bool = False, video_preview: bool = False,
+                      contact_sheet: bool = False) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2071,7 +2439,8 @@ def planner_image_url(url: str) -> str:
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw)
+        planned = planner_jpeg(raw, canvas_preview=canvas_preview, video_preview=video_preview,
+                               contact_sheet=contact_sheet)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -2081,6 +2450,12 @@ def planner_image_url(url: str) -> str:
     except (binascii.Error, ValueError, OSError, SyntaxError):
         return url
     return f"data:{planned['media_type']};base64,{planned['data']}"
+
+
+def _tool_preview_url(name: str, url: str, args: dict | None = None) -> str:
+    tool = _tool_base(name)
+    return planner_image_url(url, canvas_preview=tool == "view_canvas", video_preview=tool == "view_video",
+                             contact_sheet=isinstance(args, dict) and args.get("contact_sheet") is True)
 
 
 def _planner_image_part(attachment: dict) -> dict:
@@ -2502,6 +2877,19 @@ class LocalLlmProvider(AgentProvider):
                   and b.get("type") == "image" and b.get("data")]
         if result.get("isError"):
             return "[tool error] " + text, []
+        if _tool_base(name) == "view_canvas" and arguments.get("thumbnail_only") is True:
+            # Validate before emitting, caching, or downsampling the first observation.
+            receipt = _json_obj(text) or {}
+            if len(images) != 1 or not await asyncio.to_thread(_valid_first_read, arguments, receipt, images[0]):
+                return "[tool error] Thumbnail-only preview unconfirmed. Check the MCP server version.", []
+            text = json.dumps(receipt)
+        elif _tool_base(name) == "view_canvas" and arguments.get("thumbnail_sampling") == "compare":
+            # Older relays may return two images too, but the first is the full overview.
+            info = (_json_obj(text) or {}).get("thumbnail")
+            background = arguments.get("thumbnail_background")
+            if (len(images) != 2 or not isinstance(info, dict) or info.get("sampling") != "compare"
+                    or info.get("background") != (background.lower() if isinstance(background, str) else background)):
+                return "[tool error] Sampling comparison unconfirmed. Check the MCP server version.", []
         return text, images
 
     @staticmethod
@@ -3022,13 +3410,15 @@ class LocalLlmProvider(AgentProvider):
                 try:
                     from .plan_quote import units_of
                     from .skill_output import apply_generate, output_of, resolve
-                    from .ref_orientation import ref_image_bytes
+                    from .ref_orientation import ref_image_bytes, sizing_reference
                     _ut = getattr(turn, "user_text", "") or ""
                     current_skill = getattr(run, "current_skill", "")
                     prepared = apply_generate(
                         dict(raw_args), current_skill,
                         user_text=_ut,
-                        ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                        ref_image=sizing_reference(
+                            raw_args.get("skill") or current_skill,
+                            ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None))),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1])
                     sid = resolve(prepared.get("skill") or current_skill)
@@ -3085,6 +3475,10 @@ class LocalLlmProvider(AgentProvider):
         skill_key = item["skill_key"]
         cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
+        # A person can edit the canvas while the question is open. Invalidate
+        # before waiting so a timeout also requires fresh pixels on the next view.
+        if viewed_canvas is not None and _tool_base(name) == "ask_user":
+            viewed_canvas.clear()
         view_unchanged = _already_viewed(view_key, viewed_canvas)
         price = 0.0
         if run is not None and name in PAID_TOOLS:
@@ -3174,13 +3568,15 @@ class LocalLlmProvider(AgentProvider):
                     else:
                         reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
                 result_text = json.dumps(reply, ensure_ascii=False)
-        if skill_key and successful_tool:
-            skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+        if skill_key and successful_tool and not cached:
+            _cache_skill_read(skill_cache, skill_key, result_text)
+        if viewed_canvas is not None and not view_unchanged:
+            # A write can land before a timeout or tool error. Only a new read
+            # can establish what is now visible. Never replay the write here.
+            if _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
+            elif successful_tool and view_key and images:
+                viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
@@ -3199,11 +3595,46 @@ class LocalLlmProvider(AgentProvider):
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
             await emit(BotEvent(t="notify", text=user_notice))
+        previews = [_tool_preview_url(name, u, args) for u in images]
+        if (crop_baselines is not None and successful_tool and view_key.startswith("thumb:")
+                and args.get("thumbnail_only") is True and len(previews) == 1 and (reply := _json_obj(result_text))):
+            sample = await asyncio.to_thread(_thumbnail_readback, args, reply, previews[0], images[0])
+            if sample is not None:
+                size, digest, original = sample
+                # Unlike the reference crop, compare each revision with the immediately preceding read.
+                last = crop_baselines.get(view_key)
+                crop_baselines[view_key] = sample
+                previous = prior = None
+                if last is not None:
+                    old_size, old_jpeg, old_png = last
+                    if old_size == size:
+                        previous, prior = old_jpeg, old_png
+                    else:
+                        # Never skip a reflow to compare with an older, same-sized layout.
+                        reply["thumbnail_previous_size"] = {"width": old_size[0], "height": old_size[1]}
+                reply["thumbnail_pixels"] = "baseline" if previous is None else (
+                    "unchanged" if previous == digest else "changed")
+
+                def changed(before, after):
+                    regions = ("top_left", "top_right", "bottom_left", "bottom_right")
+                    return [r for r, old, new in zip(regions, before, after) if old != new]
+
+                if previous is not None and previous != digest:
+                    reply["thumbnail_changed_regions"] = changed(previous, digest)
+                if previous is not None and prior is not None and original is not None:
+                    areas = changed(prior, original)
+                    if areas != reply.get("thumbnail_changed_regions", []):
+                        reply["thumbnail_png_changed_regions"] = areas
+                result_text = json.dumps(reply, ensure_ascii=False)
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
-        if images:
+        if previews:
+            # Images follow the whole batch on the wire. Count even calls without
+            # pixels, without copying the call id or arguments into a blind read.
+            position, total = item.get("batch_position", (1, 1))
+            source = f" (call {position} of {total})" if total > 1 else ""
             out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
+                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}{source}:"},
+                *({"type": "image_url", "image_url": {"url": u}} for u in previews),
             ]})
         return out
 
@@ -3234,7 +3665,7 @@ class LocalLlmProvider(AgentProvider):
         chat_id = getattr(turn, "chat_id", "") or ""
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
-        for tool_call in tool_calls:
+        for position, tool_call in enumerate(tool_calls, 1):
             if handle.stop_requested:
                 return TurnResult(aborted=True, usage=usage)
             fn = tool_call.get("function") or {}
@@ -3260,14 +3691,16 @@ class LocalLlmProvider(AgentProvider):
                 # so multi-shot calls differ by angle and a repeated placeholder does not look identical.
                 from .shot_plan import bind_generate
                 from .skill_output import apply_generate
-                from .ref_orientation import ref_image_bytes
+                from .ref_orientation import ref_image_bytes, sizing_reference
                 _ut = getattr(turn, "user_text", "") or ""
                 # #905: user_text lets before-after honor a ratio the user named.
                 # #905/#911: image 1 (first of refs: canvas shape or file, else the turn's
                 # attachment) is passed through; apply_generate uses it for before-after
                 # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
                 args = apply_generate(args, current_skill, user_text=_ut,
-                                      ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                                      ref_image=sizing_reference(
+                                          args.get("skill") or current_skill,
+                                          ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None))),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
                                       confirmed_images=confirmed_quote_budget(run)[1])
                 preview, early_refuse = bind_generate(run, args, consume=False)
@@ -3322,6 +3755,7 @@ class LocalLlmProvider(AgentProvider):
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
+                           "batch_position": (position, len(tool_calls)),
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
                            **({"skip": skip} if skip else {})})
 
@@ -3344,14 +3778,18 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
-        # Compression can remove a preview even before the screenshot cap does.
-        # Match the retained parts by identity, never by equal image bytes.
-        previews = loop.setdefault("canvas_previews", [])
+        # Only reuse a view if every image from its latest read still reaches
+        # the model. A thumbnail can outlive its full preview after pruning.
+        previews = loop.setdefault("canvas_previews", {})
         if previews:
-            retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
-                        if part.get("type") == "image_url"}
-            previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            newest = (id(part) for message in reversed(messages)
+                      for part in reversed(_tool_image_parts(message) or ())
+                      if part.get("type") == "image_url")
+            retained = set(islice(newest, loop.get("keep_screenshots", KEEP_SCREENSHOTS)))
+            for key, images in list(previews.items()):
+                if key not in viewed_canvas or any(id(part) not in retained for part in images):
+                    del previews[key]
+            viewed_canvas.intersection_update(previews)
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3716,20 +4154,17 @@ class LocalLlmProvider(AgentProvider):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
 
-        # All tools and batches share one screenshot cap. Only intersect:
-        # a retained screenshot must never restore a view invalidated by a write.
+        # Keep the exact parts together, including single-image responses
+        # when the source was already smaller than the requested thumbnail.
         for item, ch in zip(parsed, chunks):
             if ch:
                 messages.extend(ch)
-                for message in ch:
-                    parts = _tool_image_parts(message)
-                    if parts:
-                        key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
-        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
-        if len(previews) > keep:
-            del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+                key = _view_canvas_key(item["name"], item["args"])
+                if key and key in viewed_canvas:
+                    images = [part for message in ch for part in _tool_image_parts(message) or ()
+                              if part.get("type") == "image_url"]
+                    if images:
+                        previews[key] = images
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
@@ -3799,7 +4234,7 @@ class LocalLlmProvider(AgentProvider):
         if images:
             messages.append({"role": "user", "content": [
                 {"type": "text", "text": f"Images returned by {base}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
+                *({"type": "image_url", "image_url": {"url": _tool_preview_url(base, u, args)}} for u in images),
             ]})
         return result_text
 

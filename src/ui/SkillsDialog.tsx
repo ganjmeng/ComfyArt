@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { atom, useValue } from 'tldraw'
 
 import { errorText } from '../jobs'
-import { createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
+import { SkillImportChoice, createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
 import { confirmAtom } from './Confirm'
 import { Icons } from './icons'
-import { t } from '../i18n'
+import { lang, t } from '../i18n'
 import { uuid } from '../id'
 import { editSkillInChat } from '../skillEdit'
 import { Markdown } from './Markdown'
+import { SkillPackagePicker } from './SkillPackagePicker'
 import { Modal } from './Modal'
 
 export const skillsOpenAtom = atom('skills open', false)
@@ -55,30 +56,95 @@ export function SkillFileBox({ instructions, files, open, setOpen, onInstruction
   )
 }
 
+const CHAT_SAVE = {
+  en: {
+    saveAndEdit: 'Save and edit in chat',
+    saving: 'Saving…',
+    failed: 'Could not save the whole skill. Your draft is still open.',
+  },
+  zh: {
+    saveAndEdit: '保存并在对话中编辑',
+    saving: '正在保存…',
+    failed: '技能未完整保存，草稿仍在。请重试。',
+  },
+}
+
+function sameResources(left: Record<string, string> = {}, right: Record<string, string> = {}) {
+  return left === right || (Object.keys(left).length === Object.keys(right).length
+    && Object.keys(left).every(path => Object.hasOwn(right, path) && left[path] === right[path]))
+}
+
 /** #462 — reference Edit Skill layout: Name → Description → Instructions box (file picker + Preview/Code tabs) → Edit in Chat · Cancel · Save. */
-export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; onDone: (s: Skill | null) => void; onEditInChat?: (s: Skill) => void }) {
+export function SkillForm({ initial, onDone, onEditInChat, chatSave }: {
+  initial: Skill
+  onDone: (s: Skill | null) => void
+  onEditInChat?: (changes?: Skill) => void
+  chatSave?: 'idle' | 'saving' | 'failed'
+}) {
   const [draft, setDraft] = useState(initial)
+  const update = (patch: Partial<Skill>) => setDraft((current) => ({ ...current, ...patch }))
+  const latest = useRef(new Map<string, File>())
+  const [transfers, setTransfers] = useState<Record<string, 'pending' | 'failed'>>({})
+  const pending = Object.values(transfers).includes('pending')
+  const failures = Object.keys(transfers).filter((key) => transfers[key] === 'failed')
+  const blocked = pending || failures.length > 0
   const [open, setOpen] = useState<string>('SKILL.md')
   const file = useRef<HTMLInputElement>(null)
   const imageFile = useRef<HTMLInputElement>(null)
   const files = draft.files ?? {}
   const images = draft.images ?? {}
-  const setFiles = (next: Record<string, string>) => setDraft({ ...draft, files: next })
-  const add = async (list: FileList | null) => {
-    const next = { ...files }
-    for (const f of Array.from(list ?? [])) next[f.name] = await f.text()
-    setFiles(next)
+  const clearTransfer = (key: string) => {
+    latest.current.delete(key)
+    setTransfers(({ [key]: _removed, ...rest }) => rest)
   }
-  const valid = !!draft.name.trim() && !!draft.instructions.trim()
+  const setFiles = (next: Record<string, string>) => {
+    for (const path of Object.keys(files)) if (!Object.hasOwn(next, path)) clearTransfer('files:' + path)
+    update({ files: next })
+  }
+  // Selection order wins over completion order. Merge into the live draft so
+  // a slow DESIGN.md read cannot undo typing, removals or a new reference.
+  const add = async (field: 'files' | 'images', input: HTMLInputElement) => {
+    const list = Array.from(input.files ?? [])
+    input.value = ''
+    const results = await Promise.all(list.map(async (file) => {
+      const key = field + ':' + file.name
+      latest.current.set(key, file)
+      setTransfers((current) => ({ ...current, [key]: 'pending' }))
+      try {
+        const value = field === 'files' ? await file.text() : await uploadSkillImage(file, initial.id)
+        return { key, file, value }
+      } catch {
+        return { key, file, value: undefined }
+      }
+    }))
+    const added: Record<string, string> = {}
+    for (const { key, file, value } of results) {
+      if (latest.current.get(key) !== file) continue
+      if (value === undefined) {
+        setTransfers((current) => ({ ...current, [key]: 'failed' }))
+      } else {
+        added[file.name] = value
+        clearTransfer(key)
+      }
+    }
+    setDraft((current) => ({ ...current, [field]: { ...current[field], ...added } }))
+  }
+  const edited = { ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined }
+  const valid = !!edited.name && !!edited.instructions.trim()
+  const saving = chatSave === 'saving'
+  // A failed multi-file save may have written part of the draft, even if edits are then undone.
+  const changed = chatSave === 'failed' || edited.name !== initial.name || edited.description !== initial.description
+    || edited.instructions !== initial.instructions || !sameResources(edited.files, initial.files)
+    || !sameResources(edited.images, initial.images)
   return (
-    <div className="ca-skillform" data-testid="skill-form">
+    <div className="ca-skillform" data-testid="skill-form" inert={saving} aria-busy={saving}>
       <div className="ca-rename__body ca-skillform__scroll" data-testid="skill-form-scroll">
       <label className="ca-skillform__label" htmlFor="skill-name">{t('skillsDialog.name')}</label>
-      <input id="skill-name" className="ca-panel__input" value={draft.name} placeholder={t('composer.skillName')} onChange={(e) => setDraft({ ...draft, name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+      <input id="skill-name" className="ca-panel__input" value={draft.name} placeholder={t('composer.skillName')} onChange={(e) => update({ name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
       <label className="ca-skillform__label" htmlFor="skill-desc">{t('skillsDialog.description')}</label>
-      <textarea id="skill-desc" data-testid="skill-description" className="ca-panel__prompt ca-panel__prompt--boxed ca-skillform__desc" rows={2} value={draft.description ?? ''} placeholder={t('skillsDialog.descriptionPlaceholder')} onChange={(e) => setDraft({ ...draft, description: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+      <textarea id="skill-desc" data-testid="skill-description" className="ca-panel__prompt ca-panel__prompt--boxed ca-skillform__desc" rows={2} value={draft.description ?? ''} placeholder={t('skillsDialog.descriptionPlaceholder')} onChange={(e) => update({ description: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
       <div className="ca-skillform__label">{t('skillsDialog.instructions')}</div>
-      <SkillFileBox instructions={draft.instructions} files={files} open={open} setOpen={setOpen} onInstructions={(v) => setDraft({ ...draft, instructions: v })} onFiles={setFiles} />
+      <SkillFileBox instructions={draft.instructions} files={files} open={open} setOpen={setOpen} onInstructions={(v) => update({ instructions: v })} onFiles={setFiles} />
       <div className="ca-gen__label">{t('skillsDialog.attachedFiles')}</div>
       {Object.keys(files).map((path) => (
         <div key={path} className="ca-skills__file">
@@ -93,22 +159,31 @@ export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; o
       <div className="ca-gen__label">{t('common.image')}</div>
       <div className="ca-gen__refs ca-lib__images">
         {Object.entries(images).map(([path, src]) => (
-          <span key={path} className="ca-gen__ref" title={path}><img src={src} alt="" /><button type="button" title={t('common.remove')} onClick={() => { const { [path]: _gone, ...rest } = images; setDraft({ ...draft, images: rest }) }}>{Icons.close}</button></span>
+          <span key={path} className="ca-gen__ref" title={path}><img src={src} alt="" /><button type="button" title={t('common.remove')} onClick={() => { const { [path]: _gone, ...rest } = images; clearTransfer('images:' + path); update({ images: rest }) }}>{Icons.close}</button></span>
         ))}
         <button type="button" className="ca-gen__refadd" onClick={() => imageFile.current?.click()}><span className="ca-icon">{Icons.plus}</span><span>{t('skillsDialog.addImage')}</span></button>
-        <input ref={imageFile} type="file" accept="image/*" multiple hidden onChange={(e) => {
-          const list = Array.from(e.target.files ?? [])
-          e.target.value = ''
-          void Promise.all(list.map(async (f) => [f.name, await uploadSkillImage(f, draft.id)] as const)).then((added) => setDraft((d) => ({ ...d, images: { ...(d.images ?? {}), ...Object.fromEntries(added) } })))
-        }} />
+        <input ref={imageFile} type="file" accept="image/*" multiple hidden onChange={(e) => void add('images', e.currentTarget)} />
       </div>
-      <input ref={file} type="file" multiple hidden accept=".md,.txt,.json,.csv,.yaml,.yml,.html,.css,.js,.ts,.svg" onChange={(e) => { void add(e.target.files); e.target.value = '' }} />
+      <input ref={file} type="file" multiple hidden accept=".md,.txt,.json,.csv,.yaml,.yml,.html,.css,.js,.ts,.svg" onChange={(e) => void add('files', e.currentTarget)} />
       </div>
+      {failures.length > 0 && <div className="ca-skillform__errors" role="alert">
+        {failures.map((key) => (
+          <div key={key} className="ca-memory__row">
+            <span className="ca-menu__grow">{key.slice(key.indexOf(':') + 1)} · {t('skillRun.uploadFailed')}</span>
+            <button type="button" className="ca-history__del" title={t('common.remove')} onClick={() => clearTransfer(key)}>{Icons.close}</button>
+          </div>
+        ))}
+      </div>}
       <div className="ca-panel__foot ca-skillform__foot">
-        {onEditInChat && <button type="button" className="ca-panel__secondary" data-testid="skill-edit-in-chat" disabled={!draft.name.trim()} onClick={() => onEditInChat({ ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined })}>{t('skillsDialog.editInChat')}</button>}
+        {onEditInChat && (
+          <button type="button" className="ca-panel__secondary" data-testid="skill-edit-in-chat"
+            disabled={blocked || !valid || saving} onClick={() => onEditInChat(changed ? edited : undefined)}>
+            {saving ? CHAT_SAVE[lang].saving : changed ? CHAT_SAVE[lang].saveAndEdit : t('skillsDialog.editInChat')}
+          </button>
+        )}
         <span className="ca-menu__grow" />
         <button type="button" className="ca-panel__secondary" onClick={() => onDone(null)}>{t('common.cancel')}</button>
-        <button type="button" className="ca-panel__primary" disabled={!valid} onClick={() => onDone({ ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined })}>{t('common.save')}</button>
+        <button type="button" className="ca-panel__primary" disabled={blocked || !valid} onClick={() => onDone(edited)}>{pending ? t('skillRun.uploading') : t('common.save')}</button>
       </div>
     </div>
   )
@@ -121,10 +196,15 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
   const [skills, setSkills] = useState<Skill[]>([])
   const [view, setView] = useState<View>({ kind: 'list' })
   const [note, setNote] = useState('')
+  const [chatSave, setChatSave] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const saving = chatSave === 'saving'
+  const [choice, setChoice] = useState<SkillImportChoice | null>(null)
   const folder = useRef<HTMLInputElement>(null)
   const refresh = () => loadSkills().then((all) => setSkills(all.filter((s) => s.custom))).catch((e) => onError(String(e)))
 
   useEffect(() => {
+    setChoice(null)
+    setChatSave('idle')
     if (!open) return
     setView({ kind: 'list' })
     void refresh()
@@ -149,16 +229,46 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
   const close = () => skillsOpenAtom.set(false)
   const act = (fn: () => Promise<unknown>) => void fn().then(refresh).catch((e) => onError(errorText(e)))
 
+  const importPackage = (read: () => ReturnType<typeof importFolder>) => {
+    setChoice(null)
+    setNote('')
+    act(async () => {
+      try {
+        const { skipped } = await read()
+        setNote(skipped.length ? t('skillsDialog.importedSkipped', skipped.join(t('common.listSep'))) : t('skillsDialog.imported'))
+      } catch (e) {
+        if (!(e instanceof SkillImportChoice)) throw e
+        setChoice(e)
+      }
+    })
+  }
+
   return (
-    <Modal title={view.kind === 'list' ? t('skillsDialog.mySkills') : view.kind === 'edit' ? t('skillsDialog.editSkill') : t('skillsDialog.versionHistoryOf', view.skill.name)} className="ca-rename ca-memory ca-skills-dialog" onClose={close}>
+    <Modal title={view.kind === 'list' ? t('skillsDialog.mySkills') : view.kind === 'edit' ? t('skillsDialog.editSkill') : t('skillsDialog.versionHistoryOf', view.skill.name)} className="ca-rename ca-memory ca-skills-dialog" onClose={() => { if (!saving) close() }} closable={!saving}>
       {view.kind === 'edit' && (
         <SkillForm
           initial={view.skill}
           onDone={(s) => {
+            setChatSave('idle')
             setView({ kind: 'list' })
             if (s) act(() => view.creating ? createSkill(s) : saveSkill(s))
           }}
-          onEditInChat={view.skill.custom && view.skill.instructions.trim() ? () => { close(); editSkillInChat(view.skill) } : undefined}
+          chatSave={chatSave}
+          onEditInChat={view.skill.custom && view.skill.instructions.trim() ? async (changes) => {
+            // The new project reloads by ID. Navigate only once the whole edited bundle is saved.
+            if (changes) {
+              setChatSave('saving')
+              try {
+                await saveSkill(changes)
+              } catch {
+                setChatSave('failed')
+                onError(CHAT_SAVE[lang].failed)
+                return
+              }
+            }
+            close()
+            editSkillInChat(view.skill)
+          } : undefined}
         />
       )}
       {view.kind === 'history' && (
@@ -176,7 +286,8 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
           <div className="ca-panel__foot"><button type="button" className="ca-panel__secondary" onClick={() => setView({ kind: 'list' })}>{t('skillsDialog.back')}</button></div>
         </div>
       )}
-      {view.kind === 'list' && (
+      {choice && <SkillPackagePicker choice={choice} onSelect={root => importPackage(() => choice.select(root))} onBack={() => setChoice(null)} />}
+      {view.kind === 'list' && !choice && (
         <div className="ca-rename__body">
           <div className="ca-chat__hint">{t('skillsDialog.eachSkillIsAFolder')}</div>
           <div className="ca-style__row">
@@ -184,7 +295,11 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
               <span className="ca-icon">{Icons.plus}</span>{t('skillsDialog.newSkill')}
             </button>
             <button type="button" className="ca-lib__new" onClick={() => folder.current?.click()}><span className="ca-icon">{Icons.upload}</span>{t('skillsDialog.importFolder')}</button>
-            <input ref={folder} type="file" multiple hidden onChange={(e) => { const list = e.target.files; if (list) act(async () => { const { skipped } = await importFolder(list); setNote(skipped.length ? t('skillsDialog.importedSkipped', skipped.join(t('common.listSep'))) : t('skillsDialog.imported')) }); e.target.value = '' }} />
+            <input ref={folder} type="file" multiple hidden onChange={e => {
+              const files = Array.from(e.target.files ?? [])
+              e.target.value = ''
+              if (files.length) importPackage(() => importFolder(files))
+            }} />
           </div>
           {note && <div className="ca-chat__hint">{note}</div>}
           {skills.length === 0 && <div className="ca-side__empty">{t('skillsDialog.noPersonalSkillsYet')}</div>}
