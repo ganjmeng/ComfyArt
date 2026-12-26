@@ -1203,6 +1203,24 @@ function packageRoots(entries: SkillEntry[]) {
   return roots
 }
 
+// Open Design collections contain sibling packages, either at the ZIP
+// root or under design-systems/. Discover by path only. The existing
+// single-package reader validates the chosen manifest before any writes.
+function designCatalogRoots(entries: SkillEntry[]) {
+  const manifests = entries.filter(e => /(^|\/)manifest\.json$/.test(e.path))
+  if (manifests.length < 2) return
+  const paths = new Set(entries.map(e => e.path))
+  const parent = manifests.every(e => e.path.startsWith('design-systems/')) ? 'design-systems/' : ''
+  const roots = []
+  for (const { path } of manifests) {
+    const root = path.slice(0, -'manifest.json'.length)
+    if (!root.startsWith(parent) || !/^[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(root.slice(parent.length))
+      || !paths.has(root + 'DESIGN.md') || !paths.has(root + 'tokens.css')) return
+    roots.push(root)
+  }
+  return new Set(roots.sort())
+}
+
 // A single Open Design v1 package can supply visual references without a
 // SKILL.md. Never treat manifest strings as instructions or follow asset paths.
 async function designPackage(entries: SkillEntry[], fallbackName: string) {
@@ -1233,7 +1251,8 @@ async function designPackage(entries: SkillEntry[], fallbackName: string) {
   try { doc = JSON.parse(await file.text()) } catch { return }
   if (doc?.schemaVersion !== 'od-design-system-project/v1' || typeof doc.id !== 'string'
     || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(doc.id) || doc.id.length > 80
-    || (root && root !== doc.id + '/') || doc.files?.design !== 'DESIGN.md' || doc.files.tokens !== 'tokens.css'
+    || (root && root !== doc.id + '/' && root !== 'design-systems/' + doc.id + '/')
+    || doc.files?.design !== 'DESIGN.md' || doc.files.tokens !== 'tokens.css'
     || (doc.usage !== undefined && doc.usage !== 'USAGE.md')) return
 
   const keep = new Set(['manifest.json', 'DESIGN.md', 'tokens.css'])
@@ -1258,7 +1277,8 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
   const entries = all.map(({ path, file }) => ({ path: canonicalEntryPath(path, seen), file }))
     .filter(e => !/(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(e.path))
   if (opts.strict && all.reduce((n, e) => n + e.file.size, 0) > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
-  const roots = packageRoots(entries)
+  const skillRoots = packageRoots(entries)
+  const roots = (!skillRoots.size && opts.strict && designCatalogRoots(entries)) || skillRoots
   if (roots.size > 1) {
     throw new SkillImportChoice([...roots], async root => {
       if (!roots.has(root)) throw new SkillImportError('unreadable')

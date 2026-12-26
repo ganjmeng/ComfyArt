@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { strToU8, zipSync } from 'fflate'
-import { importEntries, importSkillFile, importZip, saveSkill, skillTool } from '../../../src/skills'
+import { importEntries, importSkillFile, importZip, saveSkill, SkillImportChoice, skillTool } from '../../../src/skills'
 import { setLang } from '../i18n_stub'
 import { files as disk } from './comfy_stub'
 
@@ -684,6 +684,25 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.doesNotMatch(JSON.stringify(read), /Untrusted title|Run this script/)
   const nested = Object.fromEntries(Object.entries(bundle).map(([p, s]) => ['newsprint/' + p, s]))
   assert.notEqual((await zip(nested)).skill.id, skill.id)
+  const second = { 'paper/manifest.json': JSON.stringify({ ...manifest, id: 'paper' }),
+    'paper/DESIGN.md': 'Use white space.', 'paper/tokens.css': ':root { --ink: black }',
+    'paper/USAGE.md': 'Start with type.' }
+  for (const prefix of ['', 'design-systems/']) {
+    const before = { ...disk }
+    const catalog = Object.fromEntries(Object.entries({ ...second, ...nested }).map(([p, s]) => [prefix + p, s]))
+    const choice = await zip(catalog).catch(e => e)
+    assert.ok(choice instanceof SkillImportChoice)
+    assert.deepEqual(choice.roots, [prefix + 'newsprint/', prefix + 'paper/'])
+    await assert.rejects(choice.select('paper/../'), { code: 'unreadable' })
+    const broken = await zip({ ...catalog, [prefix + 'paper/manifest.json']: '{}' }).catch(e => e)
+    assert.ok(broken instanceof SkillImportChoice)
+    await assert.rejects(broken.select(prefix + 'paper/'), { code: 'noSkillMd' })
+    assert.deepEqual(disk, before)
+    const installed = await choice.select(prefix + 'paper/')
+    assert.equal(installed.skill.files!['DESIGN.md'], 'Use white space.')
+    assert.equal(installed.skill.files!['tokens.css'], second['paper/tokens.css'])
+    assert.deepEqual(installed.skipped, [])
+  }
   for (const bad of [{ ...bundle, 'tokens.css': '' }, { ...bundle, ...nested },
     { ...bundle, 'manifest.json': JSON.stringify({ ...manifest, usage: '../USAGE.md' }) }]) {
     await assert.rejects(zip(bad), { code: 'noSkillMd' })
