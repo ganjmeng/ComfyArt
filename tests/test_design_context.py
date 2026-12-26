@@ -564,6 +564,23 @@ def test_replaced_skill_image_invalidates_dimensions_and_guide_even_if_text_is_u
     assert set(cache) == {"tokens", "id"}
 
 
+def test_paged_skill_image_revision_retires_old_previews_and_root_aliases():
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    root = {"id": "atlas", "content": "page", "file_revision": "a" * 64, "offset": 0}
+    cache = {}
+    for key, fields in [
+        ("alias", {**root, "image_revision": "b" * 64}),
+        ("size", {"kind": "image", "path": "cover.png", "source_width": 720}),
+        ("guide", {"path": "guide.md", "content": "![sample](cover.png)"}),
+        ("next", {**root, "offset": 4, "image_revision": "b" * 64}),
+    ]:
+        _cache_skill_read(cache, key, json.dumps({"id": "atlas", **fields}))
+    assert set(cache) == {"alias", "size", "guide", "next"}
+    _cache_skill_read(cache, "id", json.dumps({**root, "image_revision": "c" * 64}))
+    assert set(cache) == {"id"}
+
+
 def test_short_skill_revision_evicts_stale_alias_and_keeps_matching_page():
     import hashlib
     from ComfyArt.bot.local_llm import _cache_skill_read

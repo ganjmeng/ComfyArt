@@ -16,6 +16,20 @@ async function install(files: Record<string, string>) {
   }
 }
 
+// Image mapping changes can leave the entire SKILL.md text unchanged.
+{
+  const read = await install({ 'proof.png': 'image' })
+  const first = await read()
+  assert(first.has_more && !first.images)
+  assert.match(first.image_revision, /^[0-9a-f]{64}$/)
+  assert.equal((await read({ offset: first.next_offset })).image_revision, first.image_revision)
+  const path = `comfyart/skills/${first.id}/images.json`
+  disk[path] = JSON.stringify({ 'proof.png': '/view?filename=updated.png' })
+  const updated = await read({ offset: first.next_offset })
+  assert.equal(updated.file_revision, first.file_revision)
+  assert.notEqual(updated.image_revision, first.image_revision)
+}
+
 // YAML examples must not define the artwork or tasks in the Markdown body.
 {
   const header = '---\r\nsample: |\r\n  [Proof](proof.md)\r\n  [pack]: proof.png\r\n  - [ ] Proof 100\r\n---\r\n'

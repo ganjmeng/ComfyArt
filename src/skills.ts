@@ -1817,6 +1817,12 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
   const base: Record<string, unknown> = { ...identity, ...(output ? { output } : {}) }
+  // Paged SKILL.md reads omit the URL list. Fingerprint the path mapping
+  // independently of the text so a replaced reference invalidates old previews.
+  if (skill.custom) {
+    const index = await images()
+    base.image_revision = fileRevision(JSON.stringify(Object.keys(index).sort().map(path => [path, index[path]])))
+  }
   if (!range.offset) {
     const source = !files.includes('DESIGN.md') ? undefined
       : skill.custom ? await read(`${skill.id}/files/DESIGN.md`) : skill.files?.['DESIGN.md']

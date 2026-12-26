@@ -422,12 +422,18 @@ def _skill_text_files(data: dict) -> Optional[set[str]]:
     return set(files)
 
 
-def _skill_image_urls(data: dict) -> Optional[list[str]]:
-    """Only whole SKILL.md reads list all installed image URLs, including an empty list."""
+def _skill_image_index(data: dict) -> str | list[str] | None:
+    """Only a root read can establish the installed image inventory."""
+    if data.get("path") or "error" in data or "omitted" in data:
+        return None
+    revision = data.get("image_revision")
+    if (isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{64}", revision)
+            and isinstance(data.get("instructions", data.get("content")), str)):
+        return revision
+    # Legacy clients only send the full URL list with whole instructions.
     urls = data.get("images")
-    if (not data.get("path") and isinstance(data.get("instructions"), str)
-            and "error" not in data and "omitted" not in data
-            and isinstance(urls, list) and all(isinstance(url, str) and url for url in urls)):
+    if (isinstance(data.get("instructions"), str) and isinstance(urls, list)
+            and all(isinstance(url, str) and url for url in urls)):
         return urls
     return None
 
@@ -441,13 +447,13 @@ def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
     if data.get("id") and (design or "file_revision" in data or "content" in data or "instructions" in data):
         reads = [(k, prior) for k, raw in cache.items()
                  if (prior := _json_obj(raw)) and prior.get("id") == data["id"]]
-        urls = _skill_image_urls(data)
-        changed_images = urls is not None and any(
-            old != urls for _, prior in reads if (old := _skill_image_urls(prior)) is not None
+        index = _skill_image_index(data)
+        changed_images = index is not None and any(
+            old != index for _, prior in reads if (old := _skill_image_index(prior)) is not None
         )
         for prior_key, prior in reads:
             path = prior.get("path")
-            # URLs aren't keyed by bundle path. Re-read image dimensions and
+            # The revision covers the entire bundle. Re-read dimensions and
             # Markdown indexes, including guides gaining their first valid link.
             if changed_images and (not path or prior.get("kind") == "image"
                                    or isinstance(path, str) and path.lower().endswith(".md")):
