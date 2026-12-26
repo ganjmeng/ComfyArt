@@ -830,15 +830,30 @@ async def test_thumbnail_sampling_exposes_aliasing_without_reusing_the_normal_re
     normal = dict(ids=["shape:screen"], thumbnail_only=True, thumbnail_width=80)
     stress = dict(normal, thumbnail_sampling="bilinear")
     assert local_llm._view_canvas_key("view_canvas", normal) != local_llm._view_canvas_key("view_canvas", stress)
+    compare = dict(normal, thumbnail_sampling="compare", thumbnail_only=False)
+    keys = {local_llm._view_canvas_key("view_canvas", a) for a in (normal, stress, compare)}
+    assert all(keys) and len(keys) == 3
+    pair = await view(compare.copy())
+    assert pair["thumbnail"]["sampling"] == "compare"
+    assert pair["thumbnail"]["peak_rgb_mae"] > 125
+    assert len(pair["_images"]) == 2
     for options, other, expected in [(normal, stress, 128), (stress, normal, 0)]:
         receipt = await view(options.copy())
         preview, = receipt.pop("_images")
         url = "data:image/png;base64," + preview["data"]
         assert local_llm._valid_first_read(options, receipt, url)
         assert not local_llm._valid_first_read(other, receipt, url)
+        assert preview == pair["_images"][int(options == stress)]
         with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
             assert image.size == (80, 64)
             assert abs(image.convert("L").getpixel((40, 32)) - expected) <= 1
+
+    flat = Image.new("RGB", (83, 65))
+    peak = flat.copy()
+    peak.paste("white", (51, 16, 62, 24))
+    info, _ = canvas._sampling_comparison(flat, peak)
+    assert info["peak_box_px"] == [51, 16, 62, 24] and info["peak_rgb_mae"] == 255
+    assert canvas._sampling_comparison(flat, flat)[0]["peak_box_px"] is None
 
 
 def test_gray16_canvas_preserves_tone_key_and_crop_precision():
@@ -1206,13 +1221,16 @@ async def test_older_thumbnail_relay_cannot_attach_overview_to_first_read(monkey
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
 
     async def legacy(*_, **kwargs):
-        return {"result": {"content": [{"type": "text", "text": '{"width":1024}'},
-                                        {"type": "image", "data": "overview"}]}}
+        content = [{"type": "text", "text": '{"thumbnail":{"width":144}}'},
+                   {"type": "image", "data": "overview"}]
+        if "thumbnail_sampling" in kwargs["json_body"]["params"]["arguments"]:
+            content.append({"type": "image", "data": "small"})
+        return {"result": {"content": content}}
 
     monkeypatch.setattr(provider, "_request_auxiliary_json", legacy)
-    text, images = await provider._mcp_call_tool(None, "unused", "view_canvas",
-                                                  {"thumbnail_px": 144, "thumbnail_only": True})
-    assert text.startswith("[tool error]") and not images
+    for mode in ({"thumbnail_only": True}, {"thumbnail_sampling": "compare"}):
+        text, images = await provider._mcp_call_tool(None, "unused", "view_canvas", {"thumbnail_px": 144, **mode})
+        assert text.startswith("[tool error]") and not images
 
 
 @pytest.mark.parametrize("metadata", [{}, {"background": "#f0e0c0"}, {"background": "#10204a"}])

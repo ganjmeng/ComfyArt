@@ -2831,6 +2831,11 @@ class LocalLlmProvider(AgentProvider):
             if len(images) != 1 or not await asyncio.to_thread(_valid_first_read, arguments, receipt, images[0]):
                 return "[tool error] Thumbnail-only preview unconfirmed. Check the MCP server version.", []
             text = json.dumps(receipt)
+        elif _tool_base(name) == "view_canvas" and arguments.get("thumbnail_sampling") == "compare":
+            # Older relays may return two images too, but the first is the full overview.
+            info = (_json_obj(text) or {}).get("thumbnail")
+            if len(images) != 2 or not isinstance(info, dict) or info.get("sampling") != "compare":
+                return "[tool error] Sampling comparison unconfirmed. Check the MCP server version.", []
         return text, images
 
     @staticmethod

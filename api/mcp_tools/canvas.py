@@ -18,7 +18,7 @@ from threading import Lock
 from typing import NamedTuple
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
@@ -645,8 +645,10 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
         raise ValueError("Use thumbnail_spread dark or light with thumbnail_only=true, "
                          "without grayscale, glare or vision simulation")
     sampling = args.get("thumbnail_sampling")
-    if "thumbnail_sampling" in args and (sampling != "bilinear" or not only or gray or glare or vision or spread):
-        raise ValueError("Use thumbnail_sampling bilinear with thumbnail_only=true and no other simulation or grayscale")
+    if "thumbnail_sampling" in args and (sampling != ("bilinear" if only else "compare")
+                                         or gray or glare or vision or spread):
+        raise ValueError("Use thumbnail_sampling bilinear with thumbnail_only=true or compare without "
+                         "thumbnail_only. Do not combine with other simulations or grayscale.")
     squint = args.get("thumbnail_squint", False)
     if type(squint) is not bool or (squint and (not only or glare or spread or sampling or vision)):
         raise ValueError("Use boolean thumbnail_squint with thumbnail_only=true and no other simulation")
@@ -662,6 +664,8 @@ def thumbnail_request(args: dict) -> ThumbnailRequest | None:
     if "thumbnail_px" not in args and "thumbnail_width" not in args:
         if only:
             raise ValueError("thumbnail_only requires thumbnail_width or thumbnail_px")
+        if sampling:
+            raise ValueError("thumbnail_sampling requires thumbnail_width or thumbnail_px")
         if gray:
             raise ValueError("thumbnail_grayscale requires thumbnail_width or thumbnail_px")
         return None
@@ -724,6 +728,31 @@ def _glare_channel(code: int) -> int:
     return round(255 * (1.055 * washed ** (1 / 2.4) - 0.055))
 
 
+def _thumbnail_png(small):
+    buffer = io.BytesIO()
+    small.save(buffer, format="PNG")
+    return {"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}
+
+
+def _sampling_comparison(normal, stress):
+    """Locate a sampling-sensitive patch, without inferring the cause of a difference."""
+    delta = ImageChops.difference(normal.convert("RGB"), stress.convert("RGB"))
+    w, h = delta.size
+    cols, rows = min(8, w), min(8, h)
+    peak, box = 0.0, None
+    for y in range(rows):
+        for x in range(cols):
+            region = [x * w // cols, y * h // rows, (x + 1) * w // cols, (y + 1) * h // rows]
+            score = sum(ImageStat.Stat(delta.crop(region)).mean) / 3
+            if score > peak:
+                peak, box = score, region
+    info = {"width": w, "height": h, "sampling": "compare",
+            "peak_box_px": box, "peak_rgb_mae": round(peak, 5)}
+    normal.info.clear()
+    stress.info.clear()
+    return info, [_thumbnail_png(normal), _thumbnail_png(stress)]
+
+
 def _review_thumbnail(data: str, request: ThumbnailRequest):
     """Downsample the assembled preview, never a separate canvas read or source asset."""
     by_width = request.field == "thumbnail_width"
@@ -732,7 +761,7 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
     with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
         if max(image.size) > 2048:
             raise ValueError("Canvas preview exceeded the 2048px limit")
-        if not only and not grayscale and (image.width if by_width else max(image.size)) <= limit:
+        if not only and not grayscale and not request.sampling and (image.width if by_width else max(image.size)) <= limit:
             return None
         # Convert indexed PNGs before scaling so they also get antialiasing.
         small = _preview_srgb(_preview_rgba(image), image.mode)
@@ -757,8 +786,12 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
             target.thumbnail((limit, height), Image.Resampling.NEAREST)
             if target.size == small.size:
                 raise ValueError("thumbnail_sampling needs a larger preview. Increase max_px or reduce thumbnail size.")
-            small = small.transform(target.size, Image.Transform.EXTENT, (0, 0, *small.size),
-                                    resample=Image.Resampling.BILINEAR)
+            stress = small.transform(target.size, Image.Transform.EXTENT, (0, 0, *small.size),
+                                     resample=Image.Resampling.BILINEAR)
+            if request.sampling == "compare":
+                small.thumbnail((limit, height), Image.Resampling.LANCZOS)
+                return _sampling_comparison(small, stress)
+            small = stress
         else:
             small.thumbnail((limit, height), Image.Resampling.LANCZOS)
         info = {"width": small.width, "height": small.height}
@@ -785,13 +818,9 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
         if grayscale:
             small = small.convert("LA")  # Keep alpha, including at antialiased edges.
             info["grayscale"] = True
-        buffer = io.BytesIO()
         if only:
             small.info.clear()  # A first read should carry pixels alone, even at native size.
-        small.save(buffer, format="PNG")
-        return info, {
-            "data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png",
-        }
+        return info, _thumbnail_png(small)
 
 
 def _distinct_shape_ids(ids) -> bool:
@@ -2247,10 +2276,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if not result.get("_images"):
                 if only:
                     raise ValueError("thumbnail_only requires preview pixels. Refresh the canvas.")
+                if thumbnail.sampling:
+                    raise ValueError("thumbnail_sampling requires preview pixels. Refresh the canvas.")
                 return result
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], thumbnail)
             if pair:
                 info, image = pair
+                if thumbnail.sampling == "compare":
+                    return {"thumbnail": info, "_images": image}
                 if only:
                     # Omit the overview and source metadata that could cue the transcription.
                     return {"thumbnail": info, "thumbnail_only": True, "_images": [image]}
@@ -3294,10 +3327,12 @@ SPECS: dict[str, dict] = {
              "With thumbnail_only=true, blur the opaque thumbnail to inspect large masses of light and color. "
              "Gaussian radius is 1/40 of the shorter edge, minimum 1 px. Compare with a normal read at the same size. "
              "Optional grayscale. Use separately from other simulations. Returns thumbnail.squint=true."},
-         "thumbnail_sampling": {"type": "string", "enum": ["bilinear"], "description":
-             "For fine patterns compare a normal thumbnail with single-pass bilinear sampling at the same size. "
-             "Use thumbnail_only=true, opaque artwork and a larger source preview. No other simulation or grayscale. "
-             "Returns thumbnail.sampling. Inspect for false bands or ripples, not a prediction of a specific display."},
+         "thumbnail_sampling": {"type": "string", "enum": ["bilinear", "compare"], "description":
+             "With thumbnail_width or thumbnail_px on larger opaque previews, use bilinear with thumbnail_only=true "
+             "for one stress image. Or use compare without thumbnail_only for two thumbnails instead of the overview "
+             "(normal then bilinear). thumbnail.peak_box_px is the most different grid cell [left,top,right,bottom) "
+             "in thumbnail pixels, null if identical. peak_rgb_mae is its mean absolute RGB difference (0–255) "
+             "before JPEG. Check texture and edges visually. No other simulation or grayscale."},
          "thumbnail_spread": {"type": "string", "enum": ["dark", "light"], "description":
              "With thumbnail_only=true on opaque artwork, expand dark or light marks by one thumbnail pixel "
              "in grayscale to reveal fragile gaps. Returns thumbnail.spread. Use separately from other "
