@@ -178,6 +178,7 @@ async def test_shared_html_navigation_guidance(bot_client):
     assert local["description"] == external["description"]
     assert all(term in local["description"] for term in ("a[data-nav]", "link.hash", "about:srcdoc#"))
     assert all(term in local["description"] for term in ("device-width", "primary action", "untested steps"))
+    assert all(term in local["description"] for term in ('type="button"', "reportValidity()", "in-memory state"))
 
 
 async def test_external_tool_send_refused_while_mcp_off(bot_client):

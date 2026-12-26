@@ -3651,6 +3651,9 @@ SPECS: dict[str, dict] = {
         "When interactive testing is available, check the narrow layout for horizontal overflow, "
         "follow the primary action through a safe local preview and back, and verify selected values persist. "
         "Placement alone does not verify interaction. Report untested steps. "
+        'Preview runs scripts but blocks form submission. For local actions use type="button" with click handlers, '
+        'validate inputs with reportValidity() and support Enter in single-line inputs. '
+        'Browser storage can be unavailable in preview. Keep in-memory state and label temporary changes. '
         'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
         'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
         'instead of matching raw href. Keep focus and aria-current in sync with the destination. '
