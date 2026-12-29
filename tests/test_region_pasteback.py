@@ -306,3 +306,32 @@ async def test_189_edit_sends_no_quality_and_quote_equals_medium_charge(curated,
     assert sent == (model or SUNBURST)
     assert "quality" not in payload and all("quality" not in q for q in seen)
     assert est["source"] == "quote" and est["price"] == pytest.approx(0.039) == price(payload)
+
+
+@pytest.mark.parametrize("orientation,y", [(6, 40), (2, 4)])
+async def test_region_uses_display_coordinates(orientation, y, monkeypatch):
+    photo = Image.fromarray(noise(32, 64))
+    exif = photo.getexif()
+    exif[274] = orientation
+    buf = io.BytesIO()
+    photo.save(buf, "JPEG", exif=exif.tobytes())
+    with Image.open(io.BytesIO(buf.getvalue())) as stored:
+        raw = np.asarray(stored)
+    visible = np.rot90(raw, -1) if orientation == 6 else np.fliplr(raw)
+    inputs = {"image": put("camera.jpg", buf.getvalue()), "model": SUNBURST,
+              "mask": put("brush.png", comfy_mask(12, 16, (2, 1, 8, 4))),
+              "paste": {"x": 5, "y": y, "w": 16, "h": 12}}
+
+    async def check_crop(sub):
+        with Image.open(folder_paths.get_annotated_filepath(sub["image"])) as crop:
+            assert np.array_equal(np.asarray(crop), visible[y:y + 12, 5:21])
+        return "oriented"
+
+    monkeypatch.setattr(wavespeed, "submit", check_crop)
+    group = await wavespeed._submit_paste(inputs)
+    job = wavespeed._jobs.pop(group)
+    result = wavespeed.paste_result(job["orig"], job["mask"], job["box"], png(np.zeros((12, 16, 3))))
+    expected = visible.copy()
+    expected[y + 1:y + 5, 7:15] = 0
+    with Image.open(io.BytesIO(result)) as output_image:
+        assert np.array_equal(np.asarray(output_image), expected)
