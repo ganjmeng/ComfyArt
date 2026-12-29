@@ -1237,6 +1237,23 @@ export function skillEditToolHint(skill: Pick<Skill, 'id' | 'name'>): string {
 /** #705: marker the agent loop treats as a hard stop (bot/agent_loop.py NON_RETRYABLE_MARK). */
 export const SKILL_NON_RETRYABLE = '[non-retryable]'
 
+// Only fixed hints may reach the agent. A local file diagnostic can include arbitrary bundle text.
+const SKILL_READ_HINTS = {
+  empty: `${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`,
+  unknown: 'unknown skill — use skill action="list" with query to find an installed id',
+  file: 'Skill file not found. Use skill action="resources" with the installed id, then read an exact listed path.',
+  directory: `${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`,
+  metadata: 'Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.',
+}
+
+export class SkillReadError extends Error {
+  readonly hint: string
+  constructor(reason: keyof typeof SKILL_READ_HINTS, detail?: string) {
+    super(detail ?? SKILL_READ_HINTS[reason])
+    this.hint = SKILL_READ_HINTS[reason]
+  }
+}
+
 /** #960: offsets refer to the original UTF-16 text, including for bundled files. */
 export const SKILL_READ_PAGE = 3000
 export const SKILL_READ_MAX_PAGE = 3000
@@ -1286,7 +1303,7 @@ function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, f
   const fullPage = at(largestEnd)
   if (skillReadFits(fullPage)) return fullPage
   if (!skillReadFits(at(smallestEnd))) {
-    throw new Error('Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.')
+    throw new SkillReadError('metadata')
   }
   let low = smallestEnd
   let high = largestEnd - 1
@@ -1357,7 +1374,7 @@ function skillDirectoryPage<T>(
   }
   const page = response(items)
   if (!skillReadFits(page) || (page.has_more && !items.length)) {
-    throw new Error(`${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`)
+    throw new SkillReadError('directory')
   }
   return page
 }
@@ -1407,7 +1424,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.
   if (!id && !(typeof args.name === 'string' && args.name.trim())) {
-    throw new Error(`${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`)
+    throw new SkillReadError('empty')
   }
   // #733: a read resolves by id OR display name (either field); hiding (#673) only affects entry points / pick-lists,
   // never the agent's own read by id or name.
@@ -1420,7 +1437,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const match = skills.find((s) => keys.includes(s.name))
       ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
     if (!match) {
-      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
+      throw new SkillReadError('unknown')
     }
     skill = match
   }
@@ -1440,7 +1457,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       const { w, h } = await mediaMeta(viewUrl(ref), 'image')
       return { ...result, source_width: w, source_height: h }
     }
-    if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
+    if (!files.includes(path)) throw new SkillReadError('file', `skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
     const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
     const fields = { ...identity, path: args.path }
     const whole = { ...fields, content }
