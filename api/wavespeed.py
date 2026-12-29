@@ -2267,10 +2267,26 @@ def composite(dest, src, x: int, y: int, m):
     return out
 
 
+def _edit_orientation(img) -> int:
+    # Canvas masks use display coordinates. Skip untagged PNGs so checking
+    # the box during estimation does not force a full pixel decode.
+    if img.format == "TIFF" or (img.format == "PNG" and "exif" not in img.info):
+        return 1
+    return img.getexif().get(274, 1)
+
+
+def _edit_rgb(data: bytes):
+    from PIL import Image, ImageOps
+    with Image.open(io.BytesIO(data)) as img:
+        if _edit_orientation(img) in range(2, 9):
+            return ImageOps.exif_transpose(img).convert("RGB")
+        return img.convert("RGB")
+
+
 def _rgb(data: bytes, size: tuple[int, int] | None = None):
     import numpy as np
     from PIL import Image
-    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img = _edit_rgb(data)
     if size and img.size != size:
         img = img.resize(size, Image.BICUBIC)  # ImageScale bicubic
     return np.asarray(img).copy()
@@ -2314,7 +2330,7 @@ async def clipped_paste(inputs: dict) -> tuple[dict, dict, bytes]:
     orig = await _source_bytes(str(inputs.get("image") or ""))
     from PIL import Image
     with Image.open(io.BytesIO(orig)) as img:
-        W, H = img.size
+        W, H = img.size[::-1] if _edit_orientation(img) in (5, 6, 7, 8) else img.size
     clipped = clip_box(box, W, H)
     if not clipped:
         raise WaveSpeedError("region edit: the selection box is outside the image", 400)
@@ -2351,9 +2367,8 @@ async def _submit_paste(inputs: dict) -> str:
     if bbox(m) is None:
         raise WaveSpeedError("region edit: the selection is empty", 400)
     mask = mask_png(m)
-    from PIL import Image
-    with Image.open(io.BytesIO(orig)) as img:
-        crop = img.convert("RGB").crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+    with _edit_rgb(orig) as img:
+        crop = img.crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
         buf = io.BytesIO()
         crop.save(buf, format="PNG")
     sub = {**region_inputs(inputs, box), "image": _save_input(buf.getvalue(), "crop")}
