@@ -3126,6 +3126,10 @@ class LocalLlmProvider(AgentProvider):
             skill_cache.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
+                # A browser write can land even if its reply times out. Invalidate at dispatch,
+                # after the admission checks, keeping crop baselines for before/after comparisons.
+                if viewed_canvas is not None and not cached and _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+                    viewed_canvas.clear()
                 if cached:
                     # #960: a silent replay looked like fresh content, so the model re-read the same
                     # page. Say it is cached and name the recovery path instead.
@@ -3176,11 +3180,8 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
-                viewed_canvas.clear()
+        if viewed_canvas is not None and view_key and images and successful_tool:
+            viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
