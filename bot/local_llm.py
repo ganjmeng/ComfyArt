@@ -604,7 +604,7 @@ def _canvas_page(text: str, offset: int) -> str | None:
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
-def _compact_wait_result(text: str) -> Optional[str]:
+def _compact_wait_result(text: str, *, final: bool = False) -> Optional[str]:
     """Keep the whole batch parseable for model, placement and goal checks."""
     data = _json_obj(text)
     if not data or not isinstance(data.get("results"), list):
@@ -619,6 +619,31 @@ def _compact_wait_result(text: str) -> Optional[str]:
             del item["prompt"]
             item["prompt_omitted"] = True
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+
+    if not final:
+        return None  # Withdraw the optional review step first.
+
+    # The editor repeats its verbatim relay instruction on each error. Share
+    # only that instruction, never the messages, billing flags or size notes.
+    errors = [r for r in data["results"] if isinstance(r, dict) and r.get("status") == "error"]
+    if len(errors) < 2 or "error_note" in data:
+        return None
+    note = errors[0].get("note")
+    # Match src/wsErrors.ts RELAY_NOTE exactly. Other notes may be job-specific.
+    if note != ("user_message is already in the user's language; reply with it word for word (keep any link), "
+                "do not paraphrase or quote a raw error"):
+        return None
+    if not all(r.get("note") == note and isinstance(r.get("user_message"), str)
+               and r["user_message"] and r["user_message"] == r.get("error") for r in errors):
+        return None
+    for row in errors:
+        del row["note"]
+    data["error_note"] = note
+    # Recovering a previously unreadable batch must not enable another paid submit.
+    data["fallback_blocked"] = True
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
 
@@ -631,7 +656,7 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     if len(text) <= TOOL_RESULT_CAP:
         return text
     if _tool_base(name) == "wait_generation":
-        packed = _compact_wait_result(text)
+        packed = _compact_wait_result(text, final=True)
         if packed is not None:
             return packed
     if _tool_base(name) == "get_canvas":
