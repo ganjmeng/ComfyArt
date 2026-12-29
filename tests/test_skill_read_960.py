@@ -416,3 +416,61 @@ def test_long_wait_preserves_batch_receipts_and_goal_counts():
               {"type": "tool_result", "name": "wait_generation", "text": text}]
     sc = check("生成四张海报", blocks)
     assert (sc.generated, sc.placed, sc.pending, sc.missing) == (3, 3, 0, 1)
+
+
+@pytest.mark.parametrize("review", ["ON", "OFF"])
+async def test_mixed_wait_keeps_placed_outputs_and_verbatim_errors(monkeypatch, review):
+    from types import SimpleNamespace
+
+    from ComfyArt.bot.generation_bind import annotate_wait_generation_results
+    from ComfyArt.bot.local_llm import LocalLlmProvider, model_call_failed
+    from ComfyArt.bot.providers import TurnHandle
+    from ComfyArt.bot.run_budget import void_ids
+    from ComfyArt.bot.self_check import check
+
+    relay = ("user_message is already in the user's language; reply with it word for word (keep any link), "
+             "do not paraphrase or quote a raw error")
+    ids = [f"shape:{i:020d}" for i in range(8)]
+    rows = []
+    for i, job in enumerate(ids):
+        if i in (1, 4, 7):
+            rows.append(dict(id=job, status="done", placed=True, generation_succeeded=True, delivered=1,
+                             shapes=[f"shape:poster{i}"], urls=[f"/api/view?filename=poster{i}.png&type=output"],
+                             delivered_size={"width": 960, "height": 1280}))
+            continue
+        message = ("The task timed out and may have been charged about $0.10. Retrying may charge again.\n\n"
+                   f"Task ID: `{i:032d}` (include it in feedback or refund requests)")
+        if i == 3:
+            message = "Payment refunded. See https://example.org/credits"
+        rows.append(dict(id=job, status="error", error=message, user_message=message,
+                         charged=True, refunded=i == 3, note=relay))
+    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 8}},
+              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": ids})}]
+    payload = annotate_wait_generation_results({"status": "done", "results": rows}, blocks)
+
+    async def wait(*args):
+        return json.dumps(payload)
+
+    events = []
+
+    async def emit(event):
+        events.append(event)
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    monkeypatch.setattr(provider, "_wait_stage_done", wait)
+    turn = SimpleNamespace(chat_id="c", mcp_endpoint="", user_text=f"[Review: {review}]\n\nGenerate 8 posters")
+    item = dict(name="wait_generation", args={"ids": ids}, id="w", skill_key="", cached=False)
+    [reply] = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+                                       done=[], lang="en", skill_cache={}, llm_model="local")
+    text = reply["content"]
+    assert events[-1].text == text
+    assert len(text) <= TOOL_RESULT_CAP
+    receipt = json.loads(text)
+    assert receipt["error_note"] == relay and receipt["fallback_blocked"] is True
+    assert all(f"shape:poster{i}" in receipt["refs_hint"] for i in (1, 4, 7))
+    assert receipt["results"] == [{k: v for k, v in row.items() if k != "note"} for row in rows]
+    assert void_ids(text) == void_ids(payload) == [ids[3]]
+    assert model_call_failed("wait_generation", {}, text) is None
+    blocks.append({"type": "tool_result", "name": "wait_generation", "text": text})
+    sc = check("Generate 8 posters", blocks)
+    assert (sc.generated, sc.placed, sc.pending, sc.missing) == (3, 3, 0, 5)
