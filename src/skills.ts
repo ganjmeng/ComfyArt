@@ -977,13 +977,31 @@ async function loadSkillDefinitions(folders: Map<string, string[]>, keys?: strin
   return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS.filter((s) => !keys || keys.includes(s.id))]
 }
 
+/** Reopen one selection without loading every installed package's resources.
+ * Legacy messages only have a name. Require a unique definition.
+ * An explicit ID must never fall back to another installation by name. */
+export async function loadSelectedSkill(id?: string, legacyName?: string): Promise<Skill | undefined> {
+  if (!id && !legacyName) return
+  const folders = await installedSkillFolders()
+  if (!id) {
+    const matches = (await loadSkillDefinitions(folders)).filter(s => s.name === legacyName)
+    if (matches.length !== 1) return
+    const [match] = matches
+    if (!match.custom) return match
+    id = match.id
+  }
+  const paths = folders.get(id)
+  if (paths) return (await readSkill(id, paths)) ?? undefined
+  return BUILTIN_SKILLS.find(s => s.id === id)
+}
+
 export async function loadSkills(): Promise<Skill[]> {
   const folders = await installedSkillFolders()
   const custom = await Promise.all([...folders].map(([id, paths]) => readSkill(id, paths)))
   return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS]
 }
 
-/** #673 — what pickers show (home, Skills page, + menu, / picker, agent list). Lookups by id keep using loadSkills(). */
+/** #673 — what pickers show (home, Skills page, + menu, / picker, agent list). Direct lookups use loadSelectedSkill(). */
 export async function loadListedSkills(): Promise<Skill[]> {
   return listedSkills(await loadSkills())
 }

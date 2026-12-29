@@ -86,4 +86,27 @@ assert.equal(looseRefsAtom.get()[0].referenceKey, 'prepared-portrait', 'a remove
 attachProjectReference(alternative)
 assert.equal(looseRefsAtom.get()[0].referenceKey, 'prepared-style', 'a reference card can explicitly switch purpose')
 
+// Regenerate reads the message, even if the board, a shape's source or its purpose changed.
+const replayEditor = Object.assign(editorWith([image('new', contrast)]), {
+  getShape: (id: string) => [image('replaced', contrast), listed].find((shape) => shape.id === id),
+})
+const replay = { chat_id: 'saved', blocks: [
+  { type: 'image', shape: 'shape:removed', url: palette },
+  { type: 'image', shape: 'loose:0', url: portrait, notes: 'Match the fabric only.' },
+  { type: 'image', shape: 'shape:replaced', url: portrait, notes: 'Match the buttons.' },
+  { type: 'image', shape: listed.id, url: tones },
+] }
+await sendToAgent(replayEditor, 'Original references', [], null, [], [], '', { replay })
+const restored = sent.at(-1)!
+assert.deepEqual(restored.refs.map(({ id, src, notes }) => [id, src, notes]), [
+  ['loose:1', palette, undefined], ['loose:0', portrait, 'Match the fabric only.'],
+  ['loose:2', portrait, 'Match the buttons.'], [listed.id, tones, undefined],
+])
+assert.doesNotMatch(restored.context ?? '', /Linked reference frame/)
+await sendToAgent(replayEditor, 'Original text only', [], null, [], [], '', { replay: { ...replay, blocks: [] } })
+assert.deepEqual(sent.at(-1)!.refs, [])
+await assert.rejects(sendToAgent(replayEditor, 'Missing source', [], null, [], [], '', {
+  replay: { ...replay, blocks: [{ type: 'image', shape: listed.id }] },
+}), /referenceUnavailable/)
+
 process.stdout.write('Linked frame reference order and exact original count verified\n', () => process.exit(0))

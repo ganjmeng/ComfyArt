@@ -57,9 +57,11 @@ def test_skill_branch_restores_composer_only_never_canvas() -> None:
     assert "generateDirect" not in body
     assert "extraRefsAtom" not in body
     assert "refreshBot" not in body
-    # hidden + visible share this branch (attachSkill then return)
-    assert "if (skill && !attachSkill(skill)) rememberHiddenSkillId(skill.id)" in body
-    assert "e2eHiddenSkillIds" in body and "attachSkillForLink" in body
+    # Both links and restored drafts must honor hidden skills and the exact selector.
+    assert "attachSkillForLink(skill," in body
+    assert "e2eHiddenSkillIds().has(skill.id)" in SESSION and "rememberHiddenSkillId(skill.id, presetId)" in SESSION
+    assert "attachDraftSkill(skill, presetId)" in SESSION
+    assert "attachSkillForLink(found, state.presetId)" in SESSION
     assert re.search(r"^\s*return$", body, re.M)
 
 
@@ -70,7 +72,7 @@ def test_non_skill_paths_still_place_on_canvas() -> None:
     tools = HANDOFF[HANDOFF.index("if (isHomeTool(tool))"):HANDOFF.index("agentModeAtom.set(mode)")]
     assert "openHomeTool(editor, tool, refs)" in tools
     rest = HANDOFF[HANDOFF.index("const shapes = await placeRefs(editor, refs)"):]
-    assert "sendToAgent(editor, text, shapes as TLImageShape[], skill)" in rest
+    assert "sendToAgent(editor, text, shapes as TLImageShape[], null)" in rest
     assert "generateDirect(" in rest
 
 

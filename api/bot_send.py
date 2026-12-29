@@ -1,11 +1,12 @@
 import asyncio
+import re
 from typing import Optional
 
 from . import chat_store
 from .bot_docs import DOC_ERRORS, document_line, read_document
 from .bot_media import ATTACH_MAX_COUNT, MEDIA_ERRORS, SHEET_FRAMES, ImageUnreadable, PlannerPixelOverflow, render_attachment
 from .bot_turns import (ACTIVE_TURNS, QUEUED, begin_turn, broadcast,
-                        format_ref_lines)
+                        format_ref_lines, reference_note_fields)
 
 
 def _strings(raw, name: str) -> list[str]:
@@ -28,9 +29,8 @@ def parse_refs(raw) -> list[dict]:
         ref = {"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
                "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
                "transcript": str(item.get("transcript") or "")}
-        notes = item.get("notes")
-        if ref["kind"] == "image" and isinstance(notes, str) and notes.strip():
-            ref["notes"] = notes.strip()[:1000]
+        if ref["kind"] == "image":
+            ref.update(reference_note_fields(item))
         refs.append(ref)
     return refs
 
@@ -59,6 +59,11 @@ def parse_kits(raw) -> list[dict]:
             raise ValueError(f"kits[{i}] needs name")
         kits.append({"name": item["name"], "description": str(item.get("description") or ""),
                      "images": _strings(item.get("images"), f"kits[{i}].images")})
+        if "kit_revision" in item:
+            revision = item["kit_revision"]
+            if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{64}", revision):
+                raise ValueError(f"kits[{i}] has invalid kit_revision")
+            kits[-1]["kit_revision"] = revision
     return kits
 
 

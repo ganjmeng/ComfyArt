@@ -116,6 +116,16 @@ async function main() {
   })
   const unrelatedIndex = `${folder(first)}/images.json`
   skillFiles.set(unrelatedIndex, 'invalid JSON')
+  const { loadSelectedSkill } = await import('../../src/skills')
+  const offset = textReads.length
+  const selected = await loadSelectedSkill(second, 'Identity kit')
+  assert.equal(selected?.id, second)
+  assert.equal(selected?.files?.[textPath], 'Use warm white type.')
+  assert.equal(selected?.images?.[path], JSON.parse(skillFiles.get(imageIndex)!)[path])
+  assert.ok(textReads.slice(offset).every(p => p.startsWith(folder(second) + '/')))
+  assert.equal(await loadSelectedSkill('missing-id', 'Identity kit'), undefined)
+  assert.equal(await loadSelectedSkill(undefined, 'Identity kit'), undefined)
+  await assert.rejects(loadSelectedSkill(first), SyntaxError)
   assert.deepEqual(await skillTool({ action: 'resources', id: second, limit: 1 }), page)
   const canvasCopy = await place({ ...args, skill_image: undefined, id })
   assert.equal(shapes.get(canvasCopy.id).props.assetId, shape.props.assetId)

@@ -49,6 +49,8 @@
   "agent.directLabel": "{0} · {1}",
   "agent.smartStoryboardFailedPleaseTry": "智能分镜失败，请重试",
   "agentPanel.agentIsNotEnabledYet": "Agent 还没有开启",
+  "agentPanel.presetUnavailable": "原模板已不可用，请重新选择模板后再生成。",
+  "agentPanel.referenceUnavailable": "无法确认原参考素材，请重新选择后再生成。",
   "agentPanel.chatHistory": "历史对话",
   "agentPanel.collapseChat": "收起对话区",
   "agentPanel.createChat": "新建对话",

@@ -266,3 +266,206 @@ async def test_e2e_725_last_link_wins_plain_home_then_project(app_url, mock_ws, 
         assert after["loose"] == 0 and after["chip"] == 0, after
         await _shot(pg, "06-skill-then-home-project-refresh2")
         await browser.close()
+
+
+async def test_e2e_725_preset_survives_reload_before_first_send(app_url, mock_ws, fake_agent, monkeypatch):  # noqa: F811
+    from urllib.parse import parse_qs, urlencode, urlsplit
+
+    from ComfyArt.api import bot
+
+    monkeypatch.setattr(bot, "list_providers", lambda: [fake_agent])
+    skill_id, preset_id = "character-sheet-design", "outfit"
+    old_value = "Cellist in a charcoal coat."
+    new_value = "Cellist in a plum raincoat."
+    old_draft = f"Character information: {old_value}"
+    new_draft = f"Character information: {new_value}"
+    query = urlencode({
+        "project": "p725outfit", "new": "1", "skill": skill_id, "preset": preset_id, "ask": old_draft,
+    })
+    origin = urlsplit(app_url).netloc
+
+    def is_send(request):
+        return request.method == "POST" and urlsplit(request.url).path.endswith("/send")
+
+    async with pw.async_playwright() as p:
+        browser = await p.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+            await context.route("**/*", lambda route: route.continue_()
+                                if urlsplit(route.request.url).netloc == origin else route.abort())
+            pg = await context.new_page()
+            await pg.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            sends = []
+            pg.on("request", lambda request: sends.append(request) if is_send(request) else None)
+            composer = pg.locator(".ca-composer__input")
+            await pg.goto(f"{app_url}?{query}")
+            await pw.expect(composer).to_have_value(old_draft, timeout=30_000)
+            assert "preset" not in parse_qs(urlsplit(pg.url).query)
+
+            await pg.reload(wait_until="domcontentloaded")
+            await pg.locator(".lm-loader").wait_for(state="hidden", timeout=30_000)
+            await pw.expect(pg.get_by_test_id("composer-skill-chip")).to_be_visible(timeout=30_000)
+            await pw.expect(composer).to_have_value(old_draft)
+            await composer.fill(new_draft)
+            send = pg.locator('button[data-slot="send"]')
+            await pw.expect(send).to_be_enabled(timeout=12_000)
+            assert sends == []
+            async with pg.expect_request(is_send) as sent:
+                await send.click()
+            payload = (await sent.value).post_data_json
+            assert payload["skill_id"] == skill_id
+            assert payload["text"] == new_draft
+            assert payload["preset"]["id"] == preset_id
+            prompt = payload["preset"]["prompt"]
+            assert "variant sheet" in prompt and new_value in prompt
+            assert old_value not in prompt and "{{" not in prompt
+            assert mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            await browser.close()
+
+
+async def test_e2e_725_removed_preset_keeps_draft_without_base_skill(app_url, mock_ws, fake_agent):  # noqa: F811
+    _write_refs()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p)
+        try:
+            sends = []
+            pg.on("request", lambda r: sends.append(r.url) if r.method == "POST" else None)
+            await pg.goto(app_url + "?project=p725gone&new=1&skill=character-sheet-design"
+                          + f"&preset=removed-preset&ask={DRAFT}{_ref_qs(1)}")
+            for visit in range(2):
+                if visit:
+                    await pg.reload(wait_until="domcontentloaded")
+                await _ready(pg)
+                await pw.expect(pg.locator(NOTICE)).to_contain_text(LOC["zh"]["agentPanel.presetUnavailable"])
+                state = await _state(pg)
+                assert state["chip"] == 0 and state["draft"] == DRAFT and state["loose"] == 1
+            assert not _auto_sends(sends)
+            assert mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            await browser.close()
+
+
+async def test_e2e_725_uninstalled_skill_keeps_selection_and_roles_until_dismissed(app_url, mock_ws, fake_agent):  # noqa: F811
+    _write_refs()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p)
+        try:
+            key = "comfyart.skillLinkRestore.p725offline"
+            await pg.goto(app_url + "?project=p725offline&new=1&skill=missing-inkfold&preset=reserve"
+                          + f"&ask={DRAFT}{_ref_qs(1)}&refRole=Keep%20seal")
+            await _ready(pg)
+            await pw.expect(pg.locator(NOTICE)).to_be_visible()
+            await pg.locator(".ca-composer__input").fill("New date")
+            await pg.wait_for_function("key => JSON.parse(sessionStorage.getItem(key))?.draft === 'New date'", arg=key)
+            await pg.reload(wait_until="domcontentloaded")
+            await _ready(pg)
+            saved = await pg.evaluate("key => JSON.parse(sessionStorage.getItem(key))", key)
+            assert (saved["skillId"], saved["presetId"], saved["refs"][0]["notes"]) == ("missing-inkfold", "reserve", "Keep seal")
+            state = await _state(pg)
+            assert state["draft"] == "New date" and state["chip"] == state["canvas"] == 0
+            await pg.get_by_test_id("skill-hidden-notice-close").click()
+            await pg.wait_for_function("key => JSON.parse(sessionStorage.getItem(key))?.skillId === null", arg=key)
+            assert mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            await browser.close()
+
+
+async def test_725_edit_while_retrying_providers_keeps_skill_and_references(app_url, mock_ws, fake_agent, monkeypatch):
+    import asyncio
+    from urllib.parse import urlsplit
+
+    from ComfyArt.api import bot
+
+    monkeypatch.setattr(bot, "list_providers", lambda: [fake_agent])
+    _write_refs()
+    waiting, release = asyncio.Event(), asyncio.Event()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p)
+        try:
+            origin = urlsplit(app_url).netloc
+            await pg.context.route("**/*", lambda route: route.continue_()
+                                   if urlsplit(route.request.url).netloc == origin else route.abort())
+
+            async def delayed(route):
+                waiting.set()
+                await release.wait()
+                await route.continue_()
+
+            status = "**/comfyart/bot/status*"
+            await pg.route(status, lambda route: route.fulfill(status=503, json={"error": "offline"}))
+            await pg.goto(app_url + f"?project=p725edit&new=1&skill=yingzao&mode=agent&ask={DRAFT}{_ref_qs(1)}")
+            await _ready(pg)
+            await pg.unroute(status)
+            await pg.route(status, delayed)
+            sends = []
+            pg.on("request", lambda r: sends.append(r) if r.url.endswith("/send") else None)
+            button = pg.locator('button[data-slot="send"]')
+            await button.click()
+            await asyncio.wait_for(waiting.wait(), 5)
+            await pg.locator(".ca-composer__input").fill("Revised date")
+            async with pg.expect_response(status) as pending:
+                release.set()
+            await (await pending.value).finished()
+            await pg.evaluate("() => new Promise(requestAnimationFrame)")
+            state = await _state(pg)
+            assert not sends and state["draft"] == "Revised date" and state["chip"] == state["loose"] == 1
+            async with pg.expect_request("**/send") as sent:
+                await button.click()
+            body = (await sent.value).post_data_json
+            assert body["text"] == "Revised date" and body["skill_id"] == "yingzao" and len(body["refs"]) == 1
+            assert len(sends) == 1 and mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            release.set()
+            await browser.close()
+
+
+async def test_725_late_chat_creation_cannot_redirect_skill_brief(app_url, mock_ws, fake_agent, monkeypatch):
+    import asyncio
+    from urllib.parse import urljoin
+
+    from ComfyArt.api import bot
+
+    monkeypatch.setattr(bot, "list_providers", lambda: [fake_agent])
+    _write_refs()
+    waiting, release = asyncio.Event(), asyncio.Event()
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p, lang="en")
+        try:
+            project = "p725late"
+            endpoint = urljoin(app_url, "/api/comfyart/bot/chats")
+            target = await pg.request.post(endpoint, data={
+                "project": project, "title": "Other draft", "provider": fake_agent.id,
+            })
+            assert target.ok
+            await pg.goto(app_url + f"?project={project}&new=1&skill=yingzao&mode=agent&ask={DRAFT}{_ref_qs(1)}")
+            await _ready(pg)
+
+            async def hold_creation(route):
+                if route.request.method != "POST":
+                    return await route.continue_()
+                response = await route.fetch()
+                waiting.set()
+                await release.wait()
+                await route.fulfill(response=response)
+
+            sends = []
+            pg.on("request", lambda r: sends.append(r.url) if r.url.endswith("/send") else None)
+            await pg.route(endpoint, hold_creation)
+            await pg.locator('button[data-slot="send"]').click()
+            await asyncio.wait_for(waiting.wait(), 5)
+            await pg.get_by_title("Chat History", exact=True).click()
+            await pg.locator(".ca-history__item").get_by_text("Other draft", exact=True).click()
+            composer = pg.locator(".ca-composer__input")
+            await composer.fill("New brief")
+            async with pg.expect_response(endpoint) as pending:
+                release.set()
+            await (await pending.value).finished()
+            await pg.evaluate("() => new Promise(requestAnimationFrame)")
+            await pw.expect(composer).to_have_value("New brief")
+            await pg.get_by_title("Chat History", exact=True).click()
+            await pw.expect(pg.locator('.ca-history__item[data-on="true"]')).to_contain_text("Other draft")
+            assert not sends and mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            release.set()
+            await browser.close()

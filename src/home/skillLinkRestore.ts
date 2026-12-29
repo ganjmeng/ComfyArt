@@ -9,6 +9,8 @@ export interface SkillLinkRestore {
   draft: string
   refs: LooseRef[]
   skillId: string | null
+  /** Only the selector. Resolve the current template and interpolate the edited draft at send time. */
+  presetId?: string
 }
 
 export function skillLinkStoreKey(project: string): string {
@@ -44,7 +46,7 @@ export function parseSkillLinkRestore(raw: string | null): SkillLinkRestore | nu
     const refs = dedupeLooseRefs(Array.isArray(v.refs) ? v.refs as LooseRef[] : [])
     const skillId = typeof v.skillId === 'string' && v.skillId ? v.skillId : null
     if (!draft && !refs.length && !skillId) return null
-    return { draft, refs, skillId }
+    return { draft, refs, skillId, ...templateSelection(skillId, v.presetId) }
   } catch {
     return null
   }
@@ -52,11 +54,7 @@ export function parseSkillLinkRestore(raw: string | null): SkillLinkRestore | nu
 
 /** Returns the JSON to store, or null when the state should be deleted. */
 export function encodeSkillLinkRestore(state: SkillLinkRestore): string | null {
-  const next: SkillLinkRestore = {
-    draft: state.draft ?? '',
-    refs: dedupeLooseRefs(state.refs ?? []),
-    skillId: state.skillId || null,
-  }
+  const next = replaceSkillLinkRestore(null, state)
   if (!next.draft && !next.refs.length && !next.skillId) return null
   return JSON.stringify(next)
 }
@@ -113,6 +111,10 @@ export function clearAllSkillLinkRestores(storage: Storage): void {
   } catch { /* private mode */ }
 }
 
+function templateSelection(skillId: string | null, presetId: unknown) {
+  return skillId && typeof presetId === 'string' && presetId.trim() ? { presetId } : {}
+}
+
 /** Replace (never append) so a second apply / refresh cannot grow the list. */
 export function replaceSkillLinkRestore(
   _prev: SkillLinkRestore | null,
@@ -122,5 +124,6 @@ export function replaceSkillLinkRestore(
     draft: incoming.draft ?? '',
     refs: dedupeLooseRefs(incoming.refs ?? []),
     skillId: incoming.skillId || null,
+    ...templateSelection(incoming.skillId, incoming.presetId),
   }
 }
