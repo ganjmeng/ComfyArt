@@ -6,7 +6,7 @@ import { MAX_VIEWS, viewsTo3d } from '../assetGen'
 import { booleanOp, type BoolOp } from '../booleans'
 import { openCanvasChat } from '../canvasChat'
 import { errorText, mediaAsset } from '../jobs'
-import { download, downloadUrl, exportPsd } from '../psd'
+import { download, exportPsd, originalMedia } from '../psd'
 import { VECTOR } from '../shapes/VectorShape'
 import { exportAtom } from './ExportDialog'
 import { Icons } from './icons'
@@ -80,14 +80,20 @@ export function MultiToolbar({ onError }: { onError: (msg: string) => void }) {
     : null
 
   const downloadAll = async () => {
+    // Validate the entire selection before starting any browser download.
+    const files: { blob: Blob; name: string }[] = []
+    const rest: TLShape['id'][] = []
     for (const s of shapes) {
       const asset = mediaAsset(editor, s)
-      if (asset) {
-        await downloadUrl(asset.props.src, asset.props.name || 'download')
-      }
+      if (asset) files.push(await originalMedia(asset))
+      else if ((s.props as { assetId?: string }).assetId) throw new Error(t('err.requestFailed', s.id))
+      else rest.push(s.id)
     }
-    const rest = shapes.filter((s) => !(s.props as { assetId?: string }).assetId).map((s) => s.id)
-    if (rest.length) download((await editor.toImage(rest, { format: 'png', background: false })).blob, `${name}.png`)
+    if (rest.length) {
+      const { blob } = await editor.toImage(rest, { format: 'png', background: false })
+      files.push({ blob, name: `${name}.png` })
+    }
+    for (const file of files) download(file.blob, file.name)
   }
 
   return (
