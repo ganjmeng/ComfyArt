@@ -270,6 +270,7 @@ ASK_USER_SCHEMA = {
                     "reviewed_artboards": {
                         "type": "boolean",
                         "description": "Bind this question’s choices to distinct native 1x export URLs from this chat. "
+                                       "Do not reuse identical PNG bytes within one question. "
                                        "For multiple native review questions, the answer includes reviewed_artboards keyed by question id. "
                                        "Use each question’s reviewed_artboard and reviewed_artboard_frame_id for its approved export.",
                     },
