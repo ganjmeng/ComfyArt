@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from ComfyArt.api import bot_asks, bot_turns, chat_store, reviewed_artboard
-from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.api.mcp_tools import bot_tools, canvas
 from ComfyArt.api.mcp_tools.bot_tools import question_result
 from ComfyArt.bot.providers import BotEvent
 from test_e2e_ask_card_960 import agent, no_paid_keys, ws_forward  # noqa: F401
@@ -62,9 +62,8 @@ def exports_at(folder):
     return options, exports
 
 
-async def test_reviewed_artboards_bind_colliding_option_ids_by_question(monkeypatch, tmp_path):
+def bind_exports(monkeypatch, tmp_path, exports):
     review = reviewed_artboard
-    options, exports = exports_at(tmp_path)
     chat = {"user": "owner", "project": "review"}
     state = SimpleNamespace(message_id="m", blocks=[])
     for item in exports.values():
@@ -82,6 +81,28 @@ async def test_reviewed_artboards_bind_colliding_option_ids_by_question(monkeypa
     revisions = {e["id"]: {k: e[k] for k in ("width", "height", "content_revision")} for e in exports.values()}
     send = AsyncMock(return_value={"export_revisions": revisions})
     monkeypatch.setattr(review, "submit_command", send)
+    return state, send
+
+
+async def test_reviewed_artboards_reject_duplicate_png_before_asking(monkeypatch, tmp_path):
+    options, exports = exports_at(tmp_path)
+    (tmp_path / "b.png").write_bytes((tmp_path / "a.png").read_bytes())
+    exports["b"]["sha256"] = exports["a"]["sha256"]
+    state, _ = bind_exports(monkeypatch, tmp_path, exports)
+    monkeypatch.setattr(bot_tools, "bot_turn_state", lambda: ("chat", state))
+    monkeypatch.setattr(bot_tools, "_active_skill", lambda _: "")
+    ask = AsyncMock(return_value={"status": "dismissed"})
+    monkeypatch.setattr(bot_tools, "_await_ask", ask)
+
+    with pytest.raises(ValueError, match="identical PNG"):
+        await bot_tools.ask_user({"questions": [question(options, reviewed_artboards=True)]})
+    ask.assert_not_awaited()
+
+
+async def test_reviewed_artboards_bind_colliding_option_ids_by_question(monkeypatch, tmp_path):
+    review = reviewed_artboard
+    options, exports = exports_at(tmp_path)
+    state, send = bind_exports(monkeypatch, tmp_path, exports)
     first = question(options, reviewed_artboards=True, defaults=["b"])
     second = question([{**a, "image_url": b["image_url"]} for a, b in zip(options, reversed(options))],
                       id="detail", reviewed_artboards=True)

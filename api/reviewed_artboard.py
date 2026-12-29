@@ -64,6 +64,13 @@ async def pin_review(chat_id: str, spec: dict) -> None:
         pins = {option["id"]: by_url.get(option.get("image_url")) for option in question["options"]}
         if None in pins.values() or len({pin["id"] for pin in pins.values()}) != len(pins):
             raise ValueError("Review distinct 1x artboard exports from this chat")
+        # Independent exports can have different URLs and frame IDs but show
+        # the same PNG. Reusing a proposal in another question is intentional.
+        if len({pin["sha256"] for pin in pins.values()}) != len(pins):
+            raise ValueError(
+                f"Question {question['id']!r} has identical PNG previews. "
+                "Use different artboard exports or ask about text choices without reviewed_artboards."
+            )
         by_question[question["id"]] = pins
         pins_by_frame.update((pin["id"], pin) for pin in pins.values())
 
