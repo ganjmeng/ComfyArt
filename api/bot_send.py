@@ -1,4 +1,5 @@
 import asyncio
+import re
 from typing import Optional
 
 from . import chat_store
@@ -58,6 +59,11 @@ def parse_kits(raw) -> list[dict]:
             raise ValueError(f"kits[{i}] needs name")
         kits.append({"name": item["name"], "description": str(item.get("description") or ""),
                      "images": _strings(item.get("images"), f"kits[{i}].images")})
+        if "kit_revision" in item:
+            revision = item["kit_revision"]
+            if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{64}", revision):
+                raise ValueError(f"kits[{i}] has invalid kit_revision")
+            kits[-1]["kit_revision"] = revision
     return kits
 
 

@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
@@ -32,6 +34,14 @@ export interface LooseRef { src: string; name: string; notes?: string; reference
 export const looseRefsAtom = atom<LooseRef[]>('composer loose refs', [])
 export const agentModeAtom = atom<AgentMode>('agent mode', 'agent')
 export const kitsAtom = atom<LibraryItem[]>('agent kits', [])
+
+/** Bind the library entry and design inputs, independent of UI language, cover and default status.
+ * Image references are addresses, not a guarantee about bytes overwritten at the same URL. */
+export function kitRevision(kit: LibraryItem): string {
+  const { id, kind, name, description, colors, roles, fonts, logos, images } = kit
+  const snapshot = JSON.stringify([id, kind, name, description, colors, roles ?? [], fonts, logos ?? [], images])
+  return bytesToHex(sha256(new TextEncoder().encode(snapshot)))
+}
 
 export function availableDraftReferences(draft: LooseRef[], prepared: ProjectReference[]) {
   return draft.flatMap((ref) => {
@@ -184,6 +194,10 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   const replay = opts?.replay
   const linked = replay ? null : linkedKit(editor.getDocumentSettings().meta.brandKit)
   if (linked && !kits.some((k) => k.id === linked.id)) kits = [...kits, linked]
+  // Snapshot the matched kit before any asynchronous transcription.
+  const selectedKits = kits.map((k) => ({
+    name: k.name, description: describeItem(k), images: itemImages(k), kit_revision: kitRevision(k),
+  }))
   const prepared = replay ? [] : projectReferences(editor)
   const looseDraft = availableDraftReferences(opts?.loose ?? [], prepared)
   const resolveCanvasRef = (shape: RefShape) => {
@@ -275,7 +289,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     text,
     refs: sent,
     docs,
-    kits: kits.map((k) => ({ name: k.name, description: describeItem(k), images: itemImages(k) })),
+    kits: selectedKits,
     ...(skill ? { skill: skill.name, skill_id: skill.id } : {}),
     ...(preset ? { preset } : {}),
     memory: packed.memoryPrompt,

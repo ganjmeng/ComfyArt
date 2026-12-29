@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { atom, useValue, type Editor } from 'tldraw'
 
-import { draftAtom, sendToAgent, uploadRefs } from '../agent'
+import { draftAtom, kitRevision, sendToAgent, uploadRefs } from '../agent'
 import { BUILTIN_AGENT, NO_KEY_DETAIL, botEnabledAtom, branchFrom, chatIdAtom, chatsAtom, deleteChat, messagesAtom, openChat, providersAtom, type BotMessage } from '../bot'
 import { chatFrameOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
@@ -98,8 +98,13 @@ async function resend(editor: Editor, m: BotMessage) {
   }
   const kits = []
   for (const block of m.blocks.filter((b) => b.type === 'kit')) {
-    const matches = libraryAtom.get().filter((k) => k.name === block.name)
-    if (matches.length !== 1) throw new Error(t('agentPanel.referenceUnavailable'))
+    // A name alone cannot prove that a historical kit still has the same design inputs.
+    const matches = libraryAtom.get().filter((k) => k.name === block.name &&
+      kitRevision(k) === block.kit_revision)
+    if (matches.length !== 1) {
+      skillNoticeAtom.set(t('agentPanel.referenceUnavailable'))
+      return
+    }
     kits.push(matches[0])
   }
   const docs = m.blocks.filter((b) => b.type === 'file' && b.url).map((b) => ({ src: b.url!, name: b.name ?? '' }))

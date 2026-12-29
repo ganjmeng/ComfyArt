@@ -230,7 +230,8 @@ async def bot_send(request: web.Request) -> web.Response:
                        **({"name": r["name"]} if r["id"].startswith("loose:") and r["name"] else {}),
                        **reference_note_fields(r)} for r in refs]
     display_blocks += [{"type": "file", "url": d["src"], "name": d["name"]} for d in docs]
-    display_blocks += [{"type": "kit", "name": k["name"]} for k in kits]
+    display_blocks += [{"type": "kit", "name": k["name"],
+                        **({"kit_revision": k["kit_revision"]} if "kit_revision" in k else {})} for k in kits]
     # #491: display-only chip (技能创建器) — rendered like a skill chip in the bubble, not added to provider_text
     chip_name = str(body.get("chip") or "").strip()[:80]
     preset = body.get("preset")
