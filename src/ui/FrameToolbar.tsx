@@ -132,7 +132,7 @@ export function registerFrameRules(editor: Editor) {
 
 function frameFileName(name: string, mime: string, used: Set<string>) {
   const ext = mime === 'image/svg+xml' ? 'svg' : mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
-  const safe = name.normalize('NFC').replace(/[\\/:*?"<>|]/g, '_')
+  const safe = name.normalize('NFC').trim().replace(/[\\/:*?"<>|]/g, '_')
   const stem = safe.toLowerCase().endsWith(`.${ext}`) ? safe.slice(0, -ext.length - 1)
     : ext === 'jpg' ? safe.replace(/\.jpeg$/i, '') : safe
   let file = `${stem}.${ext}`
@@ -167,7 +167,9 @@ async function downloadChildren(editor: Editor, frame: TLFrameShape) {
 async function downloadZip(editor: Editor, frame: TLFrameShape) {
   const entries: Record<string, Uint8Array> = {}
   for (const f of await childFiles(editor, frame)) entries[f.name] = new Uint8Array(await f.blob.arrayBuffer())
-  download(new Blob([zipSync(entries, { level: 0 }) as BlobPart]), `${frame.props.name || t('common.artboard')}.zip`)
+  // ZIP encodes local wall time. Identical layers should yield identical archives after reopening.
+  const zip = zipSync(entries, { level: 0, mtime: new Date(1980, 0, 1) })
+  download(new Blob([zip as BlobPart]), `${frame.props.name || t('common.artboard')}.zip`)
 }
 
 export function framesOnPage(editor: Editor) {

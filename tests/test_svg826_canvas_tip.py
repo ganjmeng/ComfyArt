@@ -187,6 +187,7 @@ def test_frame_downloads_original_svg(browser, fixture_page):
     with ZipFile(grouped.value.path()) as z:
         assert z.namelist() == ["path.svg", "Mark.png", "mark-2.png"]
         assert [z.read(n) for n in z.namelist()] == [original, png, png]
+        assert {item.date_time for item in z.infolist()} == {(1980, 1, 1, 0, 0, 0)}
     page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(status=404, body="missing"))
     with page.expect_console_message(predicate=lambda msg: "请求失败（path.svg）" in msg.text):
         page.get_by_title("打包下载", exact=True).click()

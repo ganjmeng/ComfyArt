@@ -85,7 +85,7 @@ function place(editor: Editor) {
     if (q.has('groups')) {
       const groupId = createShapeId()
       editor.groupShapes([id, png('Mark.png', frame)], { groupId })
-      editor.groupShapes([groupId, png('mark.PNG', frame)])
+      editor.groupShapes([groupId, png(' mark.PNG ', frame)])
     }
     editor.select(frame)
   } else if (q.has('multi')) {
