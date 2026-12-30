@@ -55,7 +55,10 @@ async function main() {
   const all = (await directoryPages({}, listed)).flatMap((page) => page.skills)
   assert.deepEqual(all.filter((s) => s.custom).map((s) => [s.id, s.name]),
     ids.map((id) => [id, 'Identity kit']))
-  const page = await tool('resources', { action: 'resources', id: second, limit: 1 })
+  // A display name can also be an earlier package's folder id.
+  const selected = { id: second, name: first }
+  const page = await tool('resources', { action: 'resources', ...selected, limit: 1 })
+  assert.equal(page.id, second)
   assert.deepEqual(page.resources, [{ path: textPath, kind: 'text' }])
   assert.equal(page.next_offset, 1)
   const next = await skillTool({ action: 'resources', id: second, limit: 1, offset: page.next_offset }) as any
@@ -63,10 +66,10 @@ async function main() {
   assert.equal(next.next_offset, null)
   const alias = await tool('alias', { action: 'read', name: 'identity KIT' })
   assert.equal(alias.id, first)
-  const result = await tool('image', { action: 'read', id: second, path })
+  const result = await tool('image', { action: 'read', ...selected, path })
   assert.deepEqual([result.source_width, result.source_height], [2, 2])
   assert.deepEqual(result.skill_image, { id: second, path })
-  assert.equal((await tool('text', { action: 'read', id: second, path: textPath })).content, 'Use warm white type.')
+  assert.equal((await tool('text', { action: 'read', ...selected, path: textPath })).content, 'Use warm white type.')
 
   const frame = { id: 'shape:fr', type: 'frame', props: { w: 200, h: 200 } }
   const shapes = new Map<string, any>([[frame.id, frame]])

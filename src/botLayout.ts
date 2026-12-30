@@ -21,7 +21,7 @@ import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
-import { skillImageSource, skillTool } from './skills'
+import { skillImageSource, SkillReadError, skillTool } from './skills'
 import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
@@ -803,5 +803,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (args.action === 'forget') { const r = await forget([String(args.text ?? '')], t('botCommands.chat')); return { forgotten: r.changed, ...(r.candidates ? { ambiguous: r.candidates.map((m) => m.text), note: 'several memories match; the user is choosing one, nothing was changed' } : {}), ...(r.rejected ? { rejected: r.rejected } : {}) } }
     throw new Error('action must be list, add, correct or forget')
   },
-  skill: async (_editor, args) => skillTool(args),
+  skill: async (_editor, args) => skillTool(args).catch((error: unknown) => {
+    if (error instanceof SkillReadError) throw new CanvasInputError(error.hint)
+    throw error
+  }),
 }
