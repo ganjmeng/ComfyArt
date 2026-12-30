@@ -497,6 +497,64 @@ def test_repeated_compaction_keeps_review_bindings_and_reasons(multi):
         ]
 
 
+def test_oversized_review_survives_verbatim_step_then_summary():
+    choices = [{"id": "a", "label": "Amber"}, {"id": "b", "label": "Paper"}]
+    picks = {"cover": "b", "banner": "a"}
+    questions = [{"id": key, "prompt": key, "options": choices, "reviewed_artboards": True} for key in picks]
+    bindings = {key: {"reviewed_artboard": {"ask_id": "review", "question_id": key},
+                      "reviewed_artboard_frame_id": f"shape:{key}"} for key in picks}
+    rows = {key: {"selected": [pick],
+                  "option_reasons": {"a": "布局" * 240, "b": "留白" * 240}} for key, pick in picks.items()}
+    result = {"status": "answered", "answers": rows, "reviewed_artboards": bindings, "note": "No approval"}
+    content = json.dumps(result, ensure_ascii=False)
+    messages = [{"role": "user", "content": "Review both."},
+                {"role": "assistant", "tool_calls": [_tc(0, "ask_user", {"questions": questions})]},
+                {"role": "tool", "tool_call_id": "t0", "content": content}]
+    indices = []
+    policy = resolve_policy(user={"verbatim_steps": 1}, env={})
+    fitted, changed = agent_loop.compress(messages, window=1800, policy=policy, summary_indices=indices)
+    assert changed and messages_tokens(fitted) <= 1260 and messages[-1]["content"] == content
+    assert fitted[:-1] == messages[:-1] and fitted[-1]["tool_call_id"] == "t0"
+    reduced = json.loads(fitted[-1]["content"])
+    assert reduced["reviewed_artboards"] == bindings and reduced["note"] == "No approval"
+    for key, pick in picks.items():
+        assert reduced["answers"][key]["selected"] == [pick]
+
+    step = [{"role": "assistant", "tool_calls": [_tc(1, "list_shapes", {})]},
+            {"role": "tool", "tool_call_id": "t1", "content": "x" * 4300}]
+    folded, changed = agent_loop.compress(fitted + step, window=1800, policy=policy, summary_indices=indices)
+    assert changed and indices == [1] and messages_tokens(folded) <= 1260
+    prefix = agent_loop._ASK_ANSWER_LINE
+    saved = [json.loads(line[len(prefix):]) for line in folded[1]["content"].splitlines() if line.startswith(prefix)]
+    assert len(saved) == 2 and {row["question_id"] for row in saved} == set(picks)
+    for row in saved:
+        key = row["question_id"]
+        assert row["selected"] == [next(o for o in choices if o["id"] == picks[key])]
+        assert {k: row[k] for k in bindings[key]} == bindings[key]
+
+
+def test_batched_skill_pages_advance_independently_across_resume():
+    def read(path, offset):
+        args = {"action": "read", "id": "proof", "path": path, "offset": offset}
+        page = {"id": "proof", "path": path, "content": "🎞", "offset": offset,
+                "total_chars": 12, "has_more": offset < 10, "next_offset": offset + 2 if offset < 10 else None}
+        return StepObservation("skill", local_llm._call_key("skill", args), json.dumps(page))
+
+    tracker = ProgressTracker()
+    for step in range(1, 6):
+        pair = [read(path, 2 * (step - 1)) for path in ("a.md", "b.md")]
+        assert tracker.observe(step, pair) is None
+        tracker = ProgressTracker.restore(json.loads(json.dumps(tracker.snapshot())))
+    # A replay in the batch must still count against the same-tool limit.
+    assert tracker.observe(6, [pair[0], read("b.md", 10)]) is None
+    assert tracker.same_tool_run == 1
+    assert sorted(tracker.skill_read_cursors.values()) == [[], [10, 12]]
+    assert tracker.observe(7, [read("a.md", 10)]) is None
+    assert tracker.same_tool_run == 0 and not tracker.seen_artifacts
+    for step in range(8, 12):
+        assert tracker.observe(step, pair) == ("no_progress" if step == 11 else None)
+
+
 def test_rolling_compaction_stays_bounded_and_keeps_the_latest_complete_step():
     heading = f"{agent_loop._SUMMARY_HEAD}\n"
     head = [{"role": "system", "content": "Keep the reference."},
@@ -670,3 +728,57 @@ def _known_low_price(monkeypatch):
         return [("known-low/model", 0.01)]
     from ComfyArt.bot.local_llm import LocalLlmProvider as _P
     monkeypatch.setattr(_P, "_models_for", _cheap_models)
+
+
+def test_keep_latest_multi_question_reply_across_summary_refolds():
+    def card(index, fields):
+        questions = [{"id": key, "options": [{"id": "a", "label": label}, {"id": "b", "label": "Unused"}]}
+                     for key, label in fields.items()]
+        result = {"status": "answered", "answers": {key: {"selected": ["a"]} for key in fields}}
+        return [
+            {"role": "assistant", "tool_calls": [_tc(index, "ask_user", {"questions": questions})]},
+            {"role": "tool", "tool_call_id": f"t{index}", "content": json.dumps(result)},
+        ]
+
+    prefix = agent_loop._ASK_ANSWER_LINE
+    choices = {"outro": "Hold on the compass", "camera": "Track left", "sound": "Sea breeze"}
+    current = card(1, choices)
+    cap = sum(agent_loop.text_tokens(line + "\n") for line in agent_loop._summarize([current]).splitlines())
+    summary = agent_loop._summarize([card(0, {"spacing": "Wide margins"})])
+    for groups in ([current], []):
+        previous = ({"content": f"{agent_loop._SUMMARY_HEAD}\n{summary}"},)
+        summary = agent_loop._summarize(groups, previous=previous, cap=cap)
+        rows = [json.loads(line[len(prefix):]) for line in summary.splitlines() if line.startswith(prefix)]
+        assert {r["question_id"]: r["selected"][0]["label"] for r in rows} == choices
+        assert "Unused" not in summary and agent_loop.text_tokens(summary) <= cap
+
+
+@pytest.mark.parametrize("builtin", [True, False])
+def test_compact_visual_request_keeps_the_review_decision(builtin):
+    from ComfyArt.bot.guide import AGENT_GUIDE, NARROW_AGENT_GUIDE
+    original = local_llm.system_prompt_for_turn("Read both studies.", "en")
+    system = original if builtin else "Custom host\n" + original
+    option = {"id": "wide", "label": "Keep the negative space"}
+    spec = {"questions": [{"id": "balance", "options": [option]}]}
+    result = {"status": "answered", "answers": {"balance": {"selected": ["wide"]}}}
+    images = [{"type": "text", "text": local_llm._TOOL_IMAGES_PREFIX}]
+    images += [{"type": "image_url", "image_url": {"url": IMG + suffix}} for suffix in ("A", "B")]
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": "Read both studies."},
+        {"role": "assistant", "tool_calls": [_tc(0, "ask_user", spec)]},
+        {"role": "tool", "tool_call_id": "t0", "content": json.dumps(result)},
+        {"role": "assistant", "tool_calls": [_tc(1, "view_canvas", {})]},
+        {"role": "tool", "tool_call_id": "t1", "content": "{}"},
+        {"role": "user", "content": images},
+    ]
+    policy = resolve_policy(env={})
+    fitted, _ = agent_loop.compress(messages, window=9600, policy=policy)
+    assert messages[0]["content"] == system and fitted[-1]["content"] == images
+    if builtin:
+        assert fitted[0]["content"] == NARROW_AGENT_GUIDE + original[len(AGENT_GUIDE):]
+        assert option["label"] in fitted[2]["content"]
+        assert messages_tokens(fitted, policy["image_tokens"]) <= 6720
+    else:
+        assert fitted[0]["content"] == system
+    assert agent_loop.compress(messages, window=32000, policy=policy) == (messages, False)

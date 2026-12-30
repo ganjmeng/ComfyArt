@@ -220,8 +220,64 @@ def test_still_and_video_delivery(brief):
     assert sc.passed and sc.generated == 1 and sc.to_dict()["by_kind"]["video"]["placed_ids"] == ["shape:v"]
 
 
+def test_paired_media_identity():
+    brief = "交付一张静帧和一段动态视频。"
+    submit = {"type": "tool_result", "name": "generate_video", "text": '{"ids":["v"]}'}
+
+    def verify(shape, **kwargs):
+        result = {"job_id": "v", "status": "done", "shapes": [shape, shape]}
+        wait = {"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": [result]})}
+        return check(brief, gen_blocks(1) + [submit, wait], **kwargs)
+
+    assert not verify("shape:0-0").passed
+    assert not verify({"id": "shape:v", "type": "image"}).passed
+    assert not verify("shape:v", canvas_types={"shape:v": "generating"}).passed
+    conflict = verify("shape:0-0", canvas_types={"shape:0-0": "image"})
+    assert conflict.by_kind["image"]["placed"] == 1 and conflict.goal.kind == "video" and conflict.missing == 1
+    ok = verify("shape:v")
+    assert ok.passed and ok.by_kind["video"]["generated"] == 1
+
+    # A single file placed twice is still one delivered clip.
+    wait = {"type": "tool_result", "name": "wait_generation",
+            "text": '{"results":[{"id":"v","status":"done","delivered":1,"shapes":["shape:v","shape:copy"]}]}'}
+    result = check("交付一张静帧和两段动态视频。", gen_blocks(1) + [submit, wait])
+    assert not result.passed and result.goal.kind == "video" and result.missing == 1
+
+
 def test_single_output_video_and_cover():
     assert check("让选中的图动起来做成视频", []).goal.kind == "video"
     assert check("为一段视频做一张封面图", gen_blocks(1)).passed
     for brief in ("无需生成图片和视频，只交付 HTML", "Create an image and a video script"):
         assert not check(brief, []).by_kind
+
+
+@pytest.mark.parametrize("text,images,clips", [
+    ("请交付静帧 + 短循环。", 1, 1),
+    ("请交付：一段 6 秒无缝循环 + 一张静帧（3:4）。", 1, 1),
+    ("Deliver: a 6-second silent seamless loop + a still frame in 3:4.", 1, 1),
+    ("製作一段六秒循環動畫與兩張靜幀。", 2, 1),
+    ("交付两段短片和一张海报。", 1, 2),
+    ("Deliver three posters and two 6-second loops.", 3, 2),
+    ("Make a video and then create two still images.", 2, 1),
+])
+def test_short_loop_counts(text, images, clips):
+    missing = check(text, []).by_kind
+    assert {k: v["missing"] for k, v in missing.items()} == {"image": images, "video": clips}
+
+
+def test_short_loop_exclusions():
+    for text in ("交付一张静帧和 6 秒循环视频封面。", "Deliver a still and a 6-second loop video storyboard.",
+                 "Deliver a still and a short loop as an animated WebP.", "交付静帧＋6秒循环 GIF",
+                 "交付一张静帧和循环音乐", "制作一张海报和一段短片脚本", "交付视频和海报设计方案", "交付短片和海报的提示词",
+                 "把静帧做成6秒短循环", "不要制作视频和图片", "只审图。原简报：交付静帧＋6 秒短循环",
+                 "Deliver a video and a poster mockup brief", "Create a still and a video cover",
+                 "Make a video and a still from the video as reference only", "Do not create a video and a still"):
+        assert not check(text, []).by_kind, text
+
+
+def test_short_loop_in_flight():
+    jobs = [{"type": "tool_result", "name": "generate_video", "text": '{"ids":["v"]}'},
+            {"type": "tool_result", "name": "wait_generation", "text": '{"results":[{"id":"v","status":"queued"}]}'}]
+    result = check("交付一段 6 秒静音短循环和一张静帧。", gen_blocks(1) + jobs, ids(1))
+    assert result.in_flight and result.pending_ids == ["v"]
+    assert result.by_kind["image"]["self_check"] == "pass"

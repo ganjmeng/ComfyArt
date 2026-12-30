@@ -416,3 +416,30 @@ def test_long_wait_preserves_batch_receipts_and_goal_counts():
               {"type": "tool_result", "name": "wait_generation", "text": text}]
     sc = check("生成四张海报", blocks)
     assert (sc.generated, sc.placed, sc.pending, sc.missing) == (3, 3, 0, 1)
+
+@needs_node
+def test_root_design_review_is_available_with_a_paged_directory() -> None:
+    review = report()["designReview"]
+    assert review["directoryPaged"] is True
+    assert review["root"]["path"] == "DESIGN.md"
+    assert review["root"]["checklist"] == "design-contract.md"
+    assert isinstance(review["root"]["guidance"], str) and review["root"]["guidance"].strip()
+    assert review["rootWire"] <= 3650
+    assert not review["nestedRootPromoted"]
+    assert not review["nestedFilePromoted"]
+
+
+@needs_node
+def test_design_review_tail_offsets_read_original_utf16_text() -> None:
+    documents = report()["designReview"]["documents"]
+    assert {doc["path"] for doc in documents} == {"DESIGN.md", "design-contract.md"}
+    for doc in documents:
+        assert doc["hint"]["path"] == doc["path"]
+        assert isinstance(doc["hint"]["guidance"], str) and doc["hint"]["guidance"].strip()
+        assert doc["hasMore"] is True
+        assert doc["total"] == doc["expectedTotal"]
+        assert doc["offset"] == doc["hint"]["tail_offset"]
+        assert 100 <= doc["total"] - doc["offset"] <= 1000
+        assert doc["tailHasMore"] is False and doc["tailMatches"] is True
+        assert doc["sameRevision"] is True
+        assert all(length <= 3650 for length in doc["wire"])

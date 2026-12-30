@@ -306,3 +306,68 @@ async def test_189_edit_sends_no_quality_and_quote_equals_medium_charge(curated,
     assert sent == (model or SUNBURST)
     assert "quality" not in payload and all("quality" not in q for q in seen)
     assert est["source"] == "quote" and est["price"] == pytest.approx(0.039) == price(payload)
+
+
+def _tagged(arr, orientation):
+    buf = io.BytesIO()
+    exif = Image.Exif()
+    exif[274] = orientation
+    Image.fromarray(arr).save(buf, format="PNG", exif=exif)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("orientation", [1, 2, 6, 8])
+async def test_region_in_display_coordinates(monkeypatch, orientation):
+    raw = noise(40, 70)
+    upright = {1: raw, 2: raw[:, ::-1], 6: np.rot90(raw, -1), 8: np.rot90(raw)}[orientation]
+    orig = _tagged(raw, orientation)
+    h, w = upright.shape[:2]
+    requested = dict(x=-4, y=h - 9, w=20, h=16)
+    mask = comfy_mask(16, 20, (7, 2, 6, 3))
+    inputs = dict(image=put("tag.png", orig), mask=put("cut.png", mask), model=SUNBURST, paste=requested)
+    clipped = dict(x=0, y=h - 9, w=16, h=9)
+    assert (await wavespeed.clipped_paste(inputs))[1] == clipped
+
+    async def capture(sub):
+        assert (sub["width"], sub["height"]) == (16, 9)
+        assert "mask" not in sub and "paste" not in sub
+        data = await wavespeed._source_bytes(sub["image"])
+        with Image.open(io.BytesIO(data)) as image:
+            assert image.getexif().get(274, 1) == 1
+            np.testing.assert_array_equal(np.asarray(image), upright[-9:, :16])
+        return "region-test"
+
+    monkeypatch.setattr(wavespeed, "submit", capture)
+    monkeypatch.setattr(wavespeed, "_jobs", {})
+    job = wavespeed._jobs[await wavespeed._submit_paste(inputs)]
+    assert job["orig"] == orig
+    replacement = noise(16, 9, 7)
+    out = wavespeed.paste_result(orig, job["mask"], clipped, _tagged(replacement, 6))
+    expected = upright.copy()
+    expected[-7:-4, 3:9] = np.rot90(replacement, -1)[2:5, 3:9]
+    np.testing.assert_array_equal(np.asarray(Image.open(io.BytesIO(out))), expected)
+
+
+async def test_move_in_display_coordinates(monkeypatch):
+    raw = noise(72, 104)
+    upright = np.rot90(raw, -1)
+    orig = _tagged(raw, 6)
+    mask = comfy_mask(104, 72, (5, 78, 8, 11))
+
+    async def capture(sub):
+        data = await wavespeed._source_bytes(sub["image"])
+        np.testing.assert_array_equal(np.asarray(Image.open(io.BytesIO(data))), upright)
+        return "move-test"
+
+    monkeypatch.setattr(wavespeed, "submit", capture)
+    monkeypatch.setattr(wavespeed, "_jobs", {})
+    job = wavespeed._jobs[await wavespeed._submit_move(dict(
+        image=put("moved.png", orig), mask=put("shape.png", mask), dx=43, dy=-60))]
+    assert job["from"] == dict(x=5, y=78, w=8, h=11)
+    out = wavespeed.move_result(orig, job["m"], job["grown"], job["box"], job["from"],
+                                job["to"], png(np.zeros_like(upright)))
+    pixels = np.asarray(Image.open(io.BytesIO(out)))
+    assert pixels.shape == upright.shape
+    np.testing.assert_array_equal(pixels[18:29, 48:56], upright[78:89, 5:13])
+    assert not pixels[78:89, 5:13].any()
+    np.testing.assert_array_equal(pixels[:10], upright[:10])

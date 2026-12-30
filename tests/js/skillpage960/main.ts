@@ -104,6 +104,53 @@ async function main() {
   }
   out.caseDistinctPacks = caseDistinctPacks
 
+  // Root review documents are discoverable without links or a complete resource listing.
+  const reviewDocs = {
+    'DESIGN.md': '  # Marsh Observatory\r\n' + 'Keep the field notes readable 🌾.\r\n'.repeat(130)
+      + '## Field proof\r\nKeep the tide legend visible.\r\n',
+    'design-contract.md': '# Marsh Observatory checklist\r\n' + 'Check the type scale on the map 🗺️.\r\n'.repeat(130)
+      + '## Final proof\r\nCheck the west pier label.\r\n',
+  }
+  const reviewId = 'marsh-observatory'
+  const reviewFiles = Object.fromEntries(Array.from({ length: 40 }, (_, index) =>
+    [`notes/observation-${index}-${'background-'.repeat(7)}.md`, 'Field notes']))
+  await S.saveSkill({
+    id: reviewId, name: 'Marsh Observatory', instructions: 'Prepare the observatory field map.',
+    files: { ...reviewFiles, ...reviewDocs }, custom: true,
+  })
+  const readReview = (path?: string, offset?: number) =>
+    S.skillTool({ action: 'read', id: reviewId, path, offset }) as Promise<any>
+  const reviewRoot = await readReview()
+  const directory = await S.skillTool({ action: 'resources', id: reviewId }) as any
+  const wireLength = (page: unknown) => JSON.stringify(page, null, 1).length
+  const documents = []
+  for (const [path, body] of Object.entries(reviewDocs)) {
+    const first = await readReview(path)
+    const offset = first.design_review?.tail_offset
+    const tail = Number.isInteger(offset) ? await readReview(path, offset) : null
+    documents.push({
+      path, hint: first.design_review, offset: tail?.offset, total: first.total_chars,
+      expectedTotal: body.length, hasMore: first.has_more, tailHasMore: tail?.has_more,
+      tailMatches: tail !== null && tail.content === body.slice(offset),
+      sameRevision: typeof first.text_revision === 'string' && first.text_revision.length > 0
+        && first.text_revision === tail?.text_revision,
+      wire: [wireLength(first), wireLength(tail)],
+    })
+  }
+  await S.saveSkill({
+    id: 'marsh-observatory-examples', name: 'Marsh Observatory examples', instructions: 'Read the field notes.',
+    files: { 'examples/DESIGN.md': reviewDocs['DESIGN.md'], 'examples/design-contract.md': 'Example proof.' },
+    custom: true,
+  })
+  const nestedRoot = await S.skillTool({ action: 'read', id: 'marsh-observatory-examples' }) as any
+  const nestedFile = await S.skillTool({
+    action: 'read', id: 'marsh-observatory-examples', path: 'examples/DESIGN.md',
+  }) as any
+  out.designReview = {
+    root: reviewRoot.design_review, rootWire: wireLength(reviewRoot), directoryPaged: directory.has_more,
+    documents, nestedRootPromoted: 'design_review' in nestedRoot, nestedFilePromoted: 'design_review' in nestedFile,
+  }
+
   console.log(JSON.stringify(out))
 }
 main()

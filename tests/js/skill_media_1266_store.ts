@@ -1,3 +1,15 @@
+import { resolveObjectURL } from 'node:buffer'
+
+globalThis.fetch = async (input, options) => {
+  const src = String(input)
+  if (!src.startsWith('/api/view?') || options?.cache !== 'no-store' || options.redirect !== 'error') {
+    throw new Error('unexpected image request')
+  }
+  requests.push(src)
+  const image = storedImages.get(new URLSearchParams(src.split('?')[1]).get('filename') ?? '')
+  return image ? new Response(image) : new Response(null, { status: 404 })
+}
+
 export * from '../../src/comfy'
 
 export const skillFiles = new Map<string, string>()
@@ -20,9 +32,9 @@ export const uploadImage = async (blob: Blob, filename: string) => {
   return { filename, type: 'input', subfolder: 'comfyart' }
 }
 export const mediaMeta = async (src: string) => {
-  requests.push(src)
+  if (!src.startsWith('blob:')) requests.push(src)
   const filename = new URLSearchParams(src.split('?')[1]).get('filename') ?? ''
-  const blob = storedImages.get(filename)
+  const blob = src.startsWith('blob:') ? resolveObjectURL(src) : storedImages.get(filename)
   if (!blob) throw new Error('missing test image')
   const bytes = new DataView(await blob.arrayBuffer())
   onReadImage()

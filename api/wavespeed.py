@@ -8,6 +8,7 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
+import hashlib
 import io
 import json
 import logging
@@ -21,6 +22,8 @@ import threading
 import time
 import urllib.request
 import uuid
+from fractions import Fraction
+from typing import NamedTuple
 
 import aiohttp
 import folder_paths
@@ -62,7 +65,7 @@ SUBFOLDER = "wavespeed"
 
 _catalog: dict = {"at": 0.0, "models": {}}
 _jobs: dict[str, dict] = {}
-_uploaded: dict[tuple[str, int, int], str] = {}
+_uploaded: dict[tuple[str, int | bytes, int], str] = {}
 
 # #425: WaveSpeed catalog `base_price` is sometimes the cheapest tier, not the schema-default
 # run. pruna-ai/p-image/ideogram lists $0.003 (thinking="very low") while schema default
@@ -738,7 +741,7 @@ def check_custom(spec: dict, required: list[str], optional: list[str], meta: dic
     return {"ok": not errors, "errors": errors, "warnings": warnings, "fields": fields, "codes": codes, "price": base_price_of(model, meta.get(model))}
 
 
-async def _custom_fields(session: aiohttp.ClientSession, inputs: dict, payload: dict) -> None:
+def _custom_values(inputs: dict) -> dict:
     images = list(inputs.get("images") or [])
     values = {"image": inputs.get("image"), "image2": inputs.get("image2") or (images[0] if images else None), "base": inputs.get("base"),
               "mask": inputs.get("mask"), "last": inputs.get("last_image"), "audio": inputs.get("audio"), "video": inputs.get("video"),
@@ -747,6 +750,11 @@ async def _custom_fields(session: aiohttp.ClientSession, inputs: dict, payload: 
               "strength": inputs.get("strength")}
     if inputs.get("width") and inputs.get("height"):
         values["size"] = f"{int(inputs['width'])}*{int(inputs['height'])}"
+    return values
+
+
+async def _custom_fields(session: aiohttp.ClientSession, inputs: dict, payload: dict) -> None:
+    values = _custom_values(inputs)
     for marker, field in (inputs.get("fields") or {}).items():
         marker = str(marker).lstrip("@").lower()
         value = values.get(marker)
@@ -918,17 +926,65 @@ MEDIA_FIELDS = ("video", "audio", "last_image")
 MEDIA_LISTS = ("reference_images", "reference_videos", "reference_audios")
 
 
-def _validate_last_image(props: dict, inputs: dict) -> None:
+def _validate_last_image(schema: dict, inputs: dict) -> str | None:
     """An explicit end frame must survive schema filtering and custom overrides."""
     if not inputs.get("last_image"):
         return
-    fields = {str(k).lstrip("@").lower(): v for k, v in (inputs.get("fields") or {}).items()} if inputs.get("custom") else {}
+    mappings = (inputs.get("fields") or {}) if inputs.get("custom") else {}
+    fields = {}
+    for key, field in mappings.items():
+        marker = str(key).lstrip("@").lower()
+        if marker in fields and fields[marker] != field:
+            raise WaveSpeedError("ambiguous field mapping for first frame or last_image request", 400)
+        fields[marker] = field
+    props = schema.get("properties") or {}
     target = fields.get("last", "last_image")
     if not isinstance(target, str) or target not in props:
         raise WaveSpeedError("this model has no field for the requested last_image", 400)
+    # Both the native and custom adapters write the closing URL as a scalar.
+    end_spec = props[target]
+    end_type = end_spec.get("type") if isinstance(end_spec, dict) else None
+    if end_type is not None and "string" not in (end_type if isinstance(end_type, list) else [end_type]):
+        raise WaveSpeedError("the requested last_image field cannot accept an image URL", 400)
     if (target in ("image", "images", "prompt") or (inputs.get("params") or {}).get(target) is not None
+            or (target == "seed" and inputs.get("seed") is not None)
+            or (target == "negative_prompt" and str(inputs.get("negative_prompt") or "").strip())
             or any(k != "last" and v == target for k, v in fields.items())):
         raise WaveSpeedError("the last_image field conflicts with another input", 400)
+    if not inputs.get("image"):
+        # A last frame is not a substitute for a required first frame. Allow
+        # endpoints with an optional start, including custom field mappings.
+        params = inputs.get("params") or {}
+        values = _custom_values(inputs) if fields else {}
+        for field in schema.get("required") or []:
+            if field not in ("image", "images", fields.get("image")) or params.get(field) is not None:
+                continue
+            if field in ("image", "images") and any(inputs.get("images") or []):
+                continue
+            if any(v == field and values.get(k) not in (None, "") for k, v in fields.items()):
+                continue
+            raise WaveSpeedError("this model requires a first frame in addition to last_image", 400)
+        return target
+
+    # A paired request must retain its opening frame too. build_payload prefers
+    # images[0], while an explicit @image mapping writes a scalar URL.
+    array = "image" not in fields and "images" in props
+    first = fields.get("image", "images" if array else "image")
+    spec = props.get(first) if isinstance(first, str) else None
+    expected = "array" if array else "string"
+    kind = spec.get("type") if isinstance(spec, dict) else None
+    types = kind if isinstance(kind, list) else [kind]
+    if not isinstance(spec, dict) or (kind is not None and expected not in types):
+        raise WaveSpeedError("this model has no compatible field for the first frame", 400)
+    if (first in ("prompt", "last_image", target) or (inputs.get("params") or {}).get(first) is not None
+            or (first == "seed" and inputs.get("seed") is not None)
+            or (first == "negative_prompt" and str(inputs.get("negative_prompt") or "").strip())):
+        raise WaveSpeedError("the first frame field conflicts with another input", 400)
+    if fields:
+        values = _custom_values(inputs)
+        if any(k != "image" and v == first and values.get(k) not in (None, "") for k, v in fields.items()):
+            raise WaveSpeedError("the first frame field conflicts with another input", 400)
+    return target
 
 
 async def _media_fields(session: aiohttp.ClientSession, props: dict, inputs: dict, payload: dict) -> None:
@@ -1215,11 +1271,45 @@ def validate_user_ratio(schema: dict, inputs: dict, model: str = "", payload: di
             refuse("final payload would override user ratio")
 
 
+def _read_loop_frame(path: str) -> tuple[bytes, bytes]:
+    if not os.path.isfile(path):
+        raise WaveSpeedError("Loop frame unavailable. Reattach the image", 400)
+    try:
+        data = _read(path)
+    except OSError as exc:
+        raise WaveSpeedError("Cannot read the loop frame. Reattach the image", 400) from exc
+    if not data:
+        raise WaveSpeedError("Empty loop frame. Reattach the image", 400)
+    return data, hashlib.sha256(data).digest()
+
+
+async def _bind_loop_frame(session: aiohttp.ClientSession, inputs: dict) -> dict:
+    """Resolve one placed still once, before any upload can yield to a file replacement."""
+    first, last = inputs.get("image"), inputs.get("last_image")
+    if not first or not last:
+        return inputs
+    try:
+        path = _local_path(first)
+        if not path or path != _local_path(last):
+            return inputs
+    except ValueError as exc:
+        raise WaveSpeedError("Frame unavailable. Reattach the image", 400) from exc
+    data, digest = await asyncio.to_thread(_read_loop_frame, path)
+    # Keep content keys separate from the general (path, mtime_ns, size) cache.
+    key = (path, digest, len(data))
+    url = _uploaded.get(key)
+    if not url:
+        url = await _upload(session, path, data)
+        _uploaded[key] = url
+    return {**inputs, "image": url, "last_image": url}
+
+
 async def build_payload(session: aiohttp.ClientSession, schema: dict, inputs: dict, model: str = "") -> dict:
     """Map ComfyArt's logical inputs onto whatever fields this model's schema accepts."""
     validate_user_ratio(schema, inputs, model)
     props = schema.get("properties") or {}
-    _validate_last_image(props, inputs)
+    closing_field = _validate_last_image(schema, inputs)
+    inputs = await _bind_loop_frame(session, inputs)
     payload: dict = {}
     images = [v for v in ([inputs.get("image")] if inputs.get("image") else []) + list(inputs.get("images") or []) if v]
     if images:
@@ -1252,6 +1342,7 @@ async def build_payload(session: aiohttp.ClientSession, schema: dict, inputs: di
     _av_fields(props, set(schema.get("required") or []), inputs, payload)
     if inputs.get("custom"):
         await _custom_fields(session, inputs, payload)
+    closing_url = payload.get(closing_field) if closing_field else None
     for k, v in (inputs.get("params") or {}).items():
         if k in props and v is not None:
             payload[k] = v
@@ -1290,6 +1381,8 @@ async def build_payload(session: aiohttp.ClientSession, schema: dict, inputs: di
     if missing:
         raise WaveSpeedError(f"this model needs {', '.join(missing)}", 400)
     validate_user_ratio(schema, inputs, model, payload)
+    if closing_field and (not closing_url or payload.get(closing_field) != closing_url):
+        raise WaveSpeedError("another parameter would override last_image", 400)
     return payload
 
 
@@ -1352,7 +1445,16 @@ def _check_limits() -> None:
 
 
 def _active() -> int:
-    return sum(1 for j in _jobs.values() if not j.get("done"))
+    return sum(1 for j in _jobs.values() if not j.get("done") and not j.get("_detached"))
+
+
+def _detach_scene(group: dict) -> None:
+    # Only stop local tracking. Keep the provider ID and ledger intact for
+    # independent retrieval. A stopped board cannot fetch its last scene.
+    if group.get("group"):
+        scene = _jobs.get(group["group"][-1])
+        if scene and not scene.get("result"):
+            scene["_detached"] = True
 
 
 PREFS_FILE = "wavespeed_prefs.json"
@@ -1734,23 +1836,57 @@ async def route_gif_live(inputs: dict) -> dict:
     return gif_image.route_gif(inputs, {mid: _schema(m) for mid, m in (cat or {}).items()})
 
 
+def _storyboard_jobs(inputs: dict) -> list[dict]:
+    """Resolve the same ordered, non-empty shots for estimates and execution."""
+    scenes = [sc for sc in inputs["scenes"] if isinstance(sc, dict) and str(sc.get("prompt") or "").strip()]
+    if not scenes:
+        raise WaveSpeedError("storyboard has no scenes", 400)
+    base = {k: v for k, v in inputs.items() if k not in ("scenes", "image", "last_image")}
+    jobs = []
+    for i, sc in enumerate(scenes):
+        shot = {**base, "prompt": str(sc["prompt"])}
+        if sc.get("duration"):
+            shot["duration"] = sc["duration"]
+        if i == 0 and inputs.get("image"):
+            shot["image"] = inputs["image"]
+        if i == len(scenes) - 1 and inputs.get("last_image"):
+            shot["last_image"] = inputs["last_image"]
+        # Subsequent openings are populated by _poll_group, never by the global end.
+        feature = "image_to_video" if i or shot.get("image") or shot.get("last_image") else "text_to_video"
+        shot["feature"] = feature
+        if base.get("custom"):
+            # Custom workflows may use a catalog model outside the native picker.
+            shot["model"] = base.get("model")
+        else:
+            shot["model"] = resolve_model(feature, base.get("model") if feature == base.get("feature") else None)
+        jobs.append(shot)
+    return jobs
+
+
+async def _storyboard_price(jobs: list[dict]) -> tuple[float | None, str]:
+    final = jobs[-1]
+    if final.get("custom"):
+        custom_model(final["model"], await catalog())
+    if final.get("last_image"):
+        # Validate both slots before a paid earlier shot can start. This marker
+        # is local to schema validation and is never sent to a provider.
+        pair = {**final, "image": "previous-shot"} if len(jobs) > 1 else final
+        _validate_last_image(_schema((await catalog()).get(final["model"])), pair)
+    total, sources = 0.0, set()
+    for i, job in enumerate(jobs):
+        price, source = await quote(job["model"], {**job, "image": "ref"} if i else job)
+        total += price or 0.0
+        sources.add(source)
+    if "unpriced" in sources:
+        return None, "unpriced"
+    return round(total, 4), "quote" if sources == {"quote"} else "estimate"
+
+
 async def estimate(inputs: dict) -> dict:
     """Estimated total for a job; a storyboard is priced as the sum of its scenes."""
     model_choice = None
     if isinstance(inputs.get("scenes"), list):
-        scenes = [sc for sc in inputs["scenes"] if isinstance(sc, dict)]
-        base = {k: v for k, v in inputs.items() if k != "scenes"}
-        feature = "image_to_video" if base.get("image") else "text_to_video"
-        first = resolve_model(feature, base.get("model") if feature == base.get("feature") else None)
-        chain = resolve_model("image_to_video", base.get("model") if base.get("feature") == "image_to_video" else None)
-        total, sources = 0.0, set()
-        for i, sc in enumerate(scenes):
-            p, src = await quote(first if i == 0 else chain, {**base, **({"duration": sc["duration"]} if sc.get("duration") else {})})
-            total += p or 0.0
-            sources.add(src)
-        price, source = round(total, 4), ("quote" if sources == {"quote"} else "estimate")
-        if "unpriced" in sources:
-            price, source = None, "unpriced"  # #159: one scene without a price: no total, ask before submitting
+        price, source = await _storyboard_price(_storyboard_jobs(inputs))
         tier = ""
     else:
         if inputs.get("feature") == "move_object":
@@ -2051,7 +2187,7 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
-async def submit(inputs: dict) -> str:
+async def submit(inputs: dict, *, storyboard: dict | None = None) -> str:
     if inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
     if inputs.get("paste") is not None:
@@ -2075,6 +2211,8 @@ async def submit(inputs: dict) -> str:
     _check_limits()
     meta = (await catalog()).get(model)
     validate_user_ratio(_schema(meta), inputs, model)
+    if inputs.get("last_image"):
+        _validate_last_image(_schema(meta), inputs)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
     lora_payload(_schema(meta).get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
@@ -2107,7 +2245,23 @@ async def submit(inputs: dict) -> str:
         inputs["prompt"] = final
         inputs.pop("ref_hints", None)
     async with aiohttp.ClientSession(headers=_headers()) as session:
+        expected = storyboard.get("_ending_digest") if storyboard else None
+        if expected is not None and inputs.get("last_image"):
+            path, data = await asyncio.to_thread(_checked_ending, str(inputs["last_image"]), expected)
+            if storyboard.get("result"):
+                raise WaveSpeedError("storyboard stopped before upload", 409)
+            # Use the checked bytes directly, bypassing the path/mtime upload
+            # cache and preventing another read after the content check.
+            url = await _upload(session, path, data)
+            del data
+            if storyboard.get("result"):
+                raise WaveSpeedError("storyboard stopped during upload", 409)
+            inputs = {**inputs, "last_image": url}
         payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
+        # Media preparation awaits uploads. Check the owner again at the
+        # last synchronous boundary before a potentially billable POST.
+        if storyboard is not None and storyboard.get("result"):
+            raise WaveSpeedError("storyboard stopped before submission", 409)
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
@@ -2267,10 +2421,19 @@ def composite(dest, src, x: int, y: int, m):
     return out
 
 
+def _edit_pixels(data: bytes):
+    """Region coordinates and canvas masks are already in display space."""
+    from PIL import Image
+    from ..bot.ref_orientation import display_pixels
+
+    with Image.open(io.BytesIO(data)) as image:
+        image.load()  # PNG orientation can follow the pixel data.
+        return display_pixels(image).convert("RGB")
+
+
 def _rgb(data: bytes, size: tuple[int, int] | None = None):
     import numpy as np
-    from PIL import Image
-    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img = _edit_pixels(data)
     if size and img.size != size:
         img = img.resize(size, Image.BICUBIC)  # ImageScale bicubic
     return np.asarray(img).copy()
@@ -2313,8 +2476,12 @@ async def clipped_paste(inputs: dict) -> tuple[dict, dict, bytes]:
     box = paste_box(inputs)
     orig = await _source_bytes(str(inputs.get("image") or ""))
     from PIL import Image
+    from ..bot.ref_orientation import header_orientation
+
     with Image.open(io.BytesIO(orig)) as img:
         W, H = img.size
+        if header_orientation(img, orig) in (5, 6, 7, 8):
+            W, H = H, W
     clipped = clip_box(box, W, H)
     if not clipped:
         raise WaveSpeedError("region edit: the selection box is outside the image", 400)
@@ -2351,9 +2518,10 @@ async def _submit_paste(inputs: dict) -> str:
     if bbox(m) is None:
         raise WaveSpeedError("region edit: the selection is empty", 400)
     mask = mask_png(m)
-    from PIL import Image
-    with Image.open(io.BytesIO(orig)) as img:
-        crop = img.convert("RGB").crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+    with _edit_pixels(orig) as img:
+        if clip_box(req, *img.size) != box:
+            raise WaveSpeedError("region edit: inconsistent display bounds", 400)
+        crop = img.crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
         buf = io.BytesIO()
         crop.save(buf, format="PNG")
     sub = {**region_inputs(inputs, box), "image": _save_input(buf.getvalue(), "crop")}
@@ -2417,7 +2585,7 @@ async def _poll_wrapped(group: str, job: dict) -> dict:
     img = (((entry.get("outputs") or {}).get("ws") or {}).get("images") or [None])[0]
     if img is None:
         return _fail(group, "region edit finished without output")
-    out = {"filename": f"ws_{group[:15]}_{'paste' if job.get('paste') else 'move'}.png", "subfolder": SUBFOLDER, "type": "output"}
+    out = {"filename": f"ws_{_media_key(group)}_{'paste' if job.get('paste') else 'move'}.png", "subfolder": SUBFOLDER, "type": "output"}
     try:
         result = _read(_ref_path(img))
         data = (paste_result(job["orig"], job["mask"], job["box"], result) if job.get("paste")
@@ -2430,28 +2598,66 @@ async def _poll_wrapped(group: str, job: dict) -> dict:
     job["result"] = _history(group, "completed", [], {"ws": {"images": [out]}})
     return job["result"]
 
+def _local_ending(value: str) -> str:
+    try:
+        path = _local_path(value)
+        if path and os.path.isfile(path):
+            return path
+    except (OSError, ValueError, TypeError):
+        pass
+    raise WaveSpeedError("storyboard last_image unavailable. Reattach the closing image", 400)
+
+
+def _ending_digest(value: str) -> str:
+    # A board may stay queued for minutes. Keep a fingerprint, not another copy
+    # of a potentially large private asset, and do not trust filename or mtime.
+    digest = hashlib.sha256()
+    try:
+        with open(_local_ending(value), "rb") as f:
+            for chunk in iter(lambda: f.read(256 * 1024), b""):
+                digest.update(chunk)
+            if not f.tell():
+                raise WaveSpeedError("storyboard last_image is empty", 400)
+    except OSError as exc:
+        raise WaveSpeedError("cannot read storyboard last_image", 400) from exc
+    return digest.hexdigest()
+
+
+def _checked_ending(value: str, expected: str) -> tuple[str, bytes]:
+    path = _local_ending(value)
+    try:
+        data = _read(path)
+    except OSError as exc:
+        raise WaveSpeedError("cannot read storyboard last_image", 400) from exc
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise WaveSpeedError("storyboard last_image changed. Reattach the closing image", 409)
+    return path, data
+
+
 async def _submit_scenes(inputs: dict) -> str:
     """Storyboard: scenes run one after another on image-to-video, each starting from the
     previous clip's last frame; the clips are then concatenated locally (no model)."""
-    scenes = [sc for sc in inputs["scenes"] if isinstance(sc, dict) and str(sc.get("prompt") or "").strip()]
-    if not scenes:
-        raise WaveSpeedError("storyboard has no scenes", 400)
-    base = {k: v for k, v in inputs.items() if k != "scenes"}
-    feature = "image_to_video" if base.get("image") else "text_to_video"
-    first_model = resolve_model(feature, base.get("model") if feature == base.get("feature") else None)
-    chain_model = resolve_model("image_to_video", base.get("model") if base.get("feature") == "image_to_video" else None)
-    est = await estimate({**base, "scenes": scenes})
-    total = est["price"] or 0.0
-    if est["source"] == "unpriced" and not base.get("confirmed"):
-        raise WaveSpeedError(f"{len(scenes)} scenes: no price for this tier; confirm to continue", 409, unpriced=True)
-    if needs_confirm(total) and not base.get("confirmed"):
-        raise WaveSpeedError(f"{len(scenes)} scenes cost about ${total:.2f}; confirm to continue", 409, confirm=round(total, 2), estimate=est["source"] == "estimate")
-    jobs = [{**base, "feature": feature if i == 0 else "image_to_video", "model": first_model if i == 0 else chain_model,
-             "confirmed": True, "prompt": str(sc["prompt"]), **({"duration": sc["duration"]} if sc.get("duration") else {})}
-            for i, sc in enumerate(scenes)]
+    jobs = _storyboard_jobs(inputs)
+    ending = jobs[-1].get("last_image")
+    digest = None
+    if len(jobs) > 1 and ending and not str(ending).startswith(("https://", "http://", "data:")):
+        digest = await asyncio.to_thread(_ending_digest, str(ending))
+    price, source = await _storyboard_price(jobs)
+    total = price or 0.0
+    if not inputs.get("confirmed"):
+        if source == "unpriced":
+            raise WaveSpeedError(f"{len(jobs)} scenes: no price for this tier; confirm to continue", 409, unpriced=True)
+        if needs_confirm(total):
+            raise WaveSpeedError(f"{len(jobs)} scenes cost about ${total:.2f}; confirm to continue", 409,
+                                 confirm=round(total, 2), estimate=source == "estimate")
+    for job in jobs:
+        job["confirmed"] = True
     first = await submit(jobs[0])
     group = f"sb-{first}"
-    _jobs[group] = {"group": [first], "pending": jobs[1:], "clips": [], "started": time.time(), "next_poll": 0.0, "done": False}
+    params = inputs.get("params")
+    muted = isinstance(params, dict) and params.get("generate_audio") is False
+    _jobs[group] = {"group": [first], "muted": muted, "_ending_digest": digest,
+                    "pending": jobs[1:], "clips": [], "started": time.time(), "next_poll": 0.0, "done": False}
     return group
 
 
@@ -2495,7 +2701,7 @@ async def _poll_surface(group: str, job: dict) -> dict:
             return _fail(group, "mockup surface finished without output")
         refs.append(img)
     depth, cut = refs
-    mask = {"filename": f"ws_{group[:15]}_mask.png", "subfolder": SUBFOLDER, "type": "output"}
+    mask = {"filename": f"ws_{_media_key(group)}_mask.png", "subfolder": SUBFOLDER, "type": "output"}
     try:
         _write(_ref_path(mask), cutout_to_mask(_read(_ref_path(cut))))
     except (OSError, ValueError) as e:
@@ -2505,15 +2711,83 @@ async def _poll_surface(group: str, job: dict) -> dict:
     return job["result"]
 
 
+def _display_geometry(stream, frame):
+    # PyAV returns coded pixels. FFmpeg autorotates them before the concat filter.
+    from PIL import Image
+    from .bot_media import _display_op
+
+    try:
+        op = _display_op(frame, strict=True)
+    except ValueError as exc:
+        raise WaveSpeedError(str(exc)) from exc
+    swapped = op in (Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_270,
+                     Image.Transpose.TRANSPOSE, Image.Transpose.TRANSVERSE)
+    sar = stream.sample_aspect_ratio or 1
+    if sar <= 0:
+        sar = 1
+    # A bad aspect tag must not multiply the size of a provider image without bound.
+    if not 0.125 <= sar <= 4:
+        raise WaveSpeedError("unsupported storyboard pixel aspect ratio")
+    width = max(2, 2 * round(frame.width * sar / 2))
+    height = max(2, 2 * round(frame.height / 2))
+    size = (height, width) if swapped else (width, height)
+    return size, op
+
+
+def _has_alpha(frame):
+    return frame.format.name == "pal8" or any(c.is_alpha for c in frame.format.components)
+
+
+def _story_frames(box, video):
+    from .bot_media import webm_alpha_decoder
+
+    decoder = webm_alpha_decoder(box, video)
+    if decoder is None:
+        return box.decode(video=0), None
+
+    def frames():
+        for packet in box.demux(video):
+            for frame in decoder.decode(packet):
+                if not _has_alpha(frame):
+                    raise WaveSpeedError("storyboard clip lost its transparency")
+                yield frame
+
+    return frames(), decoder.name
+
+
+def _story_image(frame):
+    if not _has_alpha(frame):
+        return frame.to_image()
+    from PIL import Image
+
+    # The next scene must see the same black backing as the opaque movie.
+    rgba = frame.reformat(format="rgba")
+    plane = rgba.planes[0]
+    size = (rgba.width, rgba.height)
+    layer = Image.frombuffer("RGBA", size, plane, "raw", "RGBA", plane.line_size, 1)
+    image = Image.new("RGB", size)
+    image.paste(layer, mask=layer.getchannel("A"))
+    return image
+
+
 def _last_frame(video_path: str, out_path: str) -> None:
     import av  # ships with ComfyUI
     last = None
     with av.open(video_path) as box:
-        for frame in box.decode(video=0):
+        if not box.streams.video:
+            raise WaveSpeedError("storyboard clip has no video")
+        frames, _ = _story_frames(box, box.streams.video[0])
+        for frame in frames:
             last = frame
-    if last is None:
-        raise WaveSpeedError("storyboard clip has no frames")
-    last.to_image().save(out_path)
+        if last is None:
+            raise WaveSpeedError("storyboard clip has no frames")
+        size, op = _display_geometry(box.streams.video[0], last)
+    image = _story_image(last)
+    if op is not None:
+        image = image.transpose(op)
+    if image.size != size:
+        image = image.resize(size)
+    image.save(out_path)
 
 
 def _ffmpeg() -> str:
@@ -2527,17 +2801,159 @@ def _ffmpeg() -> str:
     return exe
 
 
-def _concat(paths: list[str], out_path: str) -> None:
-    # same as the local graph: keep clip 1, drop the first frame (= previous last frame) of later clips
-    args = [_ffmpeg(), "-y", "-loglevel", "error"]
-    for p in paths:
-        args += ["-i", p]
-    parts, n = [], len(paths)
-    for i in range(n):
-        drop = "" if i == 0 else "select=gte(n\\,1),"
-        parts.append(f"[{i}:v]{drop}setpts=N/FRAME_RATE/TB[v{i}]")
-    parts.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]")
-    subprocess.run(args + ["-filter_complex", ";".join(parts), "-map", "[v]", "-pix_fmt", "yuv420p", out_path], check=True)
+class _SceneMedia(NamedTuple):
+    size: tuple[int, int]
+    audio: bool
+    origin: Fraction
+    cut: Fraction
+    length: Fraction
+    tail: Fraction
+    constant: bool
+    synthetic_step: Fraction | None
+    alpha: bool
+    decoder: str | None
+    matrix: int | None
+
+
+def _scene_media(path: str, skip: bool) -> _SceneMedia | None:
+    """Use the presentation clock. The first (duplicate) picture can itself be a hold."""
+    import av
+
+    with av.open(path) as box:
+        if not box.streams.video:
+            raise WaveSpeedError("storyboard clip has no video")
+        video = box.streams.video[0]
+        frames, decoder = _story_frames(box, video)
+        first = next(frames, None)
+        if first is None:
+            raise WaveSpeedError("storyboard clip has no frames")
+        size, _ = _display_geometry(video, first)
+        alpha = _has_alpha(first)
+        rate = video.average_rate or video.guessed_rate
+        step = 1 / rate if rate and rate > 0 else None
+        if first.pts is None and not step:
+            raise WaveSpeedError("storyboard clip has no frame clock")
+        origin = (first.pts * (first.time_base or video.time_base) if first.pts is not None
+                  else (video.start_time or 0) * video.time_base)
+        previous = origin
+        last = first
+        second = interval = None
+        constant = True
+        for frame in frames:
+            if _has_alpha(frame) != alpha:
+                raise WaveSpeedError("storyboard clip changed its alpha format")
+            if first.pts is None:
+                if frame.pts is not None:
+                    raise WaveSpeedError("storyboard clip has an incomplete presentation clock")
+                current = previous + step
+            elif frame.pts is not None:
+                current = frame.pts * (frame.time_base or video.time_base)
+            else:
+                raise WaveSpeedError("storyboard clip lost its presentation timestamp")
+            if current <= previous:
+                raise WaveSpeedError("storyboard clip has non-increasing timestamps")
+            if second is None:
+                second = current
+                interval = second - origin
+            constant = constant and current - previous == interval
+            previous, last = current, frame
+        if skip and second is None:
+            return None
+
+        # Older PyAV builds might only expose a duration on the stream.
+        tail = (getattr(last, "duration", None) or 0) * (last.time_base or video.time_base)
+        if tail <= 0 and video.duration:
+            tail = (video.start_time or 0) * video.time_base + video.duration * video.time_base - previous
+        if tail <= 0:
+            if not constant or not (interval or step):
+                raise WaveSpeedError("storyboard clip has no final frame duration")
+            tail = interval or step
+        start = second if skip else origin
+        # Only normalize ordinary limited-range SDR shots. Do not guess a
+        # matrix for RGB, transparent sources, full-range video or HDR.
+        matrix = (first.colorspace if first.format.name in ("yuv420p", "yuv422p", "yuv444p")
+                  and first.color_range in (0, 1) and getattr(first, "color_trc", None) not in (16, 18) else None)
+        return _SceneMedia(size, bool(box.streams.audio), origin, start - origin,
+                           previous + tail - start, tail, constant and interval in (None, tail),
+                           step if first.pts is None else None, alpha, decoder, matrix)
+
+
+def _fit_scene(size, canvas):
+    # Preserve the first scene's display canvas. Letterbox instead of cutting artwork.
+    w, h = size
+    width, height = canvas
+    ratio = min(width / w, height / h)
+    x = max(2, 2 * round(w * ratio / 2))
+    y = max(2, 2 * round(h * ratio / 2))
+    return f"scale={x}:{y},setsar=1,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2"
+
+
+def _concat(paths: list[str], out_path: str, *, muted: bool = False) -> None:
+    args = [_ffmpeg(), "-y", "-loglevel", "error", "-copyts"]
+    media = []
+    for index, path in enumerate(paths):
+        clip = _scene_media(path, skip=index > 0)
+        if clip is not None:
+            if clip.decoder:
+                args += ["-c:v:0", clip.decoder]
+            args += ["-i", path]
+            media.append(clip)
+    sound = not muted and any(clip.audio for clip in media)
+    parts = []
+    # An untagged opener can make interleave discard later BT.709 tags
+    # without converting the samples. Keep the opening shot's BT.601 decoder
+    # fallback, converting in YUV to avoid a lossy 8-bit RGB round trip.
+    matrices = {clip.matrix for clip in media}
+    use_601 = media[0].matrix == 2 and 1 in matrices and matrices <= {1, 2, 5, 6}
+    canvas = media[0].size
+    tail = media[-1].tail
+    constant = all(clip.constant and clip.tail == tail for clip in media)
+    offset = Fraction(0)
+    for i, clip in enumerate(media):
+        # Give each retained frame its absolute output time. The concat filter
+        # estimates a segment's end from its mean spacing, losing long holds.
+        clock = f"N*{clip.synthetic_step}/TB" if clip.synthetic_step else "PTS-STARTPTS"
+        # Composite before scaling so hidden colors cannot bleed into soft edges.
+        # In-place multiplication keeps the source clock, including VFR holds.
+        matte = "format=gbrap,premultiply=inplace=1:planes=7,format=gbrp," if clip.alpha else ""
+        color = ""
+        if use_601:
+            if clip.matrix == 1:
+                color = "colormatrix=bt709:bt601,"
+            color += "setparams=colorspace=smpte170m,"
+        parts.append(f"[{i}:v:0]trim=start_frame={int(i > 0)},{matte}{_fit_scene(clip.size, canvas)},{color}"
+                     f"settb=AVTB,setpts={clock}+{round(offset * 1000000)}[v{i}]")
+        if sound:
+            start = round(clip.cut * 48000)
+            end = start + round((offset + clip.length) * 48000) - round(offset * 48000)
+            source = (f"[{i}:a:0]asetpts=PTS-({clip.origin})/TB,aresample=48000:async=1:first_pts=0,"
+                      f"aformat=channel_layouts=stereo,apad=whole_len={end}" if clip.audio
+                      else "anullsrc=r=48000:cl=stereo")
+            parts.append(f"{source},atrim=start_sample={start}:end_sample={end},asetpts=N/SR/TB[a{i}]")
+        offset += clip.length
+    n = len(media)
+    join = f"interleave=n={n}:duration=longest" if n > 1 else "null"
+    parts.append("".join(f"[v{i}]" for i in range(n)) + join + "[v]")
+    output = ["-map", "[v]", "-pix_fmt", "yuv420p"]
+    if sound:
+        parts.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[a]")
+        output += ["-map", "[a]", "-c:a", "aac"]
+    if constant:
+        output += ["-r", str(1 / tail)]
+    else:
+        # MP4 uses adjacent DTS deltas except for the final packet.
+        output += ["-fps_mode", "passthrough", "-enc_time_base", "1:90000", "-bf", "0",
+                   "-bsf:v", f"setts=duration={round(90000 * tail)}"]
+    subprocess.run(args + ["-filter_complex", ";".join(parts), *output, out_path], check=True)
+
+
+def _media_key(task: str) -> str:
+    """Use the full provider ID for storage, including intermediate group files."""
+    # Keep short test/local IDs readable. Never hit an ambiguous legacy 12/15-char
+    # truncated filename or put arbitrary provider characters in a path.
+    if re.fullmatch(r"[a-z0-9-]{1,11}", task):
+        return task
+    return "id-" + hashlib.sha256(task.encode("utf-8")).hexdigest()
 
 
 def _ref_path(ref: dict) -> str:
@@ -2545,8 +2961,12 @@ def _ref_path(ref: dict) -> str:
 
 
 async def _poll_group(group: str, job: dict) -> dict:
+    if job.get("result"):
+        return job["result"]
     task = job["group"][-1]
     entry = (await poll(task)).get(f"ws:{task}") or {}
+    if job.get("result"):
+        return job["result"]
     status = entry.get("status") or {}
     if status.get("status_str") == "error":
         job["done"] = True
@@ -2561,17 +2981,30 @@ async def _poll_group(group: str, job: dict) -> dict:
     try:
         if job["pending"]:
             nxt = job["pending"].pop(0)
-            name = f"ws_{group[:15]}_last{len(job['clips'])}.png"
+            name = f"ws_{_media_key(group)}_last{len(job['clips'])}.png"
             os.makedirs(folder_paths.get_input_directory(), exist_ok=True)
             await asyncio.to_thread(_last_frame, _ref_path(clip), os.path.join(folder_paths.get_input_directory(), name))
-            job["group"].append(await submit({**nxt, "image": f"{name} [input]"}))
-            return _history(group, "processing", [], {})
-        out = {"filename": f"ws_{group[:15]}_storyboard.mp4", "subfolder": SUBFOLDER, "type": "output"}
-        await asyncio.to_thread(_concat, [_ref_path(c) for c in job["clips"]], _ref_path(out))
-    except (OSError, subprocess.CalledProcessError) as e:
-        return _fail(group, f"storyboard failed: {e}")
+            # Explicit stop during extraction must not start another cloud job.
+            if job.get("result"):
+                return job["result"]
+            scene = await submit({**nxt, "image": f"{name} [input]"}, storyboard=job)
+            job["group"].append(scene)
+            if job.get("result"):
+                _detach_scene(job)
+            return job.get("result") or _history(group, "processing", [], {})
+        out = {"filename": f"ws_{_media_key(group)}_storyboard.mp4", "subfolder": SUBFOLDER, "type": "output"}
+        options = {"muted": True} if job.get("muted") else {}
+        await asyncio.to_thread(_concat, [_ref_path(c) for c in job["clips"]], _ref_path(out), **options)
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        return job.get("result") or _fail(group, f"storyboard failed: {e}")
     except WaveSpeedError as e:
-        return _fail(group, str(e))
+        return job.get("result") or _fail(group, str(e))
+    except Exception as e:
+        # The scene was consumed. Never replay a possibly accepted submission.
+        log.error("storyboard handoff failed (%s)", type(e).__name__)
+        return job.get("result") or _fail(group, f"storyboard failed: {type(e).__name__}")
+    if job.get("result"):
+        return job["result"]
     job["done"] = True
     job["result"] = _history(group, "completed", [], {"ws": {"images": [out]}})
     return job["result"]
@@ -2606,9 +3039,9 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
         verdict = svg_image.isolated_admit(data)
         if verdict.status == "rejected" or verdict.download is None or verdict.preview_png is None:
             raise WaveSpeedError(verdict.message, 400, kind=verdict.kind or "svgRejected")
-        filename = f"ws_{task[:12]}_{index}.svg"
+        filename = f"ws_{_media_key(task)}_{index}.svg"
         path = os.path.join(root, SUBFOLDER, filename)
-        preview = f"ws_{task[:12]}_{index}.preview.png"
+        preview = f"ws_{_media_key(task)}_{index}.preview.png"
         if not os.path.isfile(path):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             _write(path, verdict.download)
@@ -2622,7 +3055,7 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
             data = flat
             ctype = "image/png"
             url = url.split("?", 1)[0] + ".png"
-    filename = f"ws_{task[:12]}_{index}{output_ext(url, data, ctype)}"
+    filename = f"ws_{_media_key(task)}_{index}{output_ext(url, data, ctype)}"
     path = os.path.join(root, SUBFOLDER, filename)
     if not os.path.isfile(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -2728,8 +3161,24 @@ async def poll(task: str) -> dict:
             log.info("#712: resuming WaveSpeed task %s from the saved request id", task)
     if job.get("result"):
         return job["result"]
+    job.pop("_detached", None)  # Direct lookup resumes tracking an unfinished scene.
     if job.get("group"):
-        return await _poll_group(task, job)
+        # History reads can overlap across tabs. The group owns one advancement
+        # (including the next submit), independent of any one HTTP reader.
+        advance = job.get("_advance")
+        if advance is None or advance.done():
+            advance = asyncio.create_task(_poll_group(task, job))
+            job["_advance"] = advance
+
+            def finished(tick):
+                if job.get("_advance") is tick:
+                    del job["_advance"]
+                if not tick.cancelled() and tick.exception() is not None:
+                    # The last reader might have disconnected.
+                    log.error("storyboard poll failed (%s)", type(tick.exception()).__name__)
+
+            advance.add_done_callback(finished)
+        return await asyncio.shield(advance)
     if job.get("surface"):
         return await _poll_surface(task, job)
     if job.get("paste") or job.get("move"):
@@ -3245,6 +3694,7 @@ async def wavespeed_cancel(request: web.Request) -> web.Response:
             info["ws_charged"] = charged
         job["done"] = True
         job["result"] = _history(task, "failed", [["execution_interrupted", info]], {})
+        _detach_scene(job)
     elif job:
         job["done"] = True
     body: dict = {}

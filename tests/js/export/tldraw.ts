@@ -2,3 +2,4 @@ export function atom<T>(_n: string, v: T) { let x = v; return { get: () => x, se
 export const useValue = (a: { get: () => unknown }) => a.get()
 export const getColorValue = () => '#FFFFFF'
 export const renderPlaintextFromRichText = () => ''
+export class Box {}

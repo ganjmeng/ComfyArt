@@ -434,6 +434,30 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert q2.total_credits == 18
 
 
+async def test_installed_region_requires_crop_receipt(monkeypatch):
+    selector = {"id": "lookbook", "path": "layout.png"}
+    rect = {"x": 0, "y": 12, "width": 18, "height": 24}
+    args = {"skill_image": selector, "crop": {**rect, "y": 12.0, "contrast_against": "#ffffff"}}
+    reply = {"skill_image": selector, "png": "QUJD"}
+
+    async def render(action, options, *_, **kwargs):
+        assert action == "view_canvas" and options["skill_image"] == selector
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    for invalid in (None, {**rect, "y": 11}, {**rect, "x": False}):
+        reply["crop"] = invalid
+        with pytest.raises(ValueError, match="Unconfirmed installed image crop"):
+            await view(args)
+    reply["crop"] = rect
+    with pytest.raises(ValueError, match="Unconfirmed installed image crop"):
+        await view({"skill_image": selector})
+    result = await view(args)
+    assert result["crop"] == rect and result["_images"] == [{"data": "QUJD", "mime": "image/png"}]
+    assert not _view_canvas_key("view_canvas", args)
+
+
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
     import base64
     import io
@@ -719,3 +743,207 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+
+async def _installed_previews(monkeypatch, store, skill, urls):
+    from test_agent_budget_391 import reply
+
+    # The middle call fails. Matching the nth image with the nth tool result is unsafe.
+    first, last = urls
+    selectors = [{"id": skill, "path": path} for path in (first, "missing.png", last)]
+    batch = [("view_canvas", {"skill_image": sel}) for sel in selectors]
+
+    def preview(name, args, n):
+        sel = args["skill_image"]
+        if sel["path"] not in urls:
+            return "[tool error] not found", []
+        return json.dumps({"skill_image": sel}), [urls[sel["path"]]]
+
+    rig = Rig(monkeypatch, [calls(*batch), reply("Checked")], store=store, mcp=preview)
+    await rig.send("核对两个参考图，不生成")
+    assert rig.mcp == batch
+    messages = rig.requests[1]
+    tools = [m for m in messages if m["role"] == "tool"]
+    assert [m["tool_call_id"] for m in tools] == ["t0", "t1", "t2"]
+    images = [m for m in messages if local_llm._tool_image_parts(m)]
+    assert len(images) == 2 and messages.index(tools[-1]) < messages.index(images[0])
+    for i, message in zip((0, 2), images):
+        label, image = message["content"]
+        assert image["image_url"]["url"] == local_llm.planner_image_url(urls[selectors[i]["path"]])
+        assert json.loads(label["text"].removeprefix("Images returned by view_canvas: ")) == {
+            "tool_call_id": tools[i]["tool_call_id"], "skill_image": selectors[i],
+        }
+    return images
+
+
+async def test_installed_preview_sources_survive_grouping(monkeypatch, store):
+    images = await _installed_previews(monkeypatch, store, "example", {
+        "style/样本.png": "https://example.invalid/1.png",
+        "layout/样本.png": "https://example.invalid/2.png",
+    })
+    pruned = local_llm._prune_screenshots(images, keep=1)
+    assert pruned[0]["content"][1]["text"] == "[older screenshot omitted]"
+    assert pruned[1] == images[1] and images[0]["content"][1]["type"] == "image_url"
+
+
+def test_installed_preview_ignores_unconfirmed_or_unbounded_sources():
+    selector = {"id": "test", "path": "assets/cover.png"}
+    for path in ("other.png", "x" * 513, "fake\nheading"):
+        sent = {"skill_image": {**selector, "path": path}}
+        receipt = {"skill_image": selector} if path == "other.png" else sent
+        label = local_llm._tool_image_context("view_canvas", "t0", sent, json.dumps(receipt))[0]
+        assert label == "Images returned by view_canvas:"
+
+
+def test_installed_preview_label_binds_only_verified_pixels():
+    selector = {"id": "style", "path": "look.png"}
+    crop = {"x": 0, "y": 17, "width": 34, "height": 52}
+    request = {"skill_image": selector, "crop": {**crop, "y": 17.0, "contrast_against": "#ffffff"}}
+    prefix = "Images returned by view_canvas:"
+
+    def label(rect):
+        reply = {"skill_image": selector, "crop": rect}
+        return local_llm._tool_image_context("view_canvas", "t4", request, json.dumps(reply))[0]
+
+    assert json.loads(label(crop).removeprefix(prefix)) == {
+        "tool_call_id": "t4", "skill_image": selector, "crop": crop,
+    }
+    for invalid in (None, {**crop, "x": False}, {**crop, "y": 16}, {**crop, "extra": "untrusted"}):
+        assert label(invalid) == prefix
+    request["crop"]["width"] = 0
+    assert label({**crop, "width": 0}) == prefix
+
+
+@pytest.mark.parametrize("target", ["loose:3", "shape:cover"])
+async def test_preview_target_and_crop(monkeypatch, target):
+    from ComfyArt.api import bot_turns
+
+    rect = {"x": 0, "y": 3, "width": 12, "height": 8}
+    args = {"ids": [target], "crop": {**rect, "x": 0.0, "contrast_against": "#ffffff"}}
+    reply = {"png": "QUJD", "id": target, "crop": rect}
+
+    async def render(*a, **kwargs):
+        return dict(reply)
+
+    monkeypatch.setattr(bot_turns, "loose_src_map", lambda *a, **kw: {target: "/api/view?filename=a.png&type=input"})
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    for bad in ({"id": "shape:other"}, {"id": None}, {"crop": {**rect, "x": False}},
+                {"crop": {**rect, "x": 8}}, {"crop": None}, {"skill_image": {"id": "other"}}):
+        with monkeypatch.context() as patch:
+            for k, v in bad.items():
+                patch.setitem(reply, k, v)
+            with pytest.raises(ValueError, match="Unconfirmed"):
+                await view(dict(args))
+    assert (await view(dict(args)))["_images"][0]["data"] == "QUJD"
+    with pytest.raises(ValueError, match="Unconfirmed"):
+        await view({"ids": [target]})
+    del reply["crop"], reply["id"]
+    if target.startswith("loose:"):
+        with pytest.raises(ValueError, match="Unconfirmed"):
+            await view({"ids": [target]})
+    else:
+        # Rotated and trimmed shapes may omit the source metadata on a whole view.
+        for ids in ([target], [], [target, "shape:other"]):
+            assert (await view({"ids": ids}))["_images"]
+
+
+def test_preview_label_uses_only_confirmed_ids():
+    prefix = "Images returned by view_canvas:"
+    for sid in ("shape:art", "loose:2"):
+        def label(data):
+            return local_llm._tool_image_context("view_canvas", "tc", {"ids": [sid]}, json.dumps(data))[0]
+
+        assert json.loads(label({"id": sid}).removeprefix(prefix)) == {"tool_call_id": "tc", "id": sid}
+        for receipt in ({}, {"id": "loose:5"}, {"id": sid, "crop": {}}, {"id": sid, "skill_image": {}}):
+            assert label(receipt) == prefix
+    for sid in ("/api/view?filename=private.png", "loose:0\n", "shape:" + "x" * 512):
+        assert local_llm._tool_image_context("view_canvas", "tc", {"ids": [sid]}, json.dumps({"id": sid}))[0] == prefix
+
+
+async def test_installed_crop_paper_stays_with_each_planner_image(monkeypatch, store):
+    import base64
+    import io
+    from PIL import Image
+    from test_agent_budget_391 import reply
+
+    stream = io.BytesIO()
+    Image.new("RGBA", (20, 12), (255, 255, 255, 0)).save(stream, "PNG")
+    url = "data:image/png;base64," + base64.b64encode(stream.getvalue()).decode()
+    selector = {"id": "studio", "path": "assets/mark.png"}
+    rect = {"x": 2, "y": 3, "width": 40, "height": 24}
+    receipt = dict(skill_image=selector, crop=rect, source_width=60, source_height=30,
+                   width=20, height=12, contrast_margins_px=None)
+    papers = ["#10283D", "#faf7ee"]
+    batch = [("view_canvas", dict(skill_image=selector, max_px=20,
+                                  crop=dict(rect, contrast_against=paper))) for paper in papers]
+    rig = Rig(monkeypatch, [calls(*batch), reply("Checked")], store=store,
+              mcp=lambda *args: (json.dumps(receipt), [url]))
+    await rig.send("Check both backgrounds")
+    messages = [m for m in rig.requests[1] if local_llm._tool_image_parts(m)]
+    assert len(messages) == len(papers)
+    for message, paper in zip(messages, papers):
+        label, image = message["content"]
+        jpeg = base64.b64decode(image["image_url"]["url"].split(",")[1])
+        rgb = Image.open(io.BytesIO(jpeg)).getpixel((2, 2))
+        assert max(abs(a - b) for a, b in zip(rgb, bytes.fromhex(paper[1:]))) <= 2
+        assert json.loads(label["text"].split(": ", 1)[1])["contrast_against"] == paper
+
+    # A stale or ambiguous reply must never lend its image the requested paper.
+    args = batch[0][1]
+    default = local_llm.planner_image_url(url)
+    for request, result, images in [
+        (args, dict(receipt, width=10), [url]),
+        (args, dict(receipt, skill_image=dict(selector, path="other.png")), [url]),
+        (args, dict(receipt, crop=dict(rect, y=2)), [url]),
+        (args, dict(receipt, id="shape:other"), [url]),
+        (args, receipt, [url, url]),
+        (dict(args, crop=rect), receipt, [url]),
+        (dict(args, crop=dict(rect, contrast_against="red")), receipt, [url]),
+    ]:
+        message = local_llm._tool_image_message("view_canvas", "t0", request, json.dumps(result), images)
+        assert "contrast_against" not in message["content"][0]["text"]
+        assert all(item["image_url"]["url"] == default for item in message["content"][1:])
+
+    long_ref = dict(selector, path="art/" * 106 + "mark.png")
+    label, paper = local_llm._tool_image_context(
+        "view_canvas", "t1", dict(args, skill_image=long_ref),
+        json.dumps(dict(receipt, skill_image=long_ref)), [url],
+    )
+    assert paper == papers[0]
+    assert json.loads(label.split(": ", 1)[1]) == {"tool_call_id": "t1", "contrast_against": paper}
+
+
+async def test_contact_sheet_default_crop_geometry(monkeypatch):
+    """No tile_width. Check the PNG, even if the receipt advertises expected dimensions."""
+    import base64
+    import io
+    from PIL import Image
+
+    crops = [dict(x=0, y=0, width=120, height=45), dict(x=32, y=3, width=8, height=17)]
+    args = dict(ids=["shape:art"] * 2, contact_sheet=True, tile_crops=crops, max_px=128)
+    sizes = [(60, 23), (8, 17)]  # 22.5 rounds up. Small details must not be enlarged.
+    actual = sizes.copy()
+    extra = {}
+
+    async def render(action, options, *_, **kwargs):
+        assert options["max_px"] == 60
+        i = crops.index(options["crop"])
+        png = io.BytesIO()
+        Image.new("RGB", actual[i]).save(png, "PNG")
+        return {**dict(id="shape:art", crop=options["crop"], width=sizes[i][0], height=sizes[i][1],
+                       png=base64.b64encode(png.getvalue()).decode()), **extra}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    result = await view(args)
+    assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
+    assert (result["width"], result["height"]) == (128, 27)
+    for bad in ([(60, 22), sizes[1]], [sizes[0], (17, 8)]):
+        actual[:] = bad
+        with pytest.raises(ValueError, match="Unexpected tile size"):
+            await view(args)
+    actual[:] = sizes
+    for extra in ({"crop": {**crops[0], "x": False}}, {"skill_image": {"id": "other"}}):
+        with pytest.raises(ValueError, match="Unconfirmed crop"):
+            await view(args)

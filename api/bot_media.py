@@ -1,6 +1,7 @@
 import base64
 import io
 import math
+import struct
 import threading
 import warnings
 from collections import deque
@@ -26,6 +27,71 @@ VIDEO_EXT = (".mp4", ".webm", ".mov", ".mkv")
 MEDIA_ERRORS = (ValueError, OSError, av.FFmpegError)
 
 
+def webm_alpha_decoder(container, stream):
+    """Native VP8/VP9 decoders discard WebM's separate opacity bitstream."""
+    codec = stream.codec_context.name
+    vpx = {"vp8": "libvpx", "vp9": "libvpx-vp9"}.get(codec)
+    # Explicit demuxer selection reports "matroska" even for WebM.
+    formats = container.format.name.split(",")
+    if vpx is None or not {"matroska", "webm"}.intersection(formats):
+        return None
+    # Matroska track flags and stream tags can expose different key casing.
+    if not any(k.lower() == "alpha_mode" and v == "1" for k, v in stream.metadata.items()):
+        return None
+    try:
+        decoder = av.CodecContext.create(vpx, "r")
+    except (ValueError, LookupError) as exc:
+        raise ValueError(f"transparent {codec} playback requires {vpx}") from exc
+    decoder.thread_count = 1
+    return decoder
+
+
+# FFmpeg stores the two display axes in native-endian 16.16 fixed point.
+# Rotation alone cannot distinguish a front-camera mirror from a half turn.
+_UNIT = 1 << 16
+_VIDEO_TRANSPOSE = {
+    (0, -_UNIT, _UNIT, 0): Image.Transpose.ROTATE_90,
+    (-_UNIT, 0, 0, -_UNIT): Image.Transpose.ROTATE_180,
+    (0, _UNIT, -_UNIT, 0): Image.Transpose.ROTATE_270,
+    (-_UNIT, 0, 0, _UNIT): Image.Transpose.FLIP_LEFT_RIGHT,
+    (_UNIT, 0, 0, -_UNIT): Image.Transpose.FLIP_TOP_BOTTOM,
+    (0, _UNIT, _UNIT, 0): Image.Transpose.TRANSPOSE,
+    (0, -_UNIT, -_UNIT, 0): Image.Transpose.TRANSVERSE,
+}
+
+
+def _display_op(frame: av.VideoFrame, *, strict: bool = False):
+    """Read the complete display orientation. Ignore the choice of origin."""
+    matrix = getattr(frame, "side_data", {}).get("DISPLAYMATRIX")
+    if matrix is None:
+        # Compatibility with decoders exposing only the rotation property.
+        angle = getattr(frame, "rotation", 0) % 360
+        if angle == 0:
+            return None
+        op = {90: Image.Transpose.ROTATE_90, 180: Image.Transpose.ROTATE_180,
+              270: Image.Transpose.ROTATE_270}.get(angle)
+        if op is not None:
+            return op
+    elif matrix.buffer_size == 36:
+        a, b, u, c, d, v, _, _, w = struct.unpack("=9i", bytes(matrix))
+        if not u and not v and w == 1 << 30:
+            axes = a, b, c, d
+            if axes == (_UNIT, 0, 0, _UNIT):
+                return None
+            if axes in _VIDEO_TRANSPOSE:
+                return _VIDEO_TRANSPOSE[axes]
+    if strict:
+        raise ValueError("storyboard requires an orthogonal display matrix")
+    return None
+
+
+def _oriented_frame(frame: av.VideoFrame) -> Image.Image:
+    image = frame.to_image()
+    op = _display_op(frame)
+    # FLIP_LEFT_RIGHT has value zero.
+    return image.transpose(op) if op is not None else image
+
+
 def video_duration(container) -> float:
     stream = container.streams.video[0]
     if stream.duration and stream.time_base:
@@ -45,7 +111,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
             container.seek(int(at / stream.time_base), stream=stream)
             for frame in container.decode(stream):
                 if frame.time is None or frame.time >= at - 0.05:
-                    frames.append((at, frame.to_image()))
+                    frames.append((at, _oriented_frame(frame)))
                     break
     if not frames:
         raise ValueError("video has no frames")
@@ -77,7 +143,7 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
             raise ValueError("loop_boundary requires at least two frames")
         if not tail:
             tail.append(head.pop())
-        return [(f.time, f.to_image()) for f in [*tail, *head]], video_duration(container)
+        return [(f.time, _oriented_frame(f)) for f in [*tail, *head]], video_duration(container)
 
 
 def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:
@@ -135,6 +201,10 @@ class ImageUnreadable(Exception):
 def _encode_planner(im: Image.Image) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
+    # Keep provider imports lazy and rotate only the bounded preview.
+    from ..bot.ref_orientation import display_pixels
+
+    frame = display_pixels(frame)
     width, height = frame.size
     buf = io.BytesIO()
     frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
@@ -143,7 +213,7 @@ def _encode_planner(im: Image.Image) -> dict:
             "width": width, "height": height, "jpeg_bytes": len(raw)}
 
 
-def planner_jpeg(data: bytes) -> dict:
+def planner_jpeg(data: bytes, *, paper: str | None = None) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -179,8 +249,12 @@ def planner_jpeg(data: bytes) -> dict:
                     frame = im
                     if "A" in im.getbands() or "transparency" in im.info:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
-                        frame = Image.new("RGB", im.size, "#e5e5e5")
+                        frame = Image.new("RGB", im.size, paper or "#e5e5e5")
                         frame.paste(rgba, mask=rgba)
+                        # The new matte has no source orientation. As with opaque
+                        # inputs, keep EXIF through reduction for display_pixels.
+                        if "exif" in im.info:
+                            frame.info["exif"] = im.info["exif"]
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))

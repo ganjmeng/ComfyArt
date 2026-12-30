@@ -10,8 +10,7 @@ locks everything else.
 
 $0: no WaveSpeed call. submit_command and the run approval are mocked. Pins and the untouched
 files are locked by literal sha256 values (no historical git objects, so a depth-1 clone works);
-bot/skill_output.py is pinned to the #1048 revision (plaza skill read and Output lock
-hide placeholder pixels; ratio table is names only; collection templates stay).
+The reference sizing change is limited to image_size. Packaging tables stay pinned.
 """
 from __future__ import annotations
 
@@ -510,9 +509,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
+    "bot/skill_output.py": "49543e7156a5facedb3f1f728a3373c0e51922793c454658d85169c90b98f0ee",  # #1550 displayed reference size
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
-    "bot/self_check.py": "f4525ff3a08d1ab3375087d205723625a1bb1367a837cb352d3f674743513431",  # #1452 standalone exports and coordinated exclusions
+    "bot/self_check.py": "390b8533e0370db9f8ad06a28873286df4ffc291321e088831384cfd23fb5e39",  # #1226 delivery checks through 132a9960
 }
 
 
@@ -637,6 +636,18 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+SKILL_IMPORT_LOCALE = {
+    "zh": {
+        "skills.resourceUnavailable": "未能读取技能文件 {0}。请在文件恢复后重新打开技能。",
+        "skillsDialog.editConflict": "此技能已在其他位置更改或删除。请先复制要保留的改动，再取消并重新打开。",
+        "skillsImport.choose": "选择要导入的技能",
+    },
+    "en": {
+        "skills.resourceUnavailable": "Could not read skill file {0}. Reopen the skill after the file is available.",
+        "skillsDialog.editConflict": "This skill was changed or deleted elsewhere. Copy your edits before cancelling and reopening it.",
+        "skillsImport.choose": "Choose a skill to import",
+    },
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -646,7 +657,7 @@ LOCALE_EXTRAS = {
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
-           **REVIEW_LOCALE[lang]}
+           **REVIEW_LOCALE[lang], **SKILL_IMPORT_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.

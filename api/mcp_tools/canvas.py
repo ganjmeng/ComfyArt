@@ -145,7 +145,13 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side, sizes=None, compact=False):
+def preview_size(w: int, h: int, limit: int) -> tuple[int, int]:
+    # Match previewPixels in the browser, including Math.round on half pixels.
+    scale = min(1, min(limit, 2048) / max(w, h))
+    return max(1, int(w * scale + 0.5)), max(1, int(h * scale + 0.5))
+
+
+def _compose_sheet(previews, columns, side, sizes=None):
     images = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
@@ -158,7 +164,7 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     # max_px is a ceiling. Keep the grid and two-pixel gutters, without
     # stretching small detail crops or changing whole-image sheet dimensions.
     cell_w = cell_h = side
-    if sizes or compact:
+    if sizes:
         cell_w = max(image.width for image in images) + 4
         cell_h = max(image.height for image in images) + 4
     rows = math.ceil(len(images) / columns)
@@ -199,6 +205,28 @@ def _tile_layout(crops, width, columns, limit):
     return sizes, min(max(columns, min_columns), max_columns)
 
 
+def confirmed_preview_crop(requested: object, rect: object) -> bool:
+    """Match only the source pixels. Request-only options such as contrast are not coordinates."""
+    if not isinstance(requested, dict) or not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys():
+        return False
+    return all(
+        type(rect[k]) is int and spec["minimum"] <= rect[k] < 2**53
+        and type(requested.get(k)) in (int, float) and requested[k] == rect[k]
+        for k, spec in _CROP_RECT.items()
+    )
+
+
+def confirmed_preview_id(args: dict, receipt: dict) -> bool:
+    """A single shape or chat attachment must match both the target and the requested view."""
+    ids = args.get("ids")
+    if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
+            or not ids[0] or receipt.get("id") != ids[0] or "skill_image" in receipt):
+        return False
+    if "crop" in args or "crop" in receipt:
+        return confirmed_preview_crop(args.get("crop"), receipt.get("crop"))
+    return True
+
+
 def crop_measurements(sw, sh, x, y, width, height):
     """Measure a validated crop in source pixels, independent of preview scaling."""
     return {
@@ -232,7 +260,7 @@ async def _contact_sheet(args, timeout):
             raise ValueError("Supply one tile_crops rectangle per id")
         for rect in crops:
             if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
-                    or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
+                    or any(type(v) is not int or not _CROP_RECT[k]["minimum"] <= v < 2**53 for k, v in rect.items())):
                 raise ValueError("Invalid tile_crops rectangle")
         regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
         if len(regions) != len(ids):
@@ -246,6 +274,11 @@ async def _contact_sheet(args, timeout):
     if "tile_width" in args:
         sizes, columns = _tile_layout(crops, args["tile_width"], columns, limit)
     side = limit // columns
+    # Even without a fixed tile width, a cropped preview has one valid
+    # pixel size. Never label an unrelated thumbnail as the requested detail.
+    expected = sizes
+    if crops and not sizes:
+        expected = [preview_size(r["width"], r["height"], side - 4) for r in crops]
     previews = []
     tile_info = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
@@ -257,18 +290,18 @@ async def _contact_sheet(args, timeout):
             raise ValueError("Contact sheet timed out. Review fewer items together.")
         options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
         if crops:
-            options["crop"] = crops[i]
+            options["crop"] = dict(crops[i])
         reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
         # Whole previews may omit source metadata, but must not contradict the requested tile.
         if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
             raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
-        if crops and (reply.get("id") != shape_id or reply.get("crop") != crops[i]):
+        if crops and not confirmed_preview_id(options, reply):
             raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
-    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
+    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, expected)
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
     return result
@@ -676,6 +709,18 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
+        if "crop" in args or "crop" in result:
+            if not confirmed_preview_crop(args.get("crop"), result.get("crop")):
+                raise ValueError("Unconfirmed installed image crop. Refresh the canvas.")
+    elif action == "view_canvas" and result.get("png"):
+        # A rotated or trimmed whole shape may lack an id. Only accept that
+        # legacy response when it cannot be mistaken for a crop or attachment.
+        ids = args.get("ids")
+        if isinstance(ids, list) and len(ids) == 1:
+            needs_id = ("_attached_image" in args or "crop" in args or "crop" in result
+                        or "id" in result or "skill_image" in result)
+            if needs_id and not confirmed_preview_id(args, result):
+                raise ValueError("Unconfirmed preview target or crop. Refresh the canvas.")
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -1222,7 +1267,8 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
-        "flip_x/flip_y when mirrored, generation prompt, the text of "
+        "flip_x/flip_y when mirrored, not_visible for hidden, fully transparent or fully clipped media "
+        "(check the layer and parent frame before regenerating), generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
@@ -1233,13 +1279,14 @@ SPECS: dict[str, dict] = {
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),
     "view_canvas": _tool(
-        "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
+        "Preview an installed image before placement with skill_image {id, path}, without ids. "
+        "For a panel or small type in an installed PNG or JPEG, reuse that skill_image with crop in source pixels. "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
-        "With crop, pass one upright "
+        "For a canvas crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
@@ -1626,7 +1673,8 @@ SPECS: dict[str, dict] = {
         "A long read is paged: it returns content plus offset, total_chars, next_offset and has_more. When "
         "has_more is true, call action='read' again with the same id/name and offset=next_offset (same path for "
         "a bundled file) to read the rest; a page is the real text, never a summary, and one page is never the "
-        "whole skill. "
+        "whole skill. Use design_review paths with the same installed id as visual references. "
+        "A tail_offset is an optional read offset for checking final constraints, never a substitute for reading earlier pages. "
         "When a task matches a skill, read it first and follow it.",
         {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
          "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},

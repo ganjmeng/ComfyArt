@@ -374,6 +374,30 @@ def _skill_read_key(name: str, args: dict) -> str:
     return _call_key(name, args)
 
 
+def _accept_skill_read(cache: dict[str, str], key: str, text: str) -> bool:
+    """Pin one edition per installed document for this turn, across selector aliases."""
+    page = _json_obj(text) or {}
+    revision = page.get("text_revision")
+    if isinstance(revision, str) and revision and isinstance(page.get("id"), str):
+        resource = (page["id"], page.get("path"))
+        # Request keys start with "skill\0". Empty revision means a restart is pending.
+        pin = "edition\0" + json.dumps(resource)
+        previous = cache.get(pin)
+        if previous and previous != revision:
+            for request, value in list(cache.items()):
+                if request.startswith("skill\0"):
+                    prior = _json_obj(value) or {}
+                    if (prior.get("id"), prior.get("path")) == resource:
+                        del cache[request]
+            cache[pin] = ""
+            return False
+        if previous == "" and page.get("offset", 0) != 0:
+            return False
+        cache[pin] = revision
+    cache.setdefault(key, text)
+    return True
+
+
 _CACHED_SKILL_NOTE = {
     "zh": ("[cached] 这次技能读取（同一 id/name、path、offset）本回合已经读过，内容没有变化，下面重复给出。"
            "不要再读同一段：直接用这份内容继续任务；需要后面的内容就改 offset，或换 path。\n"),
@@ -440,9 +464,9 @@ def _crop_readback(args: dict, reply: dict, image: str):
     if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
             or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
         return None
-    # Match previewPixels in the browser, including Math.round on half pixels.
-    scale = min(1, min(limit, 2048) / max(w, h))
-    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
+    from ..api.mcp_tools.canvas import preview_size
+
+    size = preview_size(w, h, limit)
     if (reply.get("width"), reply.get("height")) != size:
         return None
     try:
@@ -486,8 +510,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     for item in data.get("results") or []:
         if not isinstance(item, dict):
             continue
-        if (item.get("status") != "done" or item.get("placed") is False
-                or item.get("generation_succeeded") is False):
+        if item.get("status") != "done" or not _wait_delivered(item):
             continue
         # waitResults only supplies delivered_size for confirmed raster image assets.
         # A task ID can help identify a job but is not a preview target.
@@ -1727,6 +1750,43 @@ def _shape_line(shape: dict) -> str:
             f"model={shape.get('model') or ''} prompt={prompt}")
 
 
+def _wait_delivered(row: dict) -> bool:
+    """A stale shape cannot override a negative wait receipt. Older hosts omit the flags."""
+    if "status" not in row and not _shape_ids(row.get("shapes")):
+        return False
+    return (row.get("status", "done") == "done"
+            and not row.get("error") and not row.get("cancelled") and row.get("placed", True) is True
+            and row.get("generation_succeeded", True) is True
+            and ("delivered" not in row or (type(row["delivered"]) is int and row["delivered"] > 0)))
+
+
+def _mixed_wait(data: Optional[dict], status: str) -> bool:
+    """A batch can carry a failed step badge because of a single job."""
+    if (not data or data.get("status") not in ("done", "running") or data.get("error") or data.get("cancelled")
+            or not isinstance(data.get("results"), list) or status not in ("error", "cancelled")):
+        return False
+    seen = set()
+    completed = failed = running = False
+    for row in data["results"]:
+        job = row.get("id") if isinstance(row, dict) else None
+        if not isinstance(job, str) or not job or job in seen:
+            return False
+        seen.add(job)
+        state = row.get("status")
+        if state == "done":
+            if not _wait_delivered(row):
+                return False
+            completed = True
+        elif state in ("declined", "cancelled", "error"):
+            cancelled = state != "error" or bool(row.get("cancelled"))
+            failed |= cancelled == (status == "cancelled")
+        elif state == "running":
+            running = True
+        elif state != "unknown id":
+            return False
+    return completed and failed and running == (data["status"] == "running")
+
+
 def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
@@ -1773,7 +1833,8 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
         text = str(block.get("text") or "")
         data = _json_obj(text)
         status = str(block.get("status") or "")
-        failed = (status in ("error", "cancelled")
+        mixed = name == "wait_generation" and _mixed_wait(data, status)
+        failed = ((status in ("error", "cancelled") and not mixed)
                   or text.startswith("[tool error]") or text.startswith("[error]")
                   or (isinstance(data, dict) and (
                       data.get("cancelled") or data.get("status") in ("error", "declined", "cancelled"))))
@@ -1792,11 +1853,15 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             for res in data.get("results") or []:
                 if not isinstance(res, dict):
                     continue
-                if res.get("status") in ("error", "declined", "cancelled") or res.get("error") or res.get("cancelled"):
+                if res.get("status") in ("running", "unknown id"):
+                    continue
+                if res.get("status") in ("error", "failed", "declined", "cancelled") or res.get("error") or res.get("cancelled"):
                     failures.append({
                         "attempt": name,
                         "reason": _failure_reason(str(res.get("error") or res.get("status") or ""), res),
                     })
+                    continue
+                if not _wait_delivered(res):
                     continue
                 job = str(res.get("id") or "")
                 owner = slot_for(job)
@@ -1982,6 +2047,23 @@ def _message_tokens(messages: list[dict]) -> int:
     return sum(_content_tokens(m.get("content")) for m in messages)
 
 
+def _generation_reference(args: dict, turn) -> bytes | None:
+    """Size from the same first upload that the quote and canvas relay will resolve."""
+    from .ref_orientation import ref_image_bytes
+
+    refs = args.get("refs")
+    first = refs[0] if isinstance(refs, list) and refs else refs
+    if isinstance(first, str) and re.fullmatch(r"loose:\d+", first):
+        # An older upload may have a replay alias absent from this turn's text.
+        # Leave tool arguments untouched for the plan gate. Never substitute a
+        # newer attachment for a missing, non-image or unreadable upload.
+        from ..api.bot_turns import loose_src_map
+        uploads = loose_src_map(getattr(turn, "chat_id", ""), history=True, images_only=True)
+        return ref_image_bytes([uploads[first]]) if first in uploads else None
+    _ut = getattr(turn, "user_text", "") or ""
+    return ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None))
+
+
 def _owner_kw(turn) -> dict:
     """#390 ownership keys for stored data (local defaults in the single-user build)."""
     from .run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
@@ -2053,7 +2135,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def planner_image_url(url: str, *, paper: str | None = None) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2071,7 +2153,7 @@ def planner_image_url(url: str) -> str:
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw)
+        planned = planner_jpeg(raw, paper=paper) if paper else planner_jpeg(raw)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -2099,6 +2181,87 @@ def _user_content(text: str, attachments: Optional[list[dict]]):
 
 KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM each round
 _TOOL_IMAGES_PREFIX = "Images returned by "
+
+
+def _preview_paper(args: dict, receipt: dict, images) -> str | None:
+    """Composite only a verified single crop. Keep the PNG and edit fingerprints intact."""
+    import struct
+
+    crop = args.get("crop")
+    if not isinstance(crop, dict) or len(images) != 1 or "contrast_margins_px" not in receipt:
+        return None
+    paper = crop.get("contrast_against")
+    prefix = "data:image/png;base64,"
+    if (not isinstance(paper, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", paper)
+            or args.get("contact_sheet") or receipt.get("error") or not images[0].startswith(prefix)):
+        return None
+    rect = receipt["crop"]
+    w, h = rect["width"], rect["height"]
+    sw, sh = receipt.get("source_width"), receipt.get("source_height")
+    limit = args.get("max_px", 1024)
+    if (not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh))
+            or type(limit) not in (float, int) or not 0 < limit < 2**53 or int(limit) != limit
+            or rect["x"] + w > sw or rect["y"] + h > sh):
+        return None
+    from ..api.mcp_tools.canvas import preview_size
+
+    size = preview_size(w, h, int(limit))
+    if not all(type(receipt.get(k)) is int and receipt[k] == n for k, n in zip(("width", "height"), size)):
+        return None
+    # Read the PNG signature and IHDR dimensions without another full image decode.
+    try:
+        header = base64.b64decode(images[0][len(prefix):len(prefix) + 32], validate=True)
+    except ValueError:
+        return None
+    if header != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", *size):
+        return None
+    return paper
+
+
+def _tool_image_context(name: str, call_id: str, args: dict, result: str, images=()) -> tuple[str, str | None]:
+    """Keep verified sources next to their pixels after grouping and pruning."""
+    label = f"{_TOOL_IMAGES_PREFIX}{name}:"
+    if name != "view_canvas" or not isinstance(call_id, str) or not call_id or not call_id.isprintable():
+        return label, None
+    from ..api.mcp_tools.canvas import confirmed_preview_crop, confirmed_preview_id
+    receipt = _json_obj(result) or {}
+    details = {"tool_call_id": call_id}
+    if "skill_image" in args:
+        selector = args["skill_image"]
+        if (not isinstance(selector, dict) or set(selector) != {"id", "path"}
+                or not all(isinstance(v, str) and v and v.isprintable() for v in selector.values())
+                or "ids" in args or "id" in receipt or receipt.get("skill_image") != selector):
+            return label, None
+        details["skill_image"] = selector
+        if "crop" in args or "crop" in receipt:
+            if not confirmed_preview_crop(args.get("crop"), receipt.get("crop")):
+                return label, None
+    elif (confirmed_preview_id(args, receipt) and receipt["id"].isprintable()
+          and re.fullmatch(r"(?:shape:\S+|loose:[0-9]+)", receipt["id"])):
+        details["id"] = receipt["id"]
+    else:
+        return label, None
+    if "crop" in receipt:
+        details["crop"] = receipt["crop"]
+    paper = _preview_paper(args, receipt, images)
+    if paper:
+        details["contrast_against"] = paper
+    source = json.dumps(details, ensure_ascii=False)
+    if paper and len(source) > 512:
+        # A long installed path need not change the pixels. Keep the call binding within budget.
+        source = json.dumps({"tool_call_id": call_id, "contrast_against": paper}, ensure_ascii=False)
+    return (f"{label} {source}", paper) if len(source) <= 512 else (label, None)
+
+
+def _tool_image_message(name: str, call_id: str, args: dict, result: str, images) -> dict:
+    label, paper = _tool_image_context(name, call_id, args, result, images)
+    urls = [planner_image_url(u, paper=paper) if paper else planner_image_url(u) for u in images]
+    if paper and urls[0] == images[0]:  # Decoder refused the input and returned it unchanged.
+        label, _ = _tool_image_context(name, call_id, args, result)
+    return {"role": "user", "content": [
+        {"type": "text", "text": label},
+        *({"type": "image_url", "image_url": {"url": u}} for u in urls),
+    ]}
 
 
 def _tool_image_parts(message: dict) -> list[dict] | None:
@@ -3022,13 +3185,12 @@ class LocalLlmProvider(AgentProvider):
                 try:
                     from .plan_quote import units_of
                     from .skill_output import apply_generate, output_of, resolve
-                    from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
                     current_skill = getattr(run, "current_skill", "")
                     prepared = apply_generate(
                         dict(raw_args), current_skill,
                         user_text=_ut,
-                        ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                        ref_image=_generation_reference(raw_args, turn),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1])
                     sid = resolve(prepared.get("skill") or current_skill)
@@ -3174,8 +3336,11 @@ class LocalLlmProvider(AgentProvider):
                     else:
                         reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
                 result_text = json.dumps(reply, ensure_ascii=False)
-        if skill_key and successful_tool:
-            skill_cache.setdefault(skill_key, result_text)
+        if skill_key and successful_tool and not cached:
+            if not _accept_skill_read(skill_cache, skill_key, result_text):
+                result_text = ("[tool error] Skill text changed. Discard earlier pages of this document "
+                               "and read it again from offset=0.")
+                tool_failed = True
         if viewed_canvas is not None and successful_tool and not view_unchanged:
             if view_key and images:
                 viewed_canvas.add(view_key)
@@ -3201,10 +3366,7 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
-            out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+            out.append(_tool_image_message(name, tc_id, args, result_text, images))
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
@@ -3260,14 +3422,13 @@ class LocalLlmProvider(AgentProvider):
                 # so multi-shot calls differ by angle and a repeated placeholder does not look identical.
                 from .shot_plan import bind_generate
                 from .skill_output import apply_generate
-                from .ref_orientation import ref_image_bytes
                 _ut = getattr(turn, "user_text", "") or ""
                 # #905: user_text lets before-after honor a ratio the user named.
                 # #905/#911: image 1 (first of refs: canvas shape or file, else the turn's
                 # attachment) is passed through; apply_generate uses it for before-after
                 # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
                 args = apply_generate(args, current_skill, user_text=_ut,
-                                      ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                                      ref_image=_generation_reference(args, turn),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
                                       confirmed_images=confirmed_quote_budget(run)[1])
                 preview, early_refuse = bind_generate(run, args, consume=False)
@@ -3797,10 +3958,7 @@ class LocalLlmProvider(AgentProvider):
                             detail=detail))
         done.append(_step_label(base, args, lang))
         if images:
-            messages.append({"role": "user", "content": [
-                {"type": "text", "text": f"Images returned by {base}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+            messages.append(_tool_image_message(base, tc_id, args, result_text, images))
         return result_text
 
     async def _confirm_fallback(self, session: aiohttp.ClientSession, endpoint: str,

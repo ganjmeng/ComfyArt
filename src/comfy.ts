@@ -83,7 +83,8 @@ export async function listUserFiles(dir: string, recurse = false): Promise<strin
 }
 
 export async function deleteUserFile(path: string) {
-  await api(userFile(path), { method: 'DELETE' })
+  const res = await api(userFile(path), { method: 'DELETE' })
+  if (!res.ok && res.status !== 404) throw new Error(`delete ${path} failed: ${res.status}`)
 }
 
 export function viewUrl(ref: ImageRef): string {

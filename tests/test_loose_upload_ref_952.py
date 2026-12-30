@@ -276,3 +276,41 @@ async def test_local_quote_resolves_prepared_reference_from_the_current_chat(mon
         assert args["refs"] == [ref]
     finally:
         BOT_CHAT_ID.reset(token)
+
+
+def test_replayed_scene_controls_plan_size(tmp_path):
+    """A later attachment reused loose:0. Only the earlier scene sets the output ratio."""
+    import base64
+
+    from PIL import Image
+
+    folder = tmp_path / "input"
+    folder.mkdir(exist_ok=True)
+    Image.new("RGB", (90, 120)).save(folder / "scene.png")
+    Image.new("RGB", (160, 90)).save(folder / "new.png")
+    scene, new = [f"/api/view?filename={name}.png&type=input" for name in ("scene", "new")]
+    latest = (folder / "new.png").read_bytes()
+    cid = _chat_with_uploads(("loose:0", scene, "scene.png"))["id"]
+    user = chat_store.create_message(chat_id=cid, role="user", blocks=[
+        {"type": "image", "shape": "loose:0", "url": new}])
+    reply = chat_store.create_message(chat_id=cid, role="assistant", parent_id=user["id"], blocks=[])
+    history = _replay_history(cid, reply["id"])
+    old = history[0]["refs"][0]["id"]
+    assert old != "loose:0"
+    turn = TurnRequest(chat_id=cid, history=history, user_text="Keep the earlier scene framing.",
+                       attachments=[{"media_type": "image/png", "data": base64.b64encode(latest).decode()}])
+    provider = LocalLlmProvider(base_url=lambda: "http://mock-no-network/v1")
+    args = {"skill": "person-swap", "prompt": turn.user_text, "refs": [old, "loose:0", "shape:outfit"]}
+    step = {"tool": "generate_image", "text": "Swap", "arguments": args}
+    plan = provider._prepared_plan_steps([step], turn, None)[0]["arguments"]
+    assert (plan["width"], plan["height"]) == (1536, 2048)
+    assert plan["refs"] == args["refs"] == [old, "loose:0", "shape:outfit"]
+    turn.user_text = "Use 16:9 instead."
+    override = provider._prepared_plan_steps([step], turn, None)[0]["arguments"]
+    assert (override["width"], override["height"]) == (2048, 1152)
+
+    # An alias from another chat must not borrow this turn's attachment.
+    from ComfyArt.bot.local_llm import _generation_reference
+    turn.chat_id = _chat_with_uploads(("loose:0", new, "new.png"))["id"]
+    assert _generation_reference(args, turn) is None
+    assert _generation_reference({"refs": ["loose:0"]}, turn) == latest

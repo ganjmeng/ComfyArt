@@ -1,12 +1,12 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
+import { Box, createShapeId, intersectPolygonPolygon, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
-import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
+import { isViewUrl, mediaMeta, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
@@ -21,13 +21,18 @@ import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
-import { skillImageSource, SkillReadError, skillTool } from './skills'
+import { withSkillImage, SkillReadError, skillTool } from './skills'
 import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CanvasInputError extends Error {}
+
+function skillInputError(error: unknown): never {
+  if (error instanceof SkillReadError) throw new CanvasInputError(error.hint)
+  throw error
+}
 
 function addVectorBatch(editor: Editor, args: Args) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
@@ -109,15 +114,19 @@ async function placeSourceImage(editor: Editor, args: Args) {
   const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
   const revision = artboardContentRevision(editor, frameBefore)
-  const ref = attached !== undefined ? refFromUrl(attached) : await skillImageSource(id, path)
-  const media = await toMedia(ref, 'image')
+  const media = attached !== undefined
+    ? await toMedia(refFromUrl(attached), 'image')
+    : await withSkillImage(id, path, async (ref, src) => {
+      const { w, h } = await mediaMeta(src, 'image')
+      return toMedia({ ...ref, metadata: { width: w, height: h } }, 'image')
+    }).catch(skillInputError)
   const placed = imagePlacement(editor, args, media)
   if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
     throw new CanvasInputError('destination frame changed while reading the image')
   }
   let shapeId!: TLShapeId
   editor.run(() => {
-    shapeId = placeMedia(editor, media, attached !== undefined ? ref.filename : path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    shapeId = placeMedia(editor, media, attached !== undefined ? media.ref.filename : path.split('/').pop() || media.ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
   return { id: shapeId, ...placed.metrics }
@@ -140,6 +149,24 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
+// Report only definite exclusions. Viewport, zoom, lock and partial clips
+// do not determine whether an asset was delivered on the page.
+function mediaExclusion(editor: Editor, shape: TLShape) {
+  if (shape.type !== 'image' && shape.type !== 'video') return
+  if (editor.isShapeHidden(shape)) return 'hidden'
+  if (shape.opacity === 0 || editor.getShapeAncestors(shape).some(
+    parent => parent.opacity === 0 && !editor.isShapeHidden(parent),
+  )) return 'transparent'
+  const mask = editor.getShapeMask(shape)
+  if (!mask) return
+  // A rotated image's axis-aligned bounding box may overlap an empty corner.
+  const corners = editor.getShapePageTransform(shape).applyToPoints(editor.getShapeGeometry(shape).boundsVertices)
+  const overlap = mask.length ? intersectPolygonPolygon(corners, mask) : null
+  if (!overlap || overlap.length < 3) return 'clipped'
+  const [a, b] = overlap
+  if (overlap.every(p => (b.x - a.x) * (p.y - a.y) === (p.x - a.x) * (b.y - a.y))) return 'clipped'
+}
+
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
@@ -150,7 +177,9 @@ function describe(editor: Editor, shape: TLShape) {
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
+  const exclusion = mediaExclusion(editor, shape)
   return {
+    ...(exclusion ? { not_visible: exclusion } : {}),
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
@@ -291,7 +320,9 @@ async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: numbe
   canvas.width = Math.max(1, Math.round(width * scale))
   canvas.height = Math.max(1, Math.round(height * scale))
   const ctx = canvas.getContext('2d')!
-  ctx.imageSmoothingQuality = 'high'
+  // Avoid filtering fine strokes when the preview is already at source resolution.
+  if (scale < 1) ctx.imageSmoothingQuality = 'high'
+  else ctx.imageSmoothingEnabled = false
   ctx.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height)
   return {
     width: canvas.width, height: canvas.height,
@@ -305,33 +336,39 @@ async function viewSourceImage(args: Args) {
   const limit = previewLimit(args)
   const attached = args._attached_image
   const { id, path } = args.skill_image ?? {}
-  let src: string
   if (attached !== undefined) {
     checkAttachedImage(args, Array.isArray(args.ids) && args.ids.length === 1 ? args.ids[0] : undefined)
     if (args.crop !== undefined && /\.(gif|webp|svg)$/i.test(refFromUrl(attached).filename)) {
       throw new CanvasInputError('crop requires a static raster image')
     }
-    src = attached
-  } else {
-    if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
-        typeof path !== 'string' || !path) {
-      throw new CanvasInputError('preview an installed skill_image with id and path alone')
+    return preview(attached)
+  }
+  if (args.ids !== undefined || typeof id !== 'string' || !id ||
+      typeof path !== 'string' || !path) {
+    throw new CanvasInputError('preview an installed skill_image with id and path, without ids')
+  }
+  return withSkillImage(id, path, (ref, src) => {
+    if (args.crop !== undefined && !/\.(png|jpe?g)$/i.test(ref.filename)) {
+      throw new CanvasInputError('crop requires an installed PNG or JPEG')
     }
-    src = viewUrl(await skillImageSource(id, path))
-  }
-  const image = new Image()
-  image.src = src
-  try {
-    await image.decode()
-  } catch {
-    throw new CanvasInputError('could not decode the requested image')
-  }
-  const { naturalWidth: w, naturalHeight: h } = image
-  if (args.crop !== undefined) checkCropSize(w, h)
-  return {
-    ...(attached !== undefined ? { id: args.ids[0] } : { skill_image: { id, path } }),
-    source_width: w, source_height: h,
-    ...await previewPixels(image, limit, args.crop !== undefined ? previewCrop(args, w, h) : undefined),
+    return preview(src)
+  }).catch(skillInputError)
+
+  async function preview(src: string) {
+    const image = new Image()
+    image.src = src
+    try {
+      await image.decode()
+    } catch {
+      throw new CanvasInputError('could not decode the requested image')
+    }
+    const { naturalWidth: w, naturalHeight: h } = image
+    if (args.crop !== undefined) checkCropSize(w, h)
+    return {
+      ...(attached !== undefined ? { id: args.ids[0] } : { skill_image: { id, path } }),
+      source_width: w, source_height: h,
+      ...await previewPixels(image, limit, args.crop !== undefined ? previewCrop(args, w, h) : undefined),
+    }
   }
 }
 
@@ -595,6 +632,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       project: editor.getDocumentSettings().name || undefined,
       pages: editor.getPages().map((p) => ({ id: p.id, name: p.name, current: p.id === editor.getCurrentPageId() })),
       page: page.id,
+      ...(wanted ? { media_visibility_checked: true } : {}),
       shapes,
       ...(next < matches.length ? { truncated: true, next_offset: next } : {}),
       selection: editor.getSelectedShapeIds(),
@@ -803,8 +841,5 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (args.action === 'forget') { const r = await forget([String(args.text ?? '')], t('botCommands.chat')); return { forgotten: r.changed, ...(r.candidates ? { ambiguous: r.candidates.map((m) => m.text), note: 'several memories match; the user is choosing one, nothing was changed' } : {}), ...(r.rejected ? { rejected: r.rejected } : {}) } }
     throw new Error('action must be list, add, correct or forget')
   },
-  skill: async (_editor, args) => skillTool(args).catch((error: unknown) => {
-    if (error instanceof SkillReadError) throw new CanvasInputError(error.hint)
-    throw error
-  }),
+  skill: async (_editor, args) => skillTool(args).catch(skillInputError),
 }
