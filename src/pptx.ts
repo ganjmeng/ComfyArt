@@ -50,19 +50,20 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 })
 
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
-const transparency = (color: string) => Math.round((1 - alphaOf(color)) * 100)
+const transparency = (color: string, opacity: number) => (1 - alphaOf(color) * opacity) * 100
 
-function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
+function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
   return paragraphs.flatMap((para, i) => {
     const nodes = para.content ?? [{ type: 'text', text: '' }]
     return nodes.map((n, j) => {
       const style = n.marks?.find((m) => m.type === 'textStyle')?.attrs ?? {}
+      const color = style.color || baseColor
       const size = parseFloat(style.fontSize)
       return {
         text: n.type === 'hardBreak' ? '\n' : n.text ?? '',
         options: {
-          ...(style.color ? { color: hex(style.color) } : {}),
+          color: hex(color), transparency: transparency(color, opacity),
           ...(style.fontFamily ? { fontFace: String(style.fontFamily).replace(/['"]/g, '') } : {}),
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
@@ -99,7 +100,7 @@ export function dropExtraParagraphProps(xml: string): string | null {
 
 // Keep the exact raster payloads (including crop/flip) used in the slide. Batch
 // adjacent native leaves, but never paint through an intervening picture.
-type CoverLayer = TLShape[] | { blob: Blob; at?: Place }
+type CoverLayer = TLShape[] | { blob: Blob; at?: Place; opacity?: number }
 
 async function cover(editor: Editor, bounds: ReturnType<typeof boundsOf>, layers: CoverLayer[]) {
   if (!layers.length || typeof createImageBitmap !== 'function') return
@@ -137,6 +138,7 @@ async function cover(editor: Editor, bounds: ReturnType<typeof boundsOf>, layers
       resizeQuality: 'high',
     })
     try {
+      ctx.globalAlpha = Array.isArray(layer) ? 1 : layer.opacity ?? 1
       ctx.drawImage(bitmap, dx, dy, dw, dh)
     } finally {
       bitmap.close()
@@ -173,10 +175,12 @@ function finishPackage(data: Uint8Array, preview?: Uint8Array<ArrayBuffer>) {
   return zipSync(files)
 }
 
-async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number) {
-  const picture = async (blob: Blob) => {
-    slide.addImage({ data: await dataUrl(blob), ...at })
-    return blob
+async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, opacity: number) {
+  // Rendered fallbacks already contain the inherited opacity. Original assets need it
+  // applied once, both in DrawingML and when compositing the cover.
+  const picture = async (blob: Blob, alpha = 1) => {
+    slide.addImage({ data: await dataUrl(blob), ...at, transparency: (1 - alpha) * 100 })
+    return { blob, at, opacity: alpha }
   }
   const raster = async () => picture((await editor.toImage([s.id], { format: 'png', scale, background: false })).blob)
   if (s.rotation) return raster()
@@ -184,23 +188,25 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
     if (asset?.props.src) {
       const flip = (s as TLImageShape).props.flipX || (s as TLImageShape).props.flipY
-      return flip ? raster() : picture(await (await fetch(asset.props.src)).blob())
+      return flip ? raster() : picture(await (await fetch(asset.props.src)).blob(), opacity)
     }
   }
   if (s.type === TEXT) {
     const p = (s as TextShape).props
-    return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
+    return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity) : p.text, {
       ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
       // Plain text has a fixed CSS line box. Mixed rich runs can have their own sizes.
       lineSpacing: !p.rich && p.line > 0 ? p.line * p.size * k * PT_PER_IN : undefined,
-      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', margin: 0, fit: 'none',
+      color: hex(p.color), transparency: p.rich ? undefined : transparency(p.color, opacity),
+      bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', margin: 0, fit: 'none',
     })
   }
   if (s.type === 'note') {
     const n = s as TLNoteShape
     const colors = editor.getCurrentTheme().colors[editor.getColorMode()]
     return slide.addText(renderPlaintextFromRichText(editor, n.props.richText), {
-      ...at, fill: { color: hex(getColorValue(colors, n.props.color, 'noteFill')) }, color: hex(getColorValue(colors, n.props.color, 'noteText')),
+      ...at, fill: { color: hex(getColorValue(colors, n.props.color, 'noteFill')), transparency: (1 - opacity) * 100 },
+      color: hex(getColorValue(colors, n.props.color, 'noteText')), transparency: (1 - opacity) * 100,
       fontSize: 22 * n.props.scale * k * PT_PER_IN, align: 'center', valign: 'middle', margin: 8,
     })
   }
@@ -210,8 +216,8 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : p.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
         ...at,
-        ...(p.fill ? { fill: { color: hex(p.fill), transparency: transparency(p.fill) } } : { fill: { type: 'none' } as never }),
-        ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke), width: p.strokeWidth * k * PT_PER_IN } } : {}),
+        ...(p.fill ? { fill: { color: hex(p.fill), transparency: transparency(p.fill, opacity) } } : { fill: { type: 'none' } as never }),
+        ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: p.strokeWidth * k * PT_PER_IN } } : {}),
         ...(p.kind === 'rect' && p.radius ? { rectRadius: Math.min(0.5, p.radius / Math.min(p.w, p.h)) } : {}),
       })
     }
@@ -243,11 +249,13 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
     if (frame?.type === 'frame') slide.background = { color: 'FFFFFF' }
     const layers: CoverLayer[] = []
     for (const s of leaves(editor, group)) {
+      const opacity = editor.getShapeAncestors(s.id).reduce((value, parent) => value * parent.opacity, s.opacity)
+      if (opacity === 0) continue
       const at = place(editor.getShapePageBounds(s)!)
-      const added = await addObject(editor, pptx, slide, s, at, k, scale)
+      const added = await addObject(editor, pptx, slide, s, at, k, scale, opacity)
       if (group !== groups[0]) continue
       const last = layers.at(-1)
-      if (added instanceof Blob) layers.push({ blob: added, at })
+      if ('blob' in added) layers.push(added)
       else if (Array.isArray(last)) last.push(s)
       else layers.push([s])
     }

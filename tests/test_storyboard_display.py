@@ -102,3 +102,89 @@ def test_tagged_and_untagged_brand_frames(tmp_path, order):
         for frame in (frames[2], frames[-1]):
             assert frame.to_image().getpixel((32, 32)) == pytest.approx(target, abs=5)
         assert all(f.colorspace == (6 if order[0] == 2 else 1) for f in frames)
+
+
+@pytest.mark.parametrize("main_frames", [4, 8])
+def test_default_video_across_preview_handoff_export_and_finish(tmp_path, main_frames):
+    from ComfyArt.api import bot_media
+    from ComfyArt.bot import agent_loop, self_check
+    from ComfyArt.timeline import VisualClip
+
+    # The red alternate is first. Include leading audio so FFmpeg's absolute
+    # stream index and the video ordinal cannot accidentally coincide.
+    path = str(tmp_path / "tracks.mp4")
+    subprocess.run([
+        "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=d=2",
+        "-f", "lavfi", "-i", f"color=red:s=96x64:r=4:d={(12 - main_frames) / 4}",
+        "-f", "lavfi", "-i", f"color=blue:s=64x96:r=4:d={main_frames / 4}",
+        "-map", "0:a", "-map", "1:v", "-map", "2:v", "-threads", "1",
+        "-disposition:v:0", "0", "-disposition:v:1", "default", path,
+    ], check=True)
+    with av.open(path) as box:
+        assert [(s.index, s.frames, s.disposition.value & 1) for s in box.streams.video] == [
+            (1, 12 - main_frames, 0), (2, main_frames, 1),
+        ]
+    for frames, duration in (bot_media.video_frames(path, 2), bot_media.loop_frames(path)):
+        assert duration == main_frames / 4
+        assert frames and all(im.size == (64, 96) and im.getpixel((32, 48))[2] > 220 for _, im in frames)
+    clip = VisualClip({"start": 0, "duration": 1}, 64, 96, path)
+    try:
+        assert clip.layer(0)[0][48, 32, 2] > 220
+    finally:
+        clip.close()
+    ws._last_frame(path, str(tmp_path / "next.png"))
+    with Image.open(tmp_path / "next.png") as seed:
+        assert seed.size == (64, 96) and seed.getpixel((32, 48))[2] > 220
+    joined = str(tmp_path / "joined.mp4")
+    ws._concat([path, path], joined, muted=True)
+    with av.open(joined) as movie:
+        shots = [f.to_image() for f in movie.decode(video=0)]
+        assert len(shots) == 2 * main_frames - 1
+        assert all(im.size == (64, 96) and im.getpixel((32, 48))[2] > 220 for im in shots)
+    with open(path, "rb") as file:
+        args = file.fileno(), path, "video", (tmp_path / "tracks.mp4").stat().st_size
+        if main_frames == 4:
+            with pytest.raises(self_check.ShortClip):
+                agent_loop._paired_decodable(*args, requested_seconds=2)
+        else:
+            assert agent_loop._paired_decodable(*args, requested_seconds=2)
+
+
+def test_playback_video_excludes_artwork_and_refuses_ambiguous_defaults():
+    from types import SimpleNamespace
+    from av.stream import Disposition as Flag
+    from ComfyArt.api.bot_media import playback_video
+
+    def select(*flags):
+        videos = [SimpleNamespace(index=i, disposition=flag) for i, flag in enumerate(flags)]
+        return playback_video(SimpleNamespace(streams=SimpleNamespace(video=videos))).index
+
+    poster = Flag.attached_pic | Flag.default
+    assert select(poster, Flag.timed_thumbnails, Flag(0)) == 2
+    with pytest.raises(ValueError, match="no playable"):
+        select(poster)
+    for flag in Flag(0), Flag.default:
+        with pytest.raises(ValueError, match="unique default"):
+            select(flag, flag)
+
+
+@pytest.mark.parametrize("delay", [0, 2])
+def test_preview_uses_picture_span_with_longer_audio(tmp_path, delay):
+    from ComfyArt.api import bot_media
+
+    path = str(tmp_path / "tail.mkv")
+    subprocess.run([
+        "ffmpeg", "-loglevel", "error", "-itsoffset", str(delay), "-f", "lavfi", "-i",
+        "color=red:s=96x64:r=8:d=1,drawbox=c=blue:t=fill:enable='gte(t,0.5)'",
+        "-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono:d=5",
+        "-threads", "1", "-c:v", "ffv1", "-c:a", "pcm_s16le", path,
+    ], check=True)
+    middle, duration = bot_media.video_frames(path, 1)
+    assert duration == pytest.approx(1)
+    assert middle[0][0] == pytest.approx(0.5) and middle[0][1].getpixel((32, 32))[2] > 220
+    sheet, _ = bot_media.video_frames(path, 4)
+    assert [t for t, _ in sheet] == pytest.approx([0.125, 0.375, 0.625, 0.875])
+    assert [im.getpixel((32, 32))[0] > 220 for _, im in sheet] == [True, True, False, False]
+    cut, seconds = bot_media.loop_frames(path)
+    assert seconds == pytest.approx(1)
+    assert [t for t, _ in cut] == pytest.approx([0.75, 0.875, 0, 0.125])

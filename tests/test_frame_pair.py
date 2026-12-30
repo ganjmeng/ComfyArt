@@ -19,6 +19,19 @@ def _png(colour):
     return buf.getvalue()
 
 
+async def _uploaded_file(data):
+    class Sink(BytesIO):
+        async def write(self, chunk):
+            super().write(chunk)
+
+    message = data()
+    sink = Sink()
+    await message.write(sink)
+    raw = ("Content-Type: " + message.content_type + "\r\n\r\n").encode() + sink.getvalue()
+    part, = BytesParser(policy=default).parsebytes(raw).iter_parts()
+    return part.get_payload(decode=True)
+
+
 @pytest.mark.parametrize("case", ["replace", "custom", "stale", "different", "remote", "unsupported", "empty", "revision"])
 async def test_frame_pair(tmp_path, monkeypatch, case):
     first, second = _png("red"), _png("blue")
@@ -31,18 +44,9 @@ async def test_frame_pair(tmp_path, monkeypatch, case):
     monkeypatch.setattr(ws, "_uploaded", cache)
     uploads = []
 
-    class Sink(BytesIO):
-        async def write(self, chunk):
-            super().write(chunk)
-
     @asynccontextmanager
     async def post(url, *, data):
-        message = data()
-        sink = Sink()
-        await message.write(sink)
-        raw = ("Content-Type: " + message.content_type + "\r\n\r\n").encode() + sink.getvalue()
-        part, = BytesParser(policy=default).parsebytes(raw).iter_parts()
-        uploads.append(part.get_payload(decode=True))
+        uploads.append(await _uploaded_file(data))
         if len(uploads) == 1 and case in ("replace", "custom"):
             # A different-size revision guarantees a metadata cache miss.
             update = tmp_path / "new.png"
@@ -95,3 +99,36 @@ async def test_frame_pair(tmp_path, monkeypatch, case):
         update = await ws.build_payload(session, schema, args)
         assert update == {start: "https://cdn.test/2", end: "https://cdn.test/2"}
         assert uploads == [first, second]
+
+
+@pytest.mark.parametrize("field", ["reference_images", "images", "reference_videos"])
+async def test_same_metadata_replacement_in_ordered_uploads(tmp_path, monkeypatch, field):
+    monkeypatch.setattr(ws.folder_paths, "get_directory_by_type", lambda _: str(tmp_path), raising=False)
+    monkeypatch.setattr(ws, "_uploaded", {})
+    uploads = []
+
+    @asynccontextmanager
+    async def post(url, *, data):
+        uploads.append(await _uploaded_file(data))
+        reply = {"data": {"download_url": f"https://cdn.test/{len(uploads)}"}}
+        yield SimpleNamespace(status=200, json=AsyncMock(return_value=reply))
+
+    logical = "reference_images" if field == "images" else field
+    schema = {"properties": {field: {"type": "array"}}}
+    inputs = {"feature": "reference_to_video", logical: ["a.png [input]", "b.png [input]"]}
+    first, second, revised = map(_png, ("black", "red", "blue"))
+    (tmp_path / "a.png").write_bytes(first)
+    path = tmp_path / "b.png"
+    path.write_bytes(second)
+    original = path.stat()
+
+    async def send():
+        return (await ws.build_payload(SimpleNamespace(post=post), schema, inputs))[field]
+
+    urls = await send()
+    path.write_bytes(revised)
+    os.utime(path, ns=(original.st_atime_ns, original.st_mtime_ns))
+    assert path.stat().st_size == original.st_size and path.stat().st_mtime_ns == original.st_mtime_ns
+    result = await send()
+    assert result == [urls[0], "https://cdn.test/3"]
+    assert await send() == result and uploads == [first, second, revised]

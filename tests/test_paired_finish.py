@@ -2637,3 +2637,40 @@ def test_final_freeze_irregular_presentation_times():
         final.duration = 0
         assert not hold.moving(stream)
         assert not hold.observe(picture(cut, 120), stream)
+
+@pytest.mark.parametrize("muted", [False, True])
+async def test_final_duration_card_delivery(monkeypatch, store, tmp_path, muted):
+    # The other question mentions a source. Only the final-output label specifies the movie.
+    ask = _track_card("参考片用途？", "成片时长与声音？", "2 秒，静音" if muted else "2 秒，有声版")
+    await _check_clip(monkeypatch, store, tmp_path, "交付一张海报和一段动画。", "zh",
+                      "unexpected_audio" if muted else "short_clip", moving=True, ask=ask,
+                      original_frames=16 if muted else 8, audio="late_noise", repair_frames=16,
+                      repair_audio=None if muted else "late_noise")
+
+
+def test_final_duration_card_replaces_audio():
+    from ComfyArt.bot import self_check as sc
+
+    def turn(key, prompt, label):
+        card, answer = _track_card("Reference format?", prompt, label)
+        return [{"type": "tool_use", "name": "ask_user", "id": key, "input": card},
+                {"type": "tool_result", "name": "ask_user", "id": key, "status": "success",
+                 "text": json.dumps(answer)}]
+
+    first = turn("old", "Final audio?", "with sound")
+    second = turn("new", "Final video duration and audio?", "2.5 seconds, muted")
+
+    def picked(rows):
+        video = {"type": "tool_use", "name": "generate_video"}
+        return sc._output_selection([*rows, video], explicit_video=True, final_only=True)[1]
+
+    assert picked(first + second) == sc._TrackChoice("silent", 2.5)
+    assert picked(first + second[:1]) is None
+    assert picked(turn("src", "Source duration and sound?", "3 seconds, muted")) is None
+    assert picked(turn("fx", "Final sound effect duration?", "3 seconds, muted")) is None
+    video = {"type": "tool_use", "name": "generate_video"}
+    assert sc._output_selection([*first, video, *second], explicit_video=True)[1] is None
+    assert picked([*first, video, *second[:1], dict(second[1], status="cancelled")]) is None
+    assert picked(turn("bare", "Duration and audio?", "3 seconds, muted")) is None
+    second[0]["input"]["questions"][0]["prompt"] = "Final sound?"
+    assert picked(first + second) is None

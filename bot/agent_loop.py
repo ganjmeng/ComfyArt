@@ -18,7 +18,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from . import self_check as sc_mod
 from .guide import PAID_TOOLS
@@ -294,6 +294,7 @@ class RunContext:
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
+    resume_indices: list[int] = field(default_factory=list)  # genuine follow-ups inside tool steps
     summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
     confirmer: Any = None
@@ -335,6 +336,7 @@ class RunContext:
         except (TypeError, ValueError):
             gens = 0
         return {"messages_compact": self.messages if messages is None else messages,
+                "run_resume_indices": self.resume_indices,
                 "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
@@ -723,7 +725,8 @@ def _decision_keys(summary: str) -> set[str]:
 
 
 def compress(messages: list[dict], *, window: int, policy: RunPolicy,
-             summary_indices: Optional[list[int]] = None) -> tuple[list[dict], bool]:
+             summary_indices: Optional[list[int]] = None,
+             resume_indices: Iterable[int] = ()) -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
     `verbatim_steps` steps verbatim; older steps fold into one summary. Images beyond the newest
     `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`.
@@ -735,13 +738,17 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     if messages_tokens(pruned, img) <= limit and len(positions) <= 1:
         return messages, False
     head, groups = _groups(pruned)
+    # A resumed user's corrections can follow a completed tool batch. A role
+    # check alone would also pin runtime nudges and screenshot placeholders.
+    notes = {id(pruned[i]) for i in resume_indices}
     previous = tuple(m for i, m in enumerate(head) if i in positions)
     head = [m for i, m in enumerate(head) if i not in positions]
     prior_answers = any(f"\n{_ASK_ANSWER_LINE}" in m["content"] for m in previous)
     keep = min(policy["verbatim_steps"], len(groups))
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
-        tail = [m for g in recent for m in g]
+        tail = [m for g in old for m in g if id(m) in notes]
+        tail.extend(m for g in recent for m in g)
         room = limit - messages_tokens(head + tail, img)
         folded_ask = any(_is_ask_user((call.get("function") or {}).get("name"))
                          for group in old for message in group for call in message.get("tool_calls") or [])
@@ -769,7 +776,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     while messages_tokens(out, img) > limit and guard < 50:
         guard += 1
         idx = max((i for i, m in enumerate(out) if m.get("role") in ("tool", "user") and isinstance(m.get("content"), str)
-                   and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
+                   and id(m) not in notes and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
                   key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
             break
@@ -1536,7 +1543,8 @@ def _paired_decodable(fd: int, name: str, media_kind: str, length: int,
                             last = entries[len(entries) - 1]
                             if last.pos >= 0 and last.pos + last.size > length:
                                 return False
-                stream = movie.streams.video[0]
+                from ..api.bot_media import playback_video
+                stream = playback_video(movie)
                 # Audio may outlast the picture. Matroska/WebM often omits
                 # video duration, even when all packet timestamps are available.
                 measure = False
@@ -1917,6 +1925,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
               store: Optional[RunStore], clock=time.monotonic) -> TurnResult:
     from .local_llm import (
         LlmHttpError,
+        _RefitTooLarge,
         is_context_overflow,
         _THINK_RE,
         _llm_fail_summary,
@@ -1968,7 +1977,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
+        indices = st.get("run_resume_indices")
+        if st.get("messages_compact") and isinstance(indices, list):
+            ctx.resume_indices = [i for i in indices if type(i) is int and 0 <= i < len(messages)
+                                  and messages[i].get("role") == "user" and i not in ctx.summary_indices
+                                  and isinstance(messages[i].get("content"), str)]
         if turn.user_text.strip():
+            ctx.resume_indices.append(len(messages))
             messages.append({"role": "user", "content": turn.user_text})
     else:
         replay = None
@@ -2005,11 +2020,23 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
 
+    reduced: Optional[tuple[list[dict], int]] = None
+
     def fit_request(messages: list[dict], window: int) -> list[dict]:
-        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy())
-        return prune_images(fitted, policy["keep_screenshots"])
+        nonlocal reduced
+        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy(),
+                             resume_indices=ctx.resume_indices)
+        rows = prune_images(fitted, policy["keep_screenshots"])
+        limit = min(window * policy["compress_percent"] // 100, provider._declared_max_input(model) or window)
+        if messages_tokens(rows, policy["image_tokens"]) > limit:
+            raise _RefitTooLarge
+        reduced = rows, window
+        return rows
 
     def save_compaction(fitted: list[dict]) -> None:
+        # Compaction preserves user text rows by identity, even for duplicate replies.
+        notes = {id(messages[i]) for i in ctx.resume_indices}
+        ctx.resume_indices = [i for i, row in enumerate(fitted) if id(row) in notes]
         # Keep the original guide for checkpoints and later requests with room.
         if messages and messages[0].get("role") == "system":
             messages[:] = [messages[0], *fitted[1:]]
@@ -2273,7 +2300,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
-            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)
+            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices,
+                                         resume_indices=ctx.resume_indices)
             if did:
                 ctx.compressions += 1
                 save_compaction(new_messages)
@@ -2315,6 +2343,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     reason_next = False
                     from .llm_call_guard import AttemptBudget, LlmOutputTruncated
                     attempts = AttemptBudget()
+                    reduced = None
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
@@ -2325,10 +2354,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         if is_context_overflow(e):
                             # #493 B1: overflow again after the one resend; never a "no boost" retry.
                             raise
-                        # Endpoint/model without that reasoning setting: same request, plain.
-                        data, fitted = await provider._llm_request_fit(
-                            session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
-                            refit=fit_request, attempts=attempts)
+                        # Drop only the unsupported reasoning setting. If overflow already
+                        # consumed the refit, reuse that exact request and its effective window.
+                        if reduced is not None:
+                            rows, fitted = reduced
+                            data = await provider._llm_request(
+                                session, f"{base}/chat/completions", {**body, "messages": rows},
+                                emit, handle, attempts)
+                        else:
+                            data, fitted = await provider._llm_request_fit(
+                                session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
+                                refit=fit_request, attempts=attempts)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
@@ -2346,7 +2382,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # #493: the model stated a smaller window; later steps compress against it. The failed
                 # request is not charged and adds no step (only this one response is counted below).
                 window = ctx.window = fitted
-                save_compaction(compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)[0])
+                save_compaction(compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices,
+                                         resume_indices=ctx.resume_indices)[0])
             usage = merge_usage(usage, data.get("usage"))
             message = (data.get("choices") or [{}])[0].get("message") or {}
             content = provider._extract_text(message.get("content") or "")

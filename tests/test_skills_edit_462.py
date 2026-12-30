@@ -63,7 +63,7 @@ def test_agent_skill_tool_left_as_on_main() -> None:
     assert "const description = args.description != null ? String(args.description).replace(/\\s+/g, ' ').trim() : existing?.description" in tool
     assert "let skill: Skill = { ...existing, id: existing?.id ?? slug(name)" in tool
     assert "if (description) skill.description = description; else delete skill.description" in tool
-    assert "await saveSkill(skill, existing)" in tool
+    assert "await saveSkill(skill, existing, args.expected_revision)" in tool
     assert "await createSkill(skill)" in tool
     schema = TOOLS[TOOLS.index('"skill": _tool('):TOOLS.index('"custom_workflow"')]
     assert '"description": {"type": "string"}' in schema  # optional (#463), never required

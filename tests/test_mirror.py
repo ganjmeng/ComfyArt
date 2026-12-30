@@ -71,7 +71,9 @@ async def test_mirror_direction(chart, tmp_path, monkeypatch, angle, mirror, wan
         print('handoff,attachment,review,loop,scene1,scene2', angle, mirror, want, got, seed.size, joined[0].size)
         assert got == [want] * len(got)
         assert seed.size == size and all(im.size == size and _quadrants(im) == want for im in joined)
-        assert all(abs(p.width / p.height - size[0] / size[1]) < .005 for p in panes)
+        # Measure the artwork, excluding the separate time strip on each row.
+        caption = 32 if size[0] > size[1] else 20
+        assert all(abs(p.width / (p.height - 2 * caption) - size[0] / size[1]) < .005 for p in panes)
 
 
 def test_rotation_only_and_unsupported_matrix():

@@ -227,6 +227,115 @@ def confirmed_preview_id(args: dict, receipt: dict) -> bool:
     return True
 
 
+def preview_paper(args: dict, receipt: dict) -> str | None:
+    crop = args.get("crop")
+    if not confirmed_preview_crop(crop, receipt.get("crop")) or receipt.get("error") or args.get("contact_sheet"):
+        return None
+    paper = crop.get("contrast_against")
+    if isinstance(paper, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", paper) and _preview_size_matches(args, receipt):
+        return paper
+    return None
+
+
+def _preview_size_matches(args: dict, receipt: dict) -> bool:
+    rect = receipt["crop"]
+    w, h = rect["width"], rect["height"]
+    sw, sh = receipt.get("source_width"), receipt.get("source_height")
+    limit = args.get("max_px", 1024)
+    if (not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh))
+            or type(limit) not in (float, int) or not 0 < limit < 2**53 or int(limit) != limit
+            or rect["x"] + w > sw or rect["y"] + h > sh):
+        return False
+    size = preview_size(w, h, int(limit))
+    return all(type(receipt.get(k)) is int and receipt[k] == n for k, n in zip(("width", "height"), size))
+
+
+def _check_flat_inks(sheet: Image.Image, paper: str, inks: list[str]) -> dict:
+    """Find pixels away from every single-ink tint on this paper, in 8-bit sRGB."""
+    import numpy as np
+
+    def color(value):
+        return np.frombuffer(bytes.fromhex(value[1:]), dtype=np.uint8).astype(float)
+
+    base = color(paper)
+    directions = [color(ink) - base for ink in inks]
+    width, height = sheet.size
+    outside, worst = 0, None
+    # A little paper grain is normal. Measure squared RGB distance to each
+    # paper-to-ink segment, accepting a channel RMS error of up to 16.
+    threshold = 3 * 16**2
+    peak = threshold
+    for y in range(0, height, 64):
+        strip = sheet.crop((0, y, width, min(y + 64, height)))
+        delta = np.asarray(strip)[:, :, :3] - base
+        nearest = np.einsum("ijk,ijk->ij", delta, delta)
+        for direction in directions:
+            length_sq = direction @ direction
+            if length_sq == 0:
+                continue
+            coverage = np.clip(np.einsum("ijk,k->ij", delta, direction) / length_sq, 0, 1)
+            error = delta - coverage[:, :, None] * direction
+            np.minimum(nearest, np.einsum("ijk,ijk->ij", error, error), out=nearest)
+        outside += int(np.count_nonzero(nearest > threshold))
+        index = int(nearest.argmax())
+        if nearest.flat[index] > peak:
+            peak = nearest.flat[index]
+            row, col = divmod(index, width)
+            rgb = bytes(strip.getpixel((col, row))[:3]).hex()
+            worst = {"x": col, "y": y + row, "rgb": "#" + rgb}
+    result = {"inks": inks, "outside_pixels": outside, "sample_pixels": width * height}
+    if worst:
+        result["worst_pixel"] = worst
+    return result
+
+
+def _inspect_preview(data: str, paper: str | None, size: tuple[int, int], inks: list[str] | None = None) -> dict | None:
+    """Validate the returned preview PNG. Only measure contrast on a requested paper."""
+    if not isinstance(data, str) or len(data) > 24 * 1024 * 1024:
+        return None
+    try:
+        raw = base64.b64decode(data, validate=True)
+        with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+            if image.size != size or image.is_animated:
+                return None
+            image.verify()
+        with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+            if paper is None:
+                image.load()
+                return {}
+            sheet = Image.new("RGBA", size, paper)
+            sheet.alpha_composite(image.convert("RGBA"))
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
+        return None
+
+    import numpy as np
+
+    # Linearize only after alpha blending onto the specified sRGB background.
+    channel = np.arange(256) / 255
+    linear = np.where(channel <= 0.04045, channel / 12.92, ((channel + 0.055) / 1.055) ** 2.4)
+
+    def luminance(rgb):
+        r, g, b = rgb
+        return 0.2126 * linear[r] + 0.7152 * linear[g] + 0.0722 * linear[b] + 0.05
+
+    base = luminance(bytes.fromhex(paper[1:]))
+    peak, large, body = 1.0, 0, 0
+    width, height = size
+    for y in range(0, height, 128):
+        rows = np.asarray(sheet.crop((0, y, width, min(y + 128, height))))
+        values = luminance(rows[:, :, :3].transpose(2, 0, 1))
+        ratios = np.maximum(values / base, base / values)
+        large += np.count_nonzero(ratios >= 3)
+        body += np.count_nonzero(ratios >= 4.5)
+        peak = max(peak, float(ratios.max()))
+    # Never round a near miss up to a threshold.
+    result = {"paper": paper, "peak_ratio": math.floor(peak * 100) / 100,
+              "pixels_ge_3": int(large), "pixels_ge_4_5": int(body)}
+    if inks:
+        result["ink_check"] = _check_flat_inks(sheet, paper, inks)
+    return result
+
+
 def crop_measurements(sw, sh, x, y, width, height):
     """Measure a validated crop in source pixels, independent of preview scaling."""
     return {
@@ -331,13 +440,143 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
+_VIDEO_LIMITS = {"reference_images": 9, "reference_videos": 3, "reference_audios": 3}
+
+
+def _video_preflight(args: dict, catalog: dict | None = None) -> tuple[str, dict] | None:
+    """A generator uses exactly one mode. Never silently prefer one of the requested inputs."""
+    def failure(message):
+        blocked = {"status": "failed", "kind": "invalidReference", "error": message,
+                   "submitted": False, "generation_succeeded": False}
+        return "", {"param_blocked": blocked}
+
+    refs = []
+    for field, limit in _VIDEO_LIMITS.items():
+        values = args.get(field)
+        if values is None:
+            continue
+        if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+            return failure(f"{field} requires a list of non-empty ids")
+        if len(values) > limit:
+            return failure(f"{field} accepts up to {limit} ids, got {len(values)}")
+        if values:
+            refs.append(field)
+    frames = [k for k in ("first_frame", "last_frame") if args.get(k)]
+    drivers = [k for k in ("motion_video", "speech_audio") if args.get(k)]
+    if refs and (frames or drivers):
+        return failure(f"Use {', '.join(refs)} separately from {', '.join(frames + drivers)}")
+    if len(drivers) > 1 or (drivers and "last_frame" in frames):
+        return failure("Use first_frame with only one of motion_video or speech_audio, without last_frame")
+    if drivers and not args.get("first_frame"):
+        return failure(f"{drivers[0]} requires first_frame")
+    if not refs:
+        return None
+    from .. import wavespeed
+    try:
+        return wavespeed.reference_quote(args, catalog)
+    except wavespeed.WaveSpeedError as exc:
+        return failure(str(exc))
+
+
+def _check_keep_regions(crop):
+    regions = crop["keep_regions"]
+    if crop.get("check_text_bounds") is not True:
+        raise ValueError("crop.keep_regions requires check_text_bounds=true on one artboard")
+    if not isinstance(regions, list) or not 1 <= len(regions) <= 12:
+        raise ValueError("Supply 1–12 keep_regions")
+    for rect in regions:
+        if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
+                or not all(type(rect[k]) is int and field["minimum"] <= rect[k] < 2**53
+                           for k, field in _CROP_RECT.items())):
+            raise ValueError("keep_regions must be integer pixel rectangles")
+    return regions
+
+
+def _region_fit(regions, result):
+    """Intersect the browser's text constraints with declared 1x artboard regions."""
+    sw, sh = result.get("source_width"), result.get("source_height")
+    crop, text = result["crop"], result["text_bounds"]
+    x, y, w, h = (crop[k] for k in _CROP_RECT)
+    counts = [text.get(k) for k in ("inside", "crossing", "outside", "unmeasured")]
+    if (any(type(n) is not int or not 0 <= n < 2**53 for n in (sw, sh, x, y, w, h, *counts))
+            or not w or not h or x + w > sw or y + h > sh):
+        raise ValueError("Unconfirmed artboard or text geometry")
+    left, top, right, bottom = 0, 0, sw - w, sh - h
+    clipped = []
+    for i, region in enumerate(regions):
+        rx, ry = region["x"], region["y"]
+        end_x, end_y = rx + region["width"], ry + region["height"]
+        if end_x > sw or end_y > sh:
+            raise ValueError("keep_regions extend beyond the artboard")
+        if not (x <= rx and y <= ry and end_x <= x + w and end_y <= y + h):
+            clipped.append(i)
+        left, top = max(left, end_x - w), max(top, end_y - h)
+        right, bottom = min(right, rx), min(bottom, ry)
+
+    fit = {"clipped_indices": clipped}
+    if (text["unmeasured"] or not any(counts)) and "text_fit_origin_px" in text:
+        raise ValueError("Unexpected text fit without complete measurements")
+    if text["unmeasured"]:
+        return fit
+    if any(counts):
+        if "text_fit_origin_px" not in text:
+            raise ValueError("Missing text fit for measured boxes")
+        limits = text["text_fit_origin_px"]
+        clips_text = bool(text["crossing"] or text["outside"])
+        if limits is None:
+            if not clips_text:
+                raise ValueError("Inconsistent text fit for this crop")
+            return {**fit, "origin_px": None}
+        if (not isinstance(limits, dict)
+                or any(type(limits.get(k)) is not int for k in ("minX", "maxX", "minY", "maxY"))
+                or not 0 <= limits["minX"] <= limits["maxX"] <= sw - w
+                or not 0 <= limits["minY"] <= limits["maxY"] <= sh - h):
+            raise ValueError("Invalid text fit for this artboard")
+        # Check before intersecting with subject constraints. The two audits are independent.
+        fits_here = limits["minX"] <= x <= limits["maxX"] and limits["minY"] <= y <= limits["maxY"]
+        if fits_here == clips_text:
+            raise ValueError("Inconsistent text fit for this crop")
+        left, top = max(left, limits["minX"]), max(top, limits["minY"])
+        right, bottom = min(right, limits["maxX"]), min(bottom, limits["maxY"])
+    if left > right or top > bottom:
+        # Each extra pixel relaxes the lower origin bound by one until it reaches zero.
+        return {**fit, "origin_px": None,
+                "extra_px": {"width": max(0, left - right), "height": max(0, top - bottom)}}
+    return {**fit, "origin_px": {"minX": left, "maxX": right, "minY": top, "maxY": bottom},
+            "nearest_crop": {**crop, "x": min(max(x, left), right), "y": min(max(y, top), bottom)}}
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "generate_video":
+            route = _video_preflight(args)
+            if route and "param_blocked" in route[1]:
+                return route[1]["param_blocked"]
+        crop = args.get("crop")
+        if action == "view_canvas" and isinstance(crop, dict) and "flat_inks" in crop:
+            inks = crop["flat_inks"]
+            if (not isinstance(inks, list) or not 1 <= len(inks) <= 4
+                    or any(not isinstance(v, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", v)
+                           for v in [crop.get("contrast_against"), *inks])):
+                raise ValueError("Use crop.contrast_against and 1 to 4 crop.flat_inks colors in #RRGGBB")
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
+        regions = None
+        if action == "view_canvas" and isinstance(crop, dict):
+            if type(crop.get("check_text_bounds", False)) is not bool:
+                raise ValueError("crop.check_text_bounds must be a boolean")
+            if crop.get("check_text_bounds"):
+                ids = args.get("ids")
+                if ("skill_image" in args or not isinstance(ids, list) or len(ids) != 1
+                        or not isinstance(ids[0], str) or not ids[0].startswith("shape:")):
+                    raise ValueError("check_text_bounds requires one artboard")
+            if "keep_regions" in crop:
+                regions = _check_keep_regions(crop)
+                # Preserve the original request for dedup. Only the server needs the protected regions.
+                args["crop"] = {k: v for k, v in crop.items() if k != "keep_regions"}
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -444,6 +683,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "view_canvas" and isinstance(crop, dict) and crop.get("check_text_bounds"):
+            fit = _region_fit(regions or [], result)
+            if regions:
+                result["region_fit"] = fit
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -669,7 +912,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
         return unresolved
     except Exception as exc:
-        import asyncio
         import aiohttp
         if multi_meta is not None and isinstance(exc, (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError)):
             # The reservation stays. A timeout is not a free slot and is not a new submit.
@@ -721,6 +963,32 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
                         or "id" in result or "skill_image" in result)
             if needs_id and not confirmed_preview_id(args, result):
                 raise ValueError("Unconfirmed preview target or crop. Refresh the canvas.")
+    if action == "view_canvas":
+        result.pop("region_fit", None)
+        audit = isinstance(args.get("crop"), dict) and args["crop"].get("check_text_bounds")
+        if audit:
+            if (not confirmed_preview_id(args, result) or not _preview_size_matches(args, result)
+                    or not isinstance(result.get("text_bounds"), dict) or not result.get("png") or result.get("error")):
+                raise ValueError("Unconfirmed text bounds for this crop. Refresh the canvas.")
+        else:
+            result.pop("text_bounds", None)
+        result.pop("preview_contrast", None)
+        # Only measure a validated single target. A legacy client may return a whole page.
+        installed = args.get("skill_image")
+        skill_crop = (isinstance(installed, dict) and set(installed) == {"id", "path"}
+                      and all(isinstance(v, str) and v for v in installed.values())
+                      and "ids" not in args and "id" not in result)
+        if result.get("png") and (skill_crop or confirmed_preview_id(args, result)):
+            paper = preview_paper(args, result)
+            if paper or audit:
+                stats = await asyncio.to_thread(
+                    _inspect_preview, result["png"], paper, (result["width"], result["height"]),
+                    args["crop"].get("flat_inks"),
+                )
+                if audit and stats is None:
+                    raise ValueError("Invalid preview PNG for text bounds. Refresh the canvas.")
+                if stats:
+                    result["preview_contrast"] = stats
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -1126,6 +1394,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     """
     if not isinstance(args, dict):
         return None
+    if action == "generate_video" and (route := _video_preflight(args, catalog)):
+        return route
     clean = dict(args)
     multi_meta = None
     quoted_plan = None
@@ -1295,7 +1565,11 @@ SPECS: dict[str, dict] = {
         "unmarked source and the artboard at the target detail. For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
-        "against the original for cut strokes; intentional bleed is fine.",
+        "against the original for cut strokes; intentional bleed is fine. "
+        "For small type on a flat color, crop just that line at the intended display size. "
+        "preview_contrast measures the scaled PNG on that color (peak_ratio and pixel counts at "
+        "3:1 and 4.5:1). If none reach the target, increase contrast or weight and inspect again. "
+        "A high peak alone cannot establish readability.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
@@ -1311,7 +1585,27 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "keep_regions": {"type": "array", "minItems": 1, "maxItems": 12,
+                 "items": _schema(_CROP_RECT, list(_CROP_RECT)), "description":
+                 "With check_text_bounds=true, mark essential subjects in 1x artboard coordinates. "
+                 "region_fit.clipped_indices uses zero-based input order. origin_px fits all regions "
+                 "and native text boxes (null if impossible, omitted if unmeasured). nearest_crop is "
+                 "the least shift for the same size. When present, extra_px is the minimum increase "
+                 "per axis if resizing is allowed. Preview any change before editing."},
+             "check_text_bounds": {"type": "boolean", "description":
+                 "For responsive layouts, inspect one artboard crop with this flag. text_bounds counts "
+                 "native text boxes inside, crossing, outside or unmeasured. Up to 12 issues identify "
+                 "layer ids and edge overshoot in 1x pixels, rounded up. Check the preview before edits. "
+                 "text_fit_origin_px gives inclusive x/y ranges to move the same-size crop within the frame "
+                 "and contain all text boxes. Null means no fit. Omitted for missing or unmeasured text. "
+                 "Axis-aligned boxes only, not glyphs, embedded text, occlusion or clip masks."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+             "flat_inks": {"type": "array", "minItems": 1, "maxItems": 4,
+                 "items": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+                 "description": "For known flat colors on crop.contrast_against only. Use supplied or sampled "
+                 "inks. preview_contrast.ink_check counts preview pixels over 16 RGB RMS from every ink's "
+                 "tints on that paper. Inspect worst_pixel (preview x,y) at 1x before revising. Blended edges, "
+                 "overprints and texture can also trigger this check."},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
     "list_models": _tool(
@@ -1414,13 +1708,15 @@ SPECS: dict[str, dict] = {
         "describe the shot; a tag only mentioned in passing is ignored. motion_video (a video shape id) "
         "makes the person in first_frame copy that video's body motion. speech_audio (an audio shape id) "
         "makes the person in first_frame say that audio with matching lip movement; the video lasts as long "
-        "as the audio. For silent video pass generate_audio=false where supported. Pass requested seconds; discrete durations round up to the "
+        "as the audio. Combine reference lists only within the model's limits, separately from frames. "
+        "Use motion_video or speech_audio only with first_frame alone. If inputs conflict, ask which to keep. "
+        "For silent video pass generate_audio=false where supported. Pass requested seconds; discrete durations round up to the "
         "model's next allowed length (capped at its longest) and a duration_note in the result must be told "
         "to the user.",
         {"prompt": {"type": "string"}, "model": {"type": "string"}, "ratio": {"type": "string"},
          "generate_audio": {"type": "boolean"},
          "duration": {"type": "integer"}, "first_frame": {"type": "string"}, "last_frame": {"type": "string"},
-         "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS,
+         **{k: {**_IDS, "maxItems": limit} for k, limit in _VIDEO_LIMITS.items()},
          "motion_video": {"type": "string"}, "speech_audio": {"type": "string"}, **_PLACE},
         ["prompt"], approval="生成视频"),
     "edit_image": _tool(
@@ -1680,6 +1976,7 @@ SPECS: dict[str, dict] = {
          "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},
          "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
          "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
+         "expected_revision": {"type": "string", "description": "For conditional saves, the definition_revision from a root read. The local agent supplies this automatically."},
          "instructions": {"type": "string"}, "description": {"type": "string"}},
         ["action"]),
     "custom_workflow": _tool(

@@ -151,6 +151,51 @@ async function main() {
     documents, nestedRootPromoted: 'design_review' in nestedRoot, nestedFilePromoted: 'design_review' in nestedFile,
   }
 
+  // Text and resource hints share a wire budget. A page boundary can bisect a URL.
+  const hintId = 'foldout'
+  const image = 'plates/版式 01.png'
+  const link = '[layout](./plates/版式%2001.png#proof)'
+  const ref = './plates/版式%2001.png#proof'
+  const spec = '📄 ' + link + '\r\n' + '留白 / copy / body\r\n'.repeat(320)
+  const css = '/* --fake: blue; */\r\n:root{content:"🌳;--sample:red";\n'
+    + '--paper: ivory;\n' + '--ink: navy;\r\n'.repeat(290) + '--space-gutter: 3rem;\n}'
+  const plates = Array.from({ length: 10 }, (_, i) => 'card-' + i + '.md')
+  const index = plates.map(p => '[card](' + p + ')').join(' ')
+  const { skill: foldout } = await S.importZip(new File([zipSync({
+    'index.md': strToU8(index), ...Object.fromEntries(plates.map(p => [p, strToU8('Card')])),
+    'SKILL.md': strToU8(spec), 'DESIGN.md': strToU8(spec), [image]: strToU8('plate'),
+    'tokens.css': strToU8(css), 'examples/tokens.css': strToU8(css),
+  })], hintId + '.zip'))
+  const fetchPage = (path?: string, offset?: number, limit?: number) =>
+    S.skillTool({ action: 'read', id: foldout.id, path, offset, limit }) as Promise<any>
+  const source = await fetchPage()
+  const guide = await fetchPage('DESIGN.md')
+  const sheet = await fetchPage('tokens.css')
+  const locations = sheet.design_review?.token_offsets ?? {}
+  const jump = await fetchPage('tokens.css', locations['--space-gutter'])
+  const sliced = await fetchPage('DESIGN.md', 0, spec.indexOf(')'))
+  const continued = await fetchPage('DESIGN.md', sliced.next_offset)
+  const replay = []
+  let original = ''
+  for (let part = guide; ; part = await fetchPage('DESIGN.md', part.next_offset)) {
+    original += part.content
+    replay.push(part)
+    if (!part.has_more) break
+    if (!part.content || original.length !== part.next_offset) throw new Error('Broken design cursor')
+  }
+  const cards = await fetchPage('index.md')
+  const rest = cards.has_more ? await fetchPage('index.md', cards.next_offset) : null
+  out.designHints = {
+    allCards: cards.content + rest?.content === index && Object.keys(cards.relative_resource_paths).length === 8
+      && plates.every(p => (cards.relative_resource_paths[p] ?? rest?.relative_resource_paths?.[p]) === p),
+    paths: [source, guide, sliced, continued].map(p => p.relative_resource_paths?.[ref] ?? null),
+    complete: original === spec && replay.every(p => p.text_revision === guide.text_revision),
+    bounded: [source, sliced, continued, sheet, jump, ...replay].every(p => wireLength(p) <= 3650),
+    roles: Object.keys(locations),
+    jump: jump.content.startsWith('--space-gutter: 3rem;') && jump.text_revision === sheet.text_revision,
+    nested: !!(await fetchPage('examples/tokens.css')).design_review,
+  }
+
   console.log(JSON.stringify(out))
 }
 main()

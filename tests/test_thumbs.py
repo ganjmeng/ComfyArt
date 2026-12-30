@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import io
+import os
+from pathlib import Path
+
+import pytest
 
 from PIL import Image
 
@@ -62,3 +66,45 @@ async def test_svg_thumb_is_a_png_and_unreadable_files_are_not_found(bot_client,
     assert body.startswith(b"\x89PNG") and b"<svg" not in body and b"<script" not in body
     assert res.headers["Content-Security-Policy"].startswith("sandbox;") and res.headers["X-Content-Type-Options"] == "nosniff"
     assert (await bot_client.get("/comfyart/thumb", params={"url": "/api/view?filename=bad.png&type=output"})).status == 404
+
+
+def test_replaced_reference_refreshes_thumbnail(fresh_user_dir):
+    url = _save(fresh_user_dir, "reference.bmp", (384, 32))
+    src = fresh_user_dir / "output" / "reference.bmp"
+    original = src.stat()
+    first = thumbs.thumb_for(url, 256)
+    swap = src.with_name("next.bmp")
+    Image.new("RGB", (384, 32), "blue").save(swap)
+    os.utime(swap, ns=(original.st_atime_ns, original.st_mtime_ns))
+    os.replace(swap, src)
+    assert src.stat().st_size == original.st_size
+    second = thumbs.thumb_for(url, 256)
+    assert first != second and thumbs.thumb_for(url, 128) == second
+    with Image.open(second) as im:
+        assert im.getpixel((10, 10))[2] > 220
+
+
+@pytest.mark.parametrize("failure", ["save", "replace", "source"])
+def test_thumbnail_drops_incomplete_write(fresh_user_dir, monkeypatch, failure):
+    url = _save(fresh_user_dir, "draft.png", (384, 32))
+    src = fresh_user_dir / "output" / "draft.png"
+    save = Image.Image.save
+    folder = Path(thumbs.app_path("thumbs"))
+
+    def interrupt(self, *args, **kwargs):
+        save(self, *args, **kwargs)
+        if failure == "save":
+            raise OSError("cannot encode")
+        with src.open("ab") as out:
+            out.write(b"x")
+
+    def fail_replace(*args):
+        raise OSError("cannot publish")
+
+    if failure == "replace":
+        monkeypatch.setattr(thumbs.os, "replace", fail_replace)
+    else:
+        monkeypatch.setattr(Image.Image, "save", interrupt)
+    with pytest.raises(OSError):
+        thumbs.thumb_for(url, 256)
+    assert not list(folder.iterdir())

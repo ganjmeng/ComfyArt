@@ -372,6 +372,51 @@ async function viewSourceImage(args: Args) {
   }
 }
 
+// Compare layout boxes in page space before the preview is downsampled.
+// The source frame is upright. Rotated text uses its axis-aligned envelope.
+function cropTextBounds(editor: Editor, frame: TLFrameShape, crop: ReturnType<typeof previewCrop>) {
+  const { e, f } = editor.getShapePageTransform(frame)
+  const left = e + crop.x, top = f + crop.y
+  const right = left + crop.width, bottom = top + crop.height
+  const counts = { inside: 0, crossing: 0, outside: 0, unmeasured: 0 }
+  // Intersect the set of legal integer origins for each text box with the artboard.
+  let minX = 0, minY = 0, maxX = frame.props.w - crop.width, maxY = frame.props.h - crop.height
+  const issues = []
+  const epsilon = 1e-6
+  for (const id of editor.getShapeAndDescendantIds([frame.id])) {
+    const shape = editor.getShape(id)
+    if (shape?.type !== TEXT || !shape.props.text.trim() || editor.isShapeHidden(shape) ||
+        !shape.opacity || editor.getShapeAncestors(shape).some(parent => !parent.opacity || editor.isShapeHidden(parent))) continue
+    const box = editor.getShapePageBounds(shape)
+    if (!box || shape.props.h <= 1 || shape.props.w <= 1) {
+      counts.unmeasured++
+      if (issues.length < 12) issues.push({ id, status: 'unmeasured' })
+      continue
+    }
+    minX = Math.max(minX, Math.ceil(box.maxX - e - crop.width - epsilon))
+    minY = Math.max(minY, Math.ceil(box.maxY - f - crop.height - epsilon))
+    maxX = Math.min(maxX, Math.floor(box.x - e + epsilon))
+    maxY = Math.min(maxY, Math.floor(box.y - f + epsilon))
+    const excess = { left: left - box.x, top: top - box.y, right: box.maxX - right, bottom: box.maxY - bottom }
+    const overflow = Object.entries(excess).filter(([, px]) => px > epsilon)
+    if (!overflow.length) {
+      counts.inside++
+      continue
+    }
+    const outside = box.maxX <= left + epsilon || box.x >= right - epsilon ||
+      box.maxY <= top + epsilon || box.y >= bottom - epsilon
+    const status = outside ? 'outside' : 'crossing'
+    counts[status]++
+    if (issues.length < 12) issues.push({
+      id, status, overflow_px: Object.fromEntries(overflow.map(([edge, px]) => [edge, Math.ceil(px - epsilon)])),
+    })
+  }
+  const fit = counts.unmeasured || !(counts.inside + counts.crossing + counts.outside) ? {} : {
+    text_fit_origin_px: minX <= maxX && minY <= maxY ? { minX, maxX, minY, maxY } : null,
+  }
+  return { ...counts, ...fit, issues, truncated: counts.crossing + counts.outside + counts.unmeasured > issues.length }
+}
+
 async function viewCanvasCrop(editor: Editor, args: Args) {
   const { ids } = args
   const { target, asset, w, h, e, f } = cropSource(editor,
@@ -379,6 +424,12 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
       ? editor.getShape(ids[0] as TLShapeId)
       : undefined)
   const crop = previewCrop(args, w, h)
+  const audit = args.crop.check_text_bounds
+  if (audit !== undefined && typeof audit !== 'boolean') throw new CanvasInputError('check_text_bounds must be a boolean')
+  if (audit && (target.type !== 'frame' || editor.getAncestorPageId(target) !== editor.getCurrentPageId())) {
+    throw new CanvasInputError('check_text_bounds requires an artboard on this page')
+  }
+  let measured: ReturnType<typeof cropTextBounds> | undefined
   const { x, y, width, height } = crop
   const limit = previewLimit(args)
   let image: ImageBitmap
@@ -389,16 +440,29 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
     if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
     image = await createImageBitmap(source)
   } else {
-    const { blob } = await exportImage(editor, [target.id], {
-      format: 'png', scale: 1, pixelRatio: 1, background: false,
-    })
-    image = await createImageBitmap(blob)
+    const frame = audit && target.type === 'frame' ? target : undefined
+    measured = frame && cropTextBounds(editor, frame, crop)
+    const watch = frame && watchArtboardExport(editor, frame)
+    try {
+      const { blob } = await exportImage(editor, [target.id], {
+        format: 'png', scale: 1, pixelRatio: 1, background: false,
+      })
+      image = await createImageBitmap(blob)
+      if (frame && watch && (watch.hasChanged() || artboardContentRevision(editor, frame) !== watch.revision ||
+          JSON.stringify(measured) !== JSON.stringify(cropTextBounds(editor, frame, crop)))) {
+        image.close()
+        throw new CanvasInputError('artboard changed during preview; inspect the crop again')
+      }
+    } finally {
+      watch?.dispose()
+    }
   }
   try {
     if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
+      ...(measured ? { text_bounds: measured } : {}),
       ...await previewPixels(image, limit, crop),
       bounds: asset
         ? { x: e + x * sx, y: f + y * sy, width: width * sx, height: height * sy }
@@ -640,6 +704,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
+    if (args.crop?.check_text_bounds && (args.skill_image !== undefined || args._attached_image !== undefined)) {
+      throw new CanvasInputError('check_text_bounds requires an artboard')
+    }
     if (args.skill_image !== undefined || args._attached_image !== undefined) return viewSourceImage(args)
     if (args.crop !== undefined) return viewCanvasCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
@@ -768,6 +835,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
+      if (shape.type === TEXT && u.width != null && (!Number.isFinite(u.width) || u.width <= 0)) {
+        throw new CanvasInputError('text width must be a finite positive number')
+      }
       const textStyle = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
         ...textStyleProps(u),
@@ -777,11 +847,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
-      return { u, id: shape.id, textStyle, restyle }
+      return { u, id: shape.id, textStyle }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle, restyle } of updates) {
+      for (const { u, id, textStyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
@@ -792,9 +862,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
-        if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
-          props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
-        }
+        // Like add_text, an explicit width is a wrapping constraint, not a cached measurement.
+        if (current.type === TEXT && u.width != null) props.autoSize = false
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({

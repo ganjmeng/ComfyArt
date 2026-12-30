@@ -1176,9 +1176,12 @@ _RESTRICTED_MEDIA = re.compile(
 )
 
 
+# A question scoped to the final cut stands on its own, even alongside reference questions.
+_FINAL_DURATION_AUDIO = r"(?:成片(?:的)?时长与声音|final (?:video |clip )?duration and (?:audio|sound))"
 _OUTPUT_AUDIO_QUESTION = re.compile(
+    rf"(?:{_FINAL_DURATION_AUDIO}|"
     r"(?:(?:成片|视频|短片|动画|动态海报)(?:(?:的)?(?:声音|音频|音轨)|(?:是否)?需要(?:声音|音频)(?:吗)?)|"
-    r"(?:final (?:video )?|video |clip )(?:audio|sound)|does the (?:video|clip|animation) need (?:sound|audio))"
+    r"(?:final (?:video )?|video |clip )(?:audio|sound)|does the (?:video|clip|animation) need (?:sound|audio)))"
     r"\s*[?？:：]?", re.I,
 )
 _MUTED_CHOICE = re.compile(
@@ -1186,7 +1189,9 @@ _MUTED_CHOICE = re.compile(
 )
 
 
-_DURATION_AUDIO_QUESTION = re.compile(r"(?:时长与声音|duration and (?:audio|sound))\s*[?？:：]?", re.I)
+_DURATION_AUDIO_QUESTION = re.compile(
+    rf"(?:{_FINAL_DURATION_AUDIO}|时长与声音|duration and (?:audio|sound))\s*[?？:：]?", re.I,
+)
 _SOUND_CHOICE = re.compile(
     r"(?:有声(?:版本|版)?|带声音|"
     r"带(?![^，。]*(?:不|勿|无|没|除|禁|去掉|取消|静音|关闭|可选|或))[一-鿿]{0,10}音效|"

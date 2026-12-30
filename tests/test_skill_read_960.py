@@ -443,3 +443,38 @@ def test_design_review_tail_offsets_read_original_utf16_text() -> None:
         assert doc["tailHasMore"] is False and doc["tailMatches"] is True
         assert doc["sameRevision"] is True
         assert all(length <= 3650 for length in doc["wire"])
+
+
+@needs_node
+def test_long_design_pages_keep_local_plates_and_token_positions() -> None:
+    assert report()["designHints"] == {
+        "paths": ["plates/版式 01.png", "plates/版式 01.png", None, "plates/版式 01.png"],
+        "allCards": True, "complete": True, "bounded": True, "roles": ["--paper", "--ink", "--space-gutter"],
+        "jump": True, "nested": False,
+    }
+
+
+def test_review_jumps_do_not_skip_pages_or_credit_replays():
+    from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
+
+    def page(offset, revision="v1"):
+        args = {"action": "read", "id": "proof", "path": "tokens.css", "offset": offset}
+        result = {**args, "content": "ab", "text_revision": revision, "total_chars": 10,
+                  "next_offset": offset + 2 if offset < 8 else None, "has_more": offset < 8}
+        if not offset:
+            result["design_review"] = {"path": args["path"], "tail_offset": 8,
+                                       "token_offsets": {"--ink": 4, "--type": 5}}
+        return StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(result))
+
+    tracker = ProgressTracker()
+    assert tracker._skill_read_advances(page(0))
+    tracker = ProgressTracker.restore(json.loads(json.dumps(tracker.snapshot())))
+    assert not tracker._skill_read_advances(page(8, "v2"))
+    assert not tracker._skill_read_advances(page(6))
+    assert tracker._skill_read_advances(page(8))
+    assert not tracker._skill_read_advances(page(8))
+    assert tracker._skill_read_advances(page(4))
+    assert not tracker._skill_read_advances(page(5))
+    assert list(tracker.skill_read_cursors.values()) == [[2, 10]]
+    assert all(tracker._skill_read_advances(page(n)) for n in (2, 4, 6, 8))
+    assert not tracker.skill_review_offsets and not tracker.seen_artifacts

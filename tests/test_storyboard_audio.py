@@ -89,3 +89,39 @@ def test_storyboard_mixed_rates_and_dropped_audio(tmp_path):
                                              "-ac", "1", "-ar", "8000", "-f", "s16le", "-"]))
     assert max(map(abs, pcm[:3600])) < 50
     assert max(pcm[4160:4560]) > 500
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+@pytest.mark.parametrize("default", ["tone", "silence", "ambiguous"])
+def test_playback_audio_for_storyboard_and_timeline(tmp_path, default):
+    from ComfyArt.api.audio_evidence import decoded_audio
+    from ComfyArt.timeline import render
+
+    # Audio before video makes the first track's absolute stream index zero.
+    src = str(tmp_path / "tracks.mp4")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=blue:s=64x48:r=10:d=0.5",
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:d=0.5", "-f", "lavfi", "-i", "sine=d=0.5",
+                    "-map", "1:a", "-map", "0:v", "-map", "2:a", "-c:a", "aac", "-threads", "1",
+                    "-disposition:a:0", "0" if default == "tone" else "default",
+                    "-disposition:a:1", "0" if default == "silence" else "default", src], check=True)
+    spec = dict(width=64, height=48, fps=10, video=[dict(src=src, start=0, duration=0.5)])
+    for name in ("storyboard", "timeline"):
+        path = str(tmp_path / f"{name}.mp4")
+
+        def export(muted=False):
+            if name == "storyboard":
+                ws._concat([src], path, muted=muted)
+            else:
+                spec["video"][0]["muted"] = muted
+                render(spec, path, resolve=lambda p: p)
+
+        if default == "ambiguous":
+            with pytest.raises(ValueError, match="unique default"):
+                export()
+            export(muted=True)
+        else:
+            export()
+        with av.open(path) as movie:
+            assert decoded_audio(movie)["decoded_audio"] == {
+                "tone": ["nonzero"], "silence": ["zero"], "ambiguous": [],
+            }[default], name

@@ -374,8 +374,45 @@ def _skill_read_key(name: str, args: dict) -> str:
     return _call_key(name, args)
 
 
-def _accept_skill_read(cache: dict[str, str], key: str, text: str) -> bool:
+def _can_replay_skill(text: Optional[str]) -> bool:
+    """User documents and bundled images can change in another editor between calls."""
+    if not text:
+        return False
+    page = _json_obj(text)
+    if page is None:
+        # Older providers also return plain text for built-in skills.
+        return not text.lstrip().startswith(("{", "["))
+    return ("text_revision" not in page and "skill_image" not in page and not page.get("error")
+            and ("instructions" in page or "content" in page))
+
+
+_EDIT_PIN = "edit\0"
+
+
+def _skill_save_args(cache: dict[str, str], args: dict) -> dict:
+    """Invalidate read replies before dispatch, but keep guards even after a lost save reply."""
+    target_id = str(args.get("id") or "")
+    matches = []
+    for key in list(cache):
+        if not key.startswith(_EDIT_PIN):
+            del cache[key]
+            continue
+        name, revision = json.loads(cache[key])
+        selected = key[len(_EDIT_PIN):] == target_id if target_id else name == args.get("name")
+        if selected:
+            matches.append(revision)
+    if not matches:
+        return args
+    # Ambiguous names and conflicting explicit conditions must fail closed.
+    expected = matches[0] if len(matches) == 1 else ""
+    if args.get("expected_revision", expected) != expected:
+        expected = ""
+    return {**args, "expected_revision": expected}
+
+
+def _accept_skill_read(cache: dict[str, str], key: str, text: str) -> Optional[str]:
     """Pin one edition per installed document for this turn, across selector aliases."""
+    response = text
     page = _json_obj(text) or {}
     revision = page.get("text_revision")
     if isinstance(revision, str) and revision and isinstance(page.get("id"), str):
@@ -389,13 +426,24 @@ def _accept_skill_read(cache: dict[str, str], key: str, text: str) -> bool:
                     prior = _json_obj(value) or {}
                     if (prior.get("id"), prior.get("path")) == resource:
                         del cache[request]
-            cache[pin] = ""
-            return False
+            if page.get("offset", 0) != 0:
+                cache[pin] = ""
+                return None
+            # This reply already starts the new edition. Do not force a third identical call.
+            response = json.dumps({**page, "revision_notice": "Discard earlier pages of this document. "
+                               "This first page starts the new edition."}, ensure_ascii=False)
         if previous == "" and page.get("offset", 0) != 0:
-            return False
+            return None
         cache[pin] = revision
-    cache.setdefault(key, text)
-    return True
+        # Only opening SKILL.md can refresh an edit baseline, never reading
+        # the next page or a bundled file (which has its own text revision).
+        definition = page.get("definition_revision")
+        if not page.get("path") and isinstance(definition, str) and definition:
+            edit = _EDIT_PIN + page["id"]
+            if page.get("offset", 0) == 0 or edit not in cache:
+                cache[edit] = json.dumps([page.get("name"), definition])
+    cache[key] = text
+    return response
 
 
 _CACHED_SKILL_NOTE = {
@@ -2029,18 +2077,50 @@ def _summarize_turns(turns: list[list[dict]], *, failures_first: bool = False) -
     return "\n".join(lines)
 
 
+class _RefitTooLarge(Exception):
+    """The retry would lose the current request or its newest tool batch."""
+
+
 def refit_messages(messages: list[dict], window: int, max_input: int = 0) -> list[dict]:
-    """#493: drop the oldest non-system messages until the rest fit min(70% of `window`,
-    `max_input`) (P1). The last user message and the latest steps are kept; a tool result never
-    starts the kept tail."""
+    """Legacy loop: discard old history, then whole steps. Never retry a detached tool result."""
+    from .agent_loop import _groups
+    from .assistant_history import _is_ask_user, ask_result_unanswered
+    from .run_budget import message_tokens
+
+    # Estimate the same wire cost even when refitting the raw transcript after a successful retry.
+    # Both filters preserve positions. Keep returning the caller's original rows.
+    wire = _prune_screenshots(hide_unanswered_ask_choices(messages))
+    costs = [message_tokens(row) for row in wire]
+    remaining = sum(costs)
     budget = input_token_budget(window, max_input)
-    system = [m for m in messages if m.get("role") == "system"]
-    rest = [m for m in messages if m.get("role") != "system"]
-    while len(rest) > 1 and _message_tokens(system + rest) > budget:
-        rest = rest[1:]
-        while len(rest) > 1 and rest[0].get("role") == "tool":
-            rest = rest[1:]
-    return system + rest
+    if remaining <= budget:
+        return messages
+    head, steps = _groups(messages)
+    # History is text-only. The current user turn ends the head, before the first
+    # tool call. Synthetic previews and fallback instructions belong to their step.
+    brief = max((i for i, row in enumerate(head) if row.get("role") == "user"), default=0)
+    keep = []
+    for i, row in enumerate(head):
+        if remaining > budget and i < brief and row.get("role") != "system":
+            remaining -= costs[i]
+        else:
+            keep.append(row)
+    start = len(head)
+    for group in steps[:-1]:
+        if remaining <= budget:
+            break
+        # Match inside the owning batch: IDs can repeat in later steps.
+        asks = {call.get("id") for call in group[0].get("tool_calls") or []
+                if _is_ask_user((call.get("function") or {}).get("name"))}
+        if any(row.get("role") == "tool" and row.get("tool_call_id") in asks
+               and not ask_result_unanswered(row.get("content")) for row in group):
+            keep.extend(group)
+        else:
+            remaining -= sum(costs[start:start + len(group)])
+        start += len(group)
+    if remaining > budget:
+        raise _RefitTooLarge
+    return keep + messages[start:]
 
 
 def _message_tokens(messages: list[dict]) -> int:
@@ -2187,27 +2267,15 @@ def _preview_paper(args: dict, receipt: dict, images) -> str | None:
     """Composite only a verified single crop. Keep the PNG and edit fingerprints intact."""
     import struct
 
-    crop = args.get("crop")
-    if not isinstance(crop, dict) or len(images) != 1 or "contrast_margins_px" not in receipt:
-        return None
-    paper = crop.get("contrast_against")
-    prefix = "data:image/png;base64,"
-    if (not isinstance(paper, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", paper)
-            or args.get("contact_sheet") or receipt.get("error") or not images[0].startswith(prefix)):
-        return None
-    rect = receipt["crop"]
-    w, h = rect["width"], rect["height"]
-    sw, sh = receipt.get("source_width"), receipt.get("source_height")
-    limit = args.get("max_px", 1024)
-    if (not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh))
-            or type(limit) not in (float, int) or not 0 < limit < 2**53 or int(limit) != limit
-            or rect["x"] + w > sw or rect["y"] + h > sh):
-        return None
-    from ..api.mcp_tools.canvas import preview_size
+    from ..api.mcp_tools.canvas import preview_paper
 
-    size = preview_size(w, h, int(limit))
-    if not all(type(receipt.get(k)) is int and receipt[k] == n for k, n in zip(("width", "height"), size)):
+    prefix = "data:image/png;base64,"
+    if len(images) != 1 or "contrast_margins_px" not in receipt or not images[0].startswith(prefix):
         return None
+    paper = preview_paper(args, receipt)
+    if not paper:
+        return None
+    size = receipt["width"], receipt["height"]
     # Read the PNG signature and IHDR dimensions without another full image decode.
     try:
         header = base64.b64decode(images[0][len(prefix):len(prefix) + 32], validate=True)
@@ -3026,7 +3094,7 @@ class LocalLlmProvider(AgentProvider):
                 raise  # #493 P2: no number and already at/below the floor: nothing smaller to try
             new_window = stated if 0 < stated < window else min(
                 window - 1, max(OVERFLOW_FLOOR, int(window * OVERFLOW_SHRINK)))  # P2: never >= original
-            _log.warning("[ComfyArt/local-llm] context overflow for %s: window %d -> %d, resend once",
+            _log.warning("[ComfyArt/local-llm] context overflow for %s: window %d -> %d, checking retry budget",
                          model, window, new_window)
             self.remember_window(model, new_window)
             # #493 B2: re-fit to min(70% of the new window, declared max_input_tokens).
@@ -3034,7 +3102,10 @@ class LocalLlmProvider(AgentProvider):
             max_input = self._declared_max_input(model)
             if max_input:
                 fit_window = min(new_window, max_input * 100 // _INPUT_BUDGET_PERCENT)
-            resent = {**body, "messages": refit(list(body.get("messages") or []), fit_window)}
+            try:
+                resent = {**body, "messages": refit(list(body.get("messages") or []), fit_window)}
+            except _RefitTooLarge:
+                raise e from None
         return await self._llm_request(session, url, resent, emit, handle, attempts), new_window
 
     async def _summarize_llm(self, session, base: str, model: str, previous: str, new_turns: str) -> str:
@@ -3245,7 +3316,8 @@ class LocalLlmProvider(AgentProvider):
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
-        cached = item["cached"] = item["cached"] and skill_key in skill_cache
+        previous = skill_cache.get(skill_key) if skill_key else None
+        cached = item["cached"] = _can_replay_skill(previous)
         view_key = _view_canvas_key(name, args)
         view_unchanged = _already_viewed(view_key, viewed_canvas)
         price = 0.0
@@ -3284,8 +3356,7 @@ class LocalLlmProvider(AgentProvider):
         images: list[str] = []
         from .agent_loop import lease_heartbeat
         if name == "skill" and args.get("action") == "save":
-            # A save can change a name alias or update storage before its reply arrives.
-            skill_cache.clear()
+            args = _skill_save_args(skill_cache, args)
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 # A browser write can land even if its reply times out. Invalidate at dispatch,
@@ -3297,8 +3368,7 @@ class LocalLlmProvider(AgentProvider):
                     # page. Say it is cached and name the recovery path instead.
                     _log.info("[ComfyArt/agent] skill read from cache (%d this turn): %s",
                               cache_hits, skill_key.replace("\x00", " | "))
-                    note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
-                    result_text = note + skill_cache[skill_key]
+                    result_text = skill_cache[skill_key]
                 elif view_unchanged:
                     # Skip repeat views at a scale already inspected.
                     _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
@@ -3341,10 +3411,18 @@ class LocalLlmProvider(AgentProvider):
                         reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool and not cached:
-            if not _accept_skill_read(skill_cache, skill_key, result_text):
+            accepted = _accept_skill_read(skill_cache, skill_key, result_text)
+            if accepted is None:
                 result_text = ("[tool error] Skill text changed. Discard earlier pages of this document "
                                "and read it again from offset=0.")
                 tool_failed = True
+            else:
+                result_text = accepted
+                # Only identical, successfully revalidated replies are repeats. Paths,
+                # review hints and media can change even if the text digest is unchanged.
+                cached = item["cached"] = previous == result_text and not images
+        if cached:
+            result_text = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"] + result_text
         if viewed_canvas is not None and view_key and images and successful_tool:
             viewed_canvas.add(view_key)
         if not cached:
@@ -3443,9 +3521,6 @@ class LocalLlmProvider(AgentProvider):
             loop["repeat"] = loop["repeat"] + 1 if key == loop["last_key"] else 1
             loop["last_key"] = key
             skill_key = _skill_read_key(name, args)
-            cached = bool(skill_key) and skill_key in skill_cache
-            if cached:
-                loop["cache_hits"] += 1
             guard = loop.get("identical")
             if guard is not None and guard.blocks(name, args):
                 # #706: 4th identical call does not run. The stop is stuck:repeat (clear error)
@@ -3457,7 +3532,7 @@ class LocalLlmProvider(AgentProvider):
                 break
             if loop.get("budget_loop"):
                 pass  # #391: stall / no-progress still belong to the ProgressTracker
-            elif loop["repeat"] >= _REPEAT_STOP or loop["cache_hits"] >= _CACHED_SKILL_STOP:
+            elif loop["repeat"] >= _REPEAT_STOP:
                 _log.warning("[ComfyArt/local-llm] loop guard: %s repeat=%d cached_skill_reads=%d, stopping",
                              name, loop["repeat"], loop["cache_hits"])
                 tripped = True
@@ -3484,7 +3559,7 @@ class LocalLlmProvider(AgentProvider):
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
-                           "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
+                           "skill_key": skill_key, "cached": False, "reject": reject, "replay": replay,
                            **({"skip": skip} if skip else {})})
 
         from .shot_plan import bind_generate
@@ -3526,7 +3601,7 @@ class LocalLlmProvider(AgentProvider):
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
-                run=loop.get("run"), cache_hits=loop["cache_hits"],
+                run=loop.get("run"), cache_hits=loop["cache_hits"] + 1,
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
 
         # Checklist (and any other free tool) lands before the confirm card.
@@ -3576,7 +3651,18 @@ class LocalLlmProvider(AgentProvider):
                 chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
                 continue
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
+                # Free calls run in order. A preceding save may have invalidated the
+                # entire cache, or a sibling read may have populated it just now.
+                key = it["skill_key"]
+                last_hit = (key and not loop.get("budget_loop")
+                            and loop["cache_hits"] + 1 >= _CACHED_SKILL_STOP)
+                if last_hit and _can_replay_skill(skill_cache.get(key)):
+                    return TurnResult(usage=usage, error=_stop_summary(done, lang))
                 await run_mcp(i)
+                if it["cached"]:
+                    loop["cache_hits"] += 1
+                    if last_hit:
+                        return TurnResult(usage=usage, error=_stop_summary(done, lang))
 
         paid = [it for i, it in enumerate(parsed)
                 if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]

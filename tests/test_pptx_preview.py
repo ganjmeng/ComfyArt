@@ -28,6 +28,8 @@ async def test_pptx_first_slide_preview(app_url):
             await page.keyboard.press("Escape")
             await _check_deck(page)
             await _mixed_slide(page)
+            await _layer_opacity(page)
+            await _offscreen_text(page)
         finally:
             await browser.close()
 
@@ -73,6 +75,15 @@ async def _check_deck(page):
                     assert abs(int(leading.get("val")) / 100 - 48 * 1.1 * 13.333 * 72 / 480) < 0.01
 
 
+async def _editable_pptx(page):
+    await page.locator(".ca-top").get_by_role("button", name="导出", exact=True).click()
+    dialog = page.locator(".ca-modal").filter(has_text="导出选项")
+    await dialog.get_by_text("PPT（可编辑文本）", exact=True).click()
+    async with page.expect_download() as event:
+        await dialog.get_by_role("button", name="导出", exact=True).click()
+    return await (await event.value).path()
+
+
 async def _mixed_slide(page):
     await page.evaluate("""async () => {
       const e = window.__caEditor
@@ -100,15 +111,109 @@ async def _mixed_slide(page):
       await rect(200, 60, 40, 40, '#f6efda')
       e.select(frame)
     }""")
-    await page.locator(".ca-top").get_by_role("button", name="导出", exact=True).click()
-    dialog = page.locator(".ca-modal").filter(has_text="导出选项")
-    await dialog.get_by_text("PPT（可编辑文本）", exact=True).click()
-    async with page.expect_download() as event:
-        await dialog.get_by_role("button", name="导出", exact=True).click()
-    with ZipFile(await (await event.value).path()) as deck:
+    with ZipFile(await _editable_pptx(page)) as deck:
         with Image.open(BytesIO(deck.read("docProps/thumbnail.png"))) as im:
             cover = im.convert("RGB")
             assert cover.getpixel((120, 80)) == (182, 67, 38)
             assert cover.getpixel((190, 80)) == (16, 52, 130)
             assert cover.getpixel((220, 80)) == (246, 239, 218)
     assert await page.evaluate("window.photoReads") == 1
+
+
+async def _layer_opacity(page):
+    await page.evaluate("""() => {
+      const e = window.__caEditor, parentId = 'shape:veil'
+      e.createShape({id:parentId, type:'frame', x:3200, y:0, opacity:0.5, props:{w:300, h:160}})
+      const c = document.createElement('canvas')
+      c.width = c.height = 64
+      c.getContext('2d').fillRect(0, 0, 64, 64)
+      const assetId = 'asset:veil'
+      e.createAssets([{id:assetId, typeName:'asset', type:'image', meta:{},
+        props:{name:'Ink', src:c.toDataURL(), mimeType:'image/png', w:64, h:64, isAnimated:false}}])
+      for (const flipX of [false, true]) {
+        e.createShape({type:'image', parentId, x:flipX ? 110 : 20, y:20, opacity:0.5,
+          props:{assetId, flipX, w:64, h:64}})
+      }
+      e.createShape({type:'ca-shape', parentId, x:200, y:20, opacity:0.5,
+        props:{w:64, h:64, fill:'#000000CC', stroke:'#11223366', strokeWidth:2}})
+      e.createShape({type:'ca-text', parentId, x:10, y:95, opacity:0.5,
+        props:{w:260, autoSize:false, text:'FogInk', color:'#31415599', size:18, rich:{
+          type:'doc', content:[{type:'paragraph', content:[{type:'text', text:'Fog'},
+            {type:'text', text:'Ink', marks:[{type:'textStyle', attrs:{color:'#331100'}}]}]}]}}})
+      e.createShape({type:'ca-text', parentId, x:10, y:125, opacity:0.8,
+        props:{text:'Plain', color:'#AB235566', size:15}})
+      e.createShape({type:'ca-text', parentId, opacity:0, props:{text:'Hidden'}})
+      e.select(parentId)
+    }""")
+    with ZipFile(await _editable_pptx(page)) as deck:
+        slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+        with Image.open(BytesIO(deck.read("docProps/thumbnail.png"))) as im:
+            cover = im.convert("RGB")
+        # Only the original asset needs native alpha. The flipped raster already has it.
+        pictures = slide.findall(".//{*}pic")
+        assert len(pictures) == 2
+        assert [a.get("amt") for a in slide.findall(".//{*}blip/{*}alphaModFix")] == ["25000"]
+        assert pictures[0].find(".//{*}alphaModFix") is not None
+        assert [r.text for r in slide.findall(".//{*}t")] == ["Fog", "Ink", "Plain"]
+        colors = {c.get("val"): c.find("{*}alpha").get("val") for c in slide.findall(".//{*}srgbClr")
+                  if c.find("{*}alpha") is not None}
+        expected = {"AB2355": "16000", "000000": "20000", "112233": "10000", "314155": "15000", "331100": "25000"}
+        assert colors.items() >= expected.items()
+        for x, gray in [(52, 191), (142, 191), (232, 204)]:
+            assert all(abs(v - gray) <= 1 for v in cover.getpixel((x, 52)))
+
+
+async def _offscreen_text(page):
+    frame, label = await page.evaluate("""async () => {
+      const e = window.__caEditor
+      const cmd = async (tool, args) => {
+        const r = await window.__comfyartE2E.command(tool, args)
+        if (!r.ok) throw Error(r.error)
+        return r.result
+      }
+      const {id: frame} = await cmd('create_frame', {x:12000, y:0, width:480, height:320})
+      const {id: label} = await cmd('add_text', {
+        frame, x:12, y:15, text:'Moonrise Field Guide', font_size:24, line_height:1,
+      })
+      e.createShape({type:'ca-text', id:'shape:city', parentId:frame, x:12, y:150,
+        props:{text:'Oslo', size:20, w:280, h:32}})
+      e.selectNone()
+      return [frame, label]
+    }""")
+    measured = """id => {
+      const e = window.__caEditor
+      return [id, 'shape:city'].every(k => e.getShape(k).props.h > 1 && e.getCulledShapes().has(k))
+    }"""
+    await page.wait_for_function(measured, arg=label)
+    changed, original = await page.evaluate("""async ([frame, id]) => {
+      const e = window.__caEditor, cmd = window.__comfyartE2E.command
+      const revision = async () => (await cmd('get_canvas', {export_revisions_for:[frame]}))
+        .result.export_revisions[frame].content_revision
+      const before = await revision(), city = e.getShape('shape:city').props.w
+      const invalid = await cmd('update_shapes', {updates:[{id, text:'Discard'}, {id, width:0}]})
+      if (invalid.ok || await revision() !== before) throw Error('invalid batch applied')
+      const r = await cmd('update_shapes', {updates:[{id, width:145}]})
+      if (!r.ok) throw Error(r.error)
+      const resized = await revision()
+      e.updateShape({id:'shape:city', type:'ca-text', props:{text:'Oslo Harbour'}})
+      return [before !== resized, city]
+    }""", [frame, label])
+    await page.wait_for_function(measured, arg=label)
+    state = await page.evaluate("""([frame, id]) => {
+      const e = window.__caEditor
+      const {w, h, autoSize} = e.getShape(id).props
+      const city = e.getShape('shape:city').props
+      e.select(frame)
+      return [w, h, autoSize, city.w]
+    }""", [frame, label])
+    width, height, auto, city_width = state
+    assert (width, auto) == (145, False) and height >= 46
+    assert changed and 1 < original < city_width < 240
+    path = await _editable_pptx(page)
+    with ZipFile(path) as deck:
+        slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+        boxes = {s.findtext(".//{*}t"): s.find(".//{*}xfrm/{*}ext") for s in slide.findall(".//{*}sp")}
+        scale = 13.333 * 914400 / 480  # slide width in EMU per canvas pixel
+        for title, expected in [("Moonrise Field Guide", width), ("Oslo Harbour", city_width)]:
+            assert abs(int(boxes[title].get("cx")) / scale - expected) < 0.01
+    return path

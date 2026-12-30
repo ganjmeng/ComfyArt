@@ -115,6 +115,9 @@ export function registerCropRule(editor: Editor) {
 export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   const editor = useEditor()
   const shape = useSelectedImage()
+  // Uploads can finish after selection without changing the image shape.
+  const assetId = shape?.props.assetId
+  const asset = useValue('selected image asset', () => assetId ? editor.getAsset(assetId) : null, [editor, assetId])
   const rect = useSelectionRect()
   const mode = useValue(modeAtom)
   const bar = useRef<HTMLDivElement>(null)
@@ -173,7 +176,6 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   }, [shape])
 
   if (!shape || !rect || mode) return null
-  const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null
   if (asset?.type !== 'image' || !asset.props.src) return null
   const { src, name, w: iw, h: ih } = asset.props
   const svgDownload = typeof asset.meta?.svgDownload === 'string' ? asset.meta.svgDownload : ''

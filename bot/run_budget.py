@@ -719,6 +719,9 @@ class ProgressTracker:
     stuck_at: int = 0
     skill_read_cursors: dict[str, list[int]] = field(default_factory=dict)
 
+    # One-shot review locations from the first page, separate from sequential coverage.
+    skill_review_offsets: dict[str, list[int]] = field(default_factory=dict)
+
     def _skill_read_advances(self, observation: StepObservation) -> bool:
         """Recognize the next verified page of one installed skill resource."""
         if observation.failed or observation.tool != "skill":
@@ -727,6 +730,7 @@ class ProgressTracker:
         action = args.get("action")
         if action == "save":
             self.skill_read_cursors.clear()
+            self.skill_review_offsets.clear()
             return False
         if action not in ("read", "list", "resources"):
             return False
@@ -783,9 +787,28 @@ class ProgressTracker:
         if previous is None:
             if offset != 0:
                 return False
+            review = page.get("design_review")
+            if (action == "read" and more and path and isinstance(revision, str) and revision
+                    and isinstance(review, dict) and review.get("path") == path):
+                tokens = review.get("token_offsets")
+                hints = [review.get("tail_offset")]
+                if isinstance(tokens, dict) and len(tokens) <= 16:
+                    hints.extend(tokens.values())
+                pending = {n for n in hints if type(n) is int and end < n < total}
+                if pending:
+                    self.skill_review_offsets[key] = sorted(pending)
         elif previous != [offset, total]:
-            return False
+            # An advertised spot check can advance once without skipping unread pages.
+            pending = self.skill_review_offsets.get(key, [])
+            if len(previous) != 2 or previous[1] != total or offset not in pending:
+                return False
+            self.skill_review_offsets[key] = [n for n in pending if not offset <= n < end]
+            return True
+        elif key in self.skill_review_offsets:
+            self.skill_review_offsets[key] = [n for n in self.skill_review_offsets[key] if n > end]
         self.skill_read_cursors[key] = [end, total] if more else []
+        if not more:
+            self.skill_review_offsets.pop(key, None)
         return True
 
     def observe(self, step: int, obs: list[StepObservation], canvas_fp: str = "") -> Optional[str]:

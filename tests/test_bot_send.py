@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import zipfile
+from fractions import Fraction
 
 import av
 import pytest
@@ -67,14 +68,25 @@ async def test_a_missing_canvas_ref_is_an_error(fresh_user_dir):
         await bot_send.prepare_attachments(bot_send.parse_refs([{"src": "/api/view?filename=nope.png&type=output"}]), [])
 
 
-def _video(base, name="clip.mp4", seconds=2, fps=10):
+def _video(base, name="clip.mp4", seconds=2, fps=10, ticks=None, *, rotation=None, sar=None):
     folder = base / "output" / "comfyart"
     folder.mkdir(parents=True, exist_ok=True)
     with av.open(str(folder / name), "w") as out:
         stream = out.add_stream("mpeg4", rate=fps)
         stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
-        for i in range(seconds * fps):
-            frame = av.VideoFrame.from_image(Image.new("RGB", (64, 48), (i * 10 % 255, 0, 0)))
+        if sar is not None:
+            stream.codec_context.sample_aspect_ratio = sar
+        if rotation is not None:
+            if not hasattr(stream, "set_display_rotation"):
+                pytest.skip("PyAV cannot write display matrices")
+            stream.set_display_rotation(*rotation)
+        for i in (range(seconds * fps) if ticks is None else ticks):
+            image = Image.new("RGB", (64, 48), (i * 10 % 255, 0, 0))
+            if rotation is not None:
+                image.paste("white", (0, 0, 16, 16))
+            frame = av.VideoFrame.from_image(image)
+            if ticks is not None:
+                frame.pts, frame.time_base = i, Fraction(1, fps)
             for packet in stream.encode(frame):
                 out.mux(packet)
         for packet in stream.encode():
@@ -107,7 +119,21 @@ async def test_video_refs_attach_a_frame_sheet(fresh_user_dir):
     assert len(attachments) == 1 and "view_video" in lines[0]
     frames, duration = video_frames(view_path(src), 4)
     assert len(frames) == 4 and 1.5 < duration <= 2.1
-    assert [round(at, 2) for at, _ in frames] == [round(duration * (i + 0.5) / 4, 2) for i in range(4)]
+    assert [at for at, _ in frames] == pytest.approx([0.2, 0.7, 1.2, 1.7])
+
+
+async def test_view_video_samples_the_displayed_frame_through_the_last_hold(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    src = _video(fresh_user_dir, seconds=2, fps=1)
+    view = TOOLS["view_video"]["handler"]
+    result = await view({"url": src, "frames": 4})
+    assert result["frames_at_s"] == [0, 0, 1, 1]
+    # At the exact cut select the new picture, even if an earlier one is nearby.
+    result = await view({"url": src, "frames": 2, "start": 0.97, "end": 1.01})
+    assert result["frames_at_s"] == [0, 1]
+    with pytest.raises(ValueError, match="interval"):
+        await view({"url": src, "start": 2})
 
 
 async def test_documents_send_their_text(fresh_user_dir):
@@ -369,6 +395,145 @@ async def test_loop_boundary_shows_actual_tail_then_head(fresh_user_dir, seconds
             assert red == pytest.approx(t * fps * 10, abs=6)
     with pytest.raises(ValueError, match="loop_boundary"):
         await view({**args, "start": 0})
+
+
+@pytest.mark.parametrize("fps, frame_indices", [(24, [0, 3, 46, 47, 47]), (30, [0, 3, 57, 59, 59])])
+async def test_view_video_at_s_compares_the_same_moments_across_frame_rates(fresh_user_dir, fps, frame_indices):
+    import base64
+    import io
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    moments = [0, 0.125, 1.9175, 1.9725, 1.9999999]
+    view = TOOLS["view_video"]["handler"]
+    result = await view({"url": _video(fresh_user_dir, fps=fps), "at_s": moments})
+    assert result["requested_at_s"] == moments
+    assert result["frames_at_s"] == [round(index / fps, 6) for index in frame_indices]
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        w, h = sheet.width // 3, sheet.height // 2
+        for i, frame_index in enumerate(frame_indices):
+            red = sheet.getpixel(((i % 3) * w + w // 2, (i // 3) * h + h // 2))[0]
+            assert red == pytest.approx(frame_index * 10 % 255, abs=6)
+
+
+@pytest.mark.parametrize("fps,index", [(24, 2), (30, 1)])
+async def test_view_video_recheck_preserves_fractional_frame(fresh_user_dir, fps, index):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    url = _video(fresh_user_dir, fps=fps)
+    view = TOOLS["view_video"]["handler"]
+    sheet = await view({"url": url, "start": index / fps, "end": (index + 1) / fps, "frames": 2})
+    assert sheet["frames_at_s"] == [round(index / fps, 6)] * 2
+    first, second = sheet["recheck_at_s"]
+    assert first == second
+    assert Fraction(index, fps) <= Fraction(str(first)) < Fraction(index + 1, fps)
+    detail = await view({"url": url, "crop": dict(x=8, y=8, width=32, height=24), "at_s": [first]})
+    assert detail["frames_at_s"] == sheet["frames_at_s"][:1]
+    assert detail["requested_at_s"] == [first] and "recheck_at_s" not in detail
+    # Explicit seconds still mean exactly those seconds. Do not round up the user's seek.
+    earlier = await view({"url": url, "at_s": sheet["frames_at_s"][:1]})
+    assert earlier["frames_at_s"] == [round((index - 1) / fps, 6)]
+
+
+async def test_view_video_at_s_uses_relative_pts_and_holds_sparse_frames(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _video(fresh_user_dir, name="clip.mkv", fps=10, ticks=[5, 6, 11, 12])
+    moments = [0, 0.1, 0.5999, 0.6, 0.7999]
+    result = await view({"url": url, "at_s": moments})
+    assert result["requested_at_s"] == moments
+    assert result["frames_at_s"] == [0, 0.1, 0.1, 0.6, 0.7]
+    for count in (1, 16):
+        moments = [i / 100 for i in range(count)]
+        result = await view({"url": url, "at_s": moments, "loop_boundary": False})
+        assert result["requested_at_s"] == moments
+        assert len(result["frames_at_s"]) == count
+
+
+async def test_view_video_at_s_rejects_invalid_requests(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _video(fresh_user_dir)
+    for times in (0, None, [], list(range(17)), ["0"], [False], [float("nan")], [float("inf")],
+                  [-0.1], [0.1, 0], [0, 0], [2], [2.1]):
+        with pytest.raises(ValueError, match="at_s"):
+            await view({"url": url, "at_s": times})
+    for conflict in ({"start": 0}, {"end": 1}, {"frames": 2}, {"loop_boundary": True}):
+        with pytest.raises(ValueError, match="at_s"):
+            await view({"url": url, "at_s": [0], **conflict})
+
+
+@pytest.mark.parametrize("sar,size", [
+    (None, [48, 64]),
+    pytest.param(Fraction(2, 1), [48, 128], id="wide-pixels"),
+    pytest.param(Fraction(8, 9), [48, 57], id="tall-pixels"),
+])
+async def test_video_detail_uses_display_pixels_and_keeps_timestamp_outside_image(fresh_user_dir, sar, size):
+    import base64
+    import io
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _video(fresh_user_dir, fps=2, rotation=(90, False), sar=sar)
+    # The white corner rotates to bottom left after correcting the pixel aspect.
+    crop = {"x": 2, "y": size[1] - 14, "width": 12, "height": 12}
+    for mode in ({"frames": 2}, {"at_s": [0, .75]}, {"loop_boundary": True}):
+        full = await view({"url": url, **mode})
+        detail = await view({"url": url, "crop": crop, **mode})
+        assert detail["source_px"] == full["source_px"] == size
+        assert detail["crop_px"] == [2, size[1] - 14, 14, size[1] - 2]
+        assert detail["frames_at_s"] == full["frames_at_s"]
+        assert detail.get("loop_change") == full.get("loop_change")
+        with Image.open(io.BytesIO(base64.b64decode(detail["_images"][0]["data"]))) as sheet:
+            assert max(sheet.size) <= 1536
+            # A black time tag here would obscure this mark on every frame.
+            assert min(sheet.getpixel((4, 4))) > 230
+
+
+def test_thumbnail_timestamps_leave_the_art_intact():
+    from ComfyArt.api.bot_media import contact_sheet
+
+    art = Image.new("RGB", (384, 216), "red")
+    frames = [(3599.127 + i, art) for i in range(16)]
+    sheet = contact_sheet(frames, 1536, precise=True)
+    assert sheet.width == 1536 and sheet.height <= 1536
+    row = sheet.height // 4
+    assert sheet.crop((1152, 3 * row, 1536, 3 * row + 216)).tobytes() == art.tobytes()
+    # At 600 px wide, measure visible ink in the last timestamp, not font size.
+    thumb = sheet.resize((600, round(sheet.height * 600 / 1536)), Image.Resampling.LANCZOS)
+    ink = thumb.getchannel("G").point(lambda v: 255 if v > 100 else 0)
+    left, top, right, bottom = ink.crop((450, 3 * thumb.height // 4, 600, thumb.height)).getbbox()
+    assert 0 < left < right < 150
+    assert bottom - top >= 8
+
+
+def test_narrow_video_details_keep_time_labels_in_separate_rows():
+    from ComfyArt.api.bot_media import contact_sheet
+
+    frames = [(100.125 + i, Image.new("RGB", (1, 96), "red")) for i in range(16)]
+    sheet = contact_sheet(frames, 1024, precise=True)
+    w, h = sheet.width // 4, sheet.height // 4
+    assert max(sheet.size) <= 1024
+    for row in range(4):
+        for col in range(4):
+            x, y = col * w, row * h
+            cell = sheet.crop((x, y, x + w, y + h))
+            assert cell.getpixel((w // 2, 0)) == (255, 0, 0)
+            # Green only occurs in the white caption. No label bleeds across a tile boundary.
+            left, top, right, bottom = cell.getchannel("G").getbbox()
+            assert left > 0 and right < w and top > h * .9 and bottom < h
+
+
+async def test_video_detail_rejects_invalid_or_padded_regions(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    url = _video(fresh_user_dir)
+    crop = {"x": 0, "y": 0, "width": 64, "height": 48}
+    for invalid in (None, {}, {**crop, "x": False}, {**crop, "height": 0}, {**crop, "x": 1},
+                    {**crop, "width": 4.5}, {**crop, "y": -1}, {**crop, "extra": 0}):
+        with pytest.raises(ValueError, match="crop"):
+            await TOOLS["view_video"]["handler"]({"url": url, "crop": invalid})
 
 
 def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():

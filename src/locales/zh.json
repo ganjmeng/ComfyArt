@@ -630,6 +630,7 @@
   "err.editableTextRequired": "此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
   "exportDialog.exportOptions": "导出选项",
   "exportDialog.exporting": "导出中…",
+  "exportDialog.fillUnavailable": "无法嵌入填充图片。请在画布上选择本地图片后重新导出。",
   "exportDialog.format": "格式",
   "exportDialog.includeCanvasBackground": "包含画布背景",
   "exportDialog.largerSizesTakeLongerTo": "尺寸越大，导出越慢",

@@ -630,6 +630,7 @@
   "err.editableTextRequired": "This shape has no editable text. Use get_canvas to find an editable text layer (ca-text).",
   "exportDialog.exportOptions": "Export Options",
   "exportDialog.exporting": "Exporting…",
+  "exportDialog.fillUnavailable": "Could not embed the image fill. Choose a local image on the canvas and export again.",
   "exportDialog.format": "Format",
   "exportDialog.includeCanvasBackground": "Include canvas background",
   "exportDialog.largerSizesTakeLongerTo": "Larger sizes take longer to export",

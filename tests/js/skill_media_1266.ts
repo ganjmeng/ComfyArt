@@ -442,6 +442,22 @@ if (process.env.SKILL_PAGE_REPORT) {
     one: await skillTool({ ...query, path: 'reference.md', offset: 2999, limit: 1 }),
   }))
 }
+// Check concurrent saves.
+{
+  const { skill } = await importZip(new File([new Uint8Array(zipSync({ 'SKILL.md': strToU8('Print in two inks') }))], 'spec.zip'))
+  const id = skill.id
+  const read = () => skillTool({ action: 'read', id }) as Promise<{ definition_revision: string }>
+  const { definition_revision } = await read()
+  assert.match(definition_revision, /^[a-f0-9]{64}$/)
+  await skillTool({ action: 'save', id, description: 'New notes' })
+  const before = [...skillFiles]
+  const save = (revision: string) => LAYOUT_HANDLERS.skill({} as Editor,
+    { action: 'save', id, instructions: 'Edited', expected_revision: revision }, () => {}, '')
+  await assert.rejects(save(definition_revision), (e: Error) => e instanceof CanvasInputError && e.message.includes('offset=0'))
+  assert.deepEqual([...skillFiles], before)
+  await save((await read()).definition_revision)
+}
+// End concurrent saves.
 await checkLocalPaths()
 await checkGuideUrls()
 await checkRootReferences()

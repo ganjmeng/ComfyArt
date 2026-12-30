@@ -3,6 +3,7 @@ import { FrameShapeUtil, Vec, type Editor, type SvgExportContext, type TLFrameSh
 
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
+import { portableSvgText } from '../svgText'
 
 export interface ArtboardStyle { fill?: string; stroke?: string; radius?: number }
 
@@ -16,6 +17,12 @@ type ImageOpts = NonNullable<Parameters<Editor['toImage']>[1]>
 const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as const
 
 export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageOpts) {
+  const result = await renderImage(editor, ids, opts)
+  if (opts.format !== 'svg') return result
+  return { ...result, blob: await portableSvgText(editor, result.blob) }
+}
+
+async function renderImage(editor: Editor, ids: TLShapeId[], opts: ImageOpts) {
   const frame = ids.length === 1 ? editor.getShape(ids[0]) : null
   const style = frame?.type === 'frame' ? artboardStyle(frame as TLFrameShape) : {}
   if (!frame || (!style.fill && !style.stroke && !style.radius)) return editor.toImage(ids, opts)
@@ -23,11 +30,23 @@ export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageO
   const r = radiusOf(frame as TLFrameShape)
   const fill = style.fill || '#FFFFFF'
   if (opts.format === 'svg') {
-    const res = await editor.getSvgString(ids, { ...opts, background: false })
+    const res = await editor.getSvgElement(ids, { ...opts, background: false })
     if (!res) throw new Error('nothing to export')
     const b = editor.getShapePageBounds(frame)!
-    const rect = `<rect x="${b.x}" y="${b.y}" width="${w}" height="${h}" rx="${r}" ry="${r}" fill="${fill}"${style.stroke ? ` stroke="${style.stroke}"` : ''}/>`
-    const svg = res.svg.replace(/(<svg[^>]*>)/, `$1${rect}`)
+    // Match the bitmap paint order, even for children covering the entire frame.
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    for (const [key, value] of Object.entries({ x: b.x, y: b.y, width: w, height: h, rx: r, ry: r })) {
+      rect.setAttribute(key, String(value))
+    }
+    rect.setAttribute('fill', fill)
+    res.svg.prepend(rect)
+    if (style.stroke) {
+      const border = rect.cloneNode(false) as SVGRectElement
+      border.setAttribute('fill', 'none')
+      border.setAttribute('stroke', style.stroke)
+      res.svg.append(border)
+    }
+    const svg = new XMLSerializer().serializeToString(res.svg)
     return { blob: new Blob([svg], { type: 'image/svg+xml' }), width: res.width, height: res.height }
   }
   const { blob, width, height } = await editor.toImage(ids, { ...opts, format: 'png', background: false })

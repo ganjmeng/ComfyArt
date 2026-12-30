@@ -175,6 +175,25 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+            # A picker has no drop target. Zooming to a finished board must not
+            # make the next upload a child of that board.
+            children = await page.evaluate("""id => {
+              const ed = window.__caEditor;
+              ed.select(id).zoomToSelection({animation: {duration: 0}});
+              return ed.getSortedChildIdsForParent(id);
+            }""", frame_id)
+            await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(
+                {"name": "next.png", "mimeType": "image/png", "buffer": SOURCE})
+            await page.wait_for_function("""() => {
+              const ed = window.__caEditor, selected = ed.getOnlySelectedShape();
+              return selected?.type === 'image' && ed.getAsset(selected.props.assetId)?.props.src?.includes('/view?');
+            }""")
+            assert await page.evaluate("""() => {
+              const ed = window.__caEditor;
+              return ed.getOnlySelectedShape().parentId === ed.getCurrentPageId();
+            }""")
+            assert await page.evaluate("id => window.__caEditor.getSortedChildIdsForParent(id)", frame_id) == children
+            await page.locator('.ca-toolbar--image button[title="Download"], .ca-toolbar--image button[title="下载"]').first.wait_for()
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()

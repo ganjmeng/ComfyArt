@@ -320,3 +320,22 @@ def test_package_selection_precedes_writes_and_isolates_nested_guides() -> None:
         "files": {"references/SKILL.md": "Example document", "references/guide.md": "Root guide"},
         "guide": "Print guide", "uploads": ["upload:skill-print-proof.png", "upload:skill-print-2-proof.png"],
     }
+
+
+def test_open_design_catalog_preserves_only_the_selected_visual_references() -> None:
+    assert report()["openDesign"] == {
+        "standalone": {"DESIGN.md": "Reference only"}, "bad": [False, 0], "pending": 0,
+        "roots": ["design-systems/chalk/", "design-systems/indigo/"], "id": "design-indigo",
+        "isolated": True, "files": ["DESIGN.md", "USAGE.md", "manifest.json", "tokens.css"],
+        "design": "Spacing: indigo", "revision": True,
+        "tokens": ":root { --gap: 9px; }", "usage": "Leave room for the title",
+    }
+
+
+def test_wrapped_design_catalog_keeps_member_boundaries() -> None:
+    assert report()["wrappedDesign"] == {
+        "blocked": True, "native": "kit", "sameName": "design-design-systems", "single": "design-paper",
+        "roots": ["kit/design-systems/ink/", "kit/design-systems/paper/"],
+        "pending": 0, "rejected": True, "before": 0, "chosen": "design-ink",
+        "files": ["DESIGN.md", "USAGE.md", "manifest.json", "tokens.css"], "text": "Spacing: ink",
+    }
