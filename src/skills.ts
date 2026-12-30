@@ -1430,7 +1430,13 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // never the agent's own read by id or name.
   const keys = [id, typeof args.name === 'string' ? args.name.trim() : ''].filter(Boolean)
   const folders = await installedSkillFolders()
-  let [skill] = await loadSkillDefinitions(folders, keys)
+  // An explicit installed id wins even when the display name is another
+  // installed id. Only fall back to the alternate key if that lookup misses.
+  let skill: Skill | undefined
+  for (const key of new Set(keys)) {
+    skill = (await loadSkillDefinitions(folders, [key]))[0]
+    if (skill) break
+  }
   if (!skill) {
     const skills = await loadSkillDefinitions(folders)
     const norm = (v: string) => v.trim().toLowerCase()
