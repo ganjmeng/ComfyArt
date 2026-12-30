@@ -719,12 +719,19 @@ class ProgressTracker:
     stuck_at: int = 0
     skill_read_cursors: dict[str, list[int]] = field(default_factory=dict)
 
+    # One-shot review locations from the first page, separate from sequential coverage.
+    skill_review_offsets: dict[str, list[int]] = field(default_factory=dict)
+
     def _skill_read_advances(self, observation: StepObservation) -> bool:
         """Recognize the next verified page of one installed skill resource."""
         if observation.failed or observation.tool != "skill":
             return False
         args = _call_args(observation)
         action = args.get("action")
+        if action == "save":
+            self.skill_read_cursors.clear()
+            self.skill_review_offsets.clear()
+            return False
         if action not in ("read", "list", "resources"):
             return False
         try:
@@ -749,6 +756,10 @@ class ProgressTracker:
             if not isinstance(path, str) or path != args.get("path", ""):
                 return False
             key = _h(action, skill_id, path, str(args.get("preset") or ""))
+            # Only a first page may start another edition. Keep legacy cursor keys intact.
+            revision = page.get("text_revision")
+            if isinstance(revision, str) and revision:
+                key = _h(key, revision)
             if "offset" not in page and not offset:
                 text = content if path else page.get("instructions")
                 image = bool(path) and page.get("skill_image") == {"id": skill_id, "path": path}
@@ -776,9 +787,28 @@ class ProgressTracker:
         if previous is None:
             if offset != 0:
                 return False
+            review = page.get("design_review")
+            if (action == "read" and more and path and isinstance(revision, str) and revision
+                    and isinstance(review, dict) and review.get("path") == path):
+                tokens = review.get("token_offsets")
+                hints = [review.get("tail_offset")]
+                if isinstance(tokens, dict) and len(tokens) <= 16:
+                    hints.extend(tokens.values())
+                pending = {n for n in hints if type(n) is int and end < n < total}
+                if pending:
+                    self.skill_review_offsets[key] = sorted(pending)
         elif previous != [offset, total]:
-            return False
+            # An advertised spot check can advance once without skipping unread pages.
+            pending = self.skill_review_offsets.get(key, [])
+            if len(previous) != 2 or previous[1] != total or offset not in pending:
+                return False
+            self.skill_review_offsets[key] = [n for n in pending if not offset <= n < end]
+            return True
+        elif key in self.skill_review_offsets:
+            self.skill_review_offsets[key] = [n for n in self.skill_review_offsets[key] if n > end]
         self.skill_read_cursors[key] = [end, total] if more else []
+        if not more:
+            self.skill_review_offsets.pop(key, None)
         return True
 
     def observe(self, step: int, obs: list[StepObservation], canvas_fp: str = "") -> Optional[str]:
@@ -788,6 +818,7 @@ class ProgressTracker:
             return None
         seen = set(self.seen_artifacts)
         new_ids: set[str] = set()
+        skill_page_progress = True
         all_ro = True
         for o in obs:
             if o.tool not in READ_ONLY_TOOLS:
@@ -798,8 +829,10 @@ class ProgressTracker:
                 self.last_call = call
             self.fail_run = self.fail_run + 1 if o.failed else 0
             new_ids |= o.artifacts() - seen
-            if not o.failed and o.tool == "skill" and _call_args(o).get("action") == "save":
-                self.skill_read_cursors.clear()
+            # Process in dispatch order, even after a sibling replay or save.
+            # Only a batch of entirely new pages resets the same-tool guard.
+            if not self._skill_read_advances(o):
+                skill_page_progress = False
             if o.tool not in READ_ONLY_TOOLS:
                 all_ro = False
         self.seen_artifacts = sorted(seen | new_ids)[-2000:]
@@ -829,7 +862,6 @@ class ProgressTracker:
         # a step that lands a new artifact (shape / job id) is progress and resets the run.
         tools = {o.tool for o in obs if o.tool not in READ_ONLY_TOOLS}
         step_tool = next(iter(tools)) if len(tools) == 1 else ""
-        skill_page_progress = len(obs) == 1 and self._skill_read_advances(obs[0])
         if new_ids or skill_page_progress or not step_tool:
             self.same_tool_run = 0
         else:

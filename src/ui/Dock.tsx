@@ -11,6 +11,7 @@ import { PEN } from '../shapes/PenTool'
 import { TEXT } from '../shapes/TextShape'
 import { VECTOR, vectorKindAtom } from '../shapes/VectorShape'
 import { audioDialogAtom } from './AudioDialog'
+import { importPickedFiles } from './DropHandlers'
 import { DoodleBar } from './DoodleBar'
 import { NativeStyleBar } from './NativeStyleBar'
 import { Icons } from './icons'
@@ -111,7 +112,7 @@ export function Dock({ onError }: { onError: (msg: string) => void }) {
           multiple
           hidden
           accept="image/*,video/*,.pdf,.json,.lottie,.html,.htm,.glb,.gltf,.obj,.fbx,.stl,.ply,.mp3,.wav,.flac,.ogg,.m4a,.opus"
-          onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length) void editor.putExternalContent({ type: 'files', files, point: editor.getViewportPageBounds().center }); e.target.value = '' }}
+          onChange={(e) => { const files = Array.from(e.target.files ?? []); importPickedFiles(editor, files); e.target.value = '' }}
         />
         <input ref={layout} type="file" hidden accept=".json" onChange={(e) => { const f = e.target.files?.[0]; if (f) importLayout(editor, f).catch((err) => onError(errorText(err))); e.target.value = '' }} />
         <div className="ca-bar__sep" />

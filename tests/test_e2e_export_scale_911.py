@@ -1,6 +1,7 @@
 """The selected bitmap export scale determines physical pixels in the downloaded file."""
 
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from PIL import Image
@@ -45,5 +46,26 @@ async def test_png_artboard_export_has_selected_physical_scale(app_url, scale, p
                 assert exported.format == "PNG"
                 assert exported.size == pixels
                 assert exported.convert("RGB").getpixel((30 * scale, 30 * scale)) == (170, 48, 24)
+            if scale == 2:
+                # The opaque child must not cover the frame border in editable exports.
+                await page.evaluate("""() => {
+                  const editor = window.__caEditor;
+                  const id = 'shape:export-scale-proof';
+                  editor.updateShape({id, type: 'frame',
+                    meta: {style: {fill: '#ffff00', stroke: '#13265b', radius: 8}}});
+                  editor.updateShape({id: 'shape:export-scale-fill', type: 'ca-shape',
+                    x: 0, y: 0, props: {w: 480, h: 270}});
+                  editor.select(id);
+                }""")
+                await page.locator(".ca-top").get_by_role("button", name="导出", exact=True).click()
+                await dialog.get_by_role("button", name="SVG", exact=True).click()
+                async with page.expect_download() as pending:
+                    await dialog.get_by_role("button", name="导出", exact=True).click()
+                download = await pending.value
+                svg = ElementTree.parse(await download.path()).getroot()
+                assert svg[0].get("fill") == "#ffff00" and svg[0].get("stroke") is None
+                assert svg[-1].get("fill") == "none" and svg[-1].get("stroke") == "#13265b"
+                for key in ("x", "y", "width", "height", "rx", "ry"):
+                    assert svg[-1].attrib[key] == svg[0].attrib[key]
         finally:
             await browser.close()

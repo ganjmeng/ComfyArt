@@ -1,12 +1,12 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
+import { Box, createShapeId, intersectPolygonPolygon, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
-import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
+import { isViewUrl, mediaMeta, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
@@ -21,13 +21,18 @@ import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
-import { skillImageSource, skillTool } from './skills'
+import { withSkillImage, SkillReadError, skillTool } from './skills'
 import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CanvasInputError extends Error {}
+
+function skillInputError(error: unknown): never {
+  if (error instanceof SkillReadError) throw new CanvasInputError(error.hint)
+  throw error
+}
 
 function addVectorBatch(editor: Editor, args: Args) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
@@ -109,15 +114,19 @@ async function placeSourceImage(editor: Editor, args: Args) {
   const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
   const revision = artboardContentRevision(editor, frameBefore)
-  const ref = attached !== undefined ? refFromUrl(attached) : await skillImageSource(id, path)
-  const media = await toMedia(ref, 'image')
+  const media = attached !== undefined
+    ? await toMedia(refFromUrl(attached), 'image')
+    : await withSkillImage(id, path, async (ref, src) => {
+      const { w, h } = await mediaMeta(src, 'image')
+      return toMedia({ ...ref, metadata: { width: w, height: h } }, 'image')
+    }).catch(skillInputError)
   const placed = imagePlacement(editor, args, media)
   if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
     throw new CanvasInputError('destination frame changed while reading the image')
   }
   let shapeId!: TLShapeId
   editor.run(() => {
-    shapeId = placeMedia(editor, media, attached !== undefined ? ref.filename : path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    shapeId = placeMedia(editor, media, attached !== undefined ? media.ref.filename : path.split('/').pop() || media.ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
   return { id: shapeId, ...placed.metrics }
@@ -140,6 +149,24 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
+// Report only definite exclusions. Viewport, zoom, lock and partial clips
+// do not determine whether an asset was delivered on the page.
+function mediaExclusion(editor: Editor, shape: TLShape) {
+  if (shape.type !== 'image' && shape.type !== 'video') return
+  if (editor.isShapeHidden(shape)) return 'hidden'
+  if (shape.opacity === 0 || editor.getShapeAncestors(shape).some(
+    parent => parent.opacity === 0 && !editor.isShapeHidden(parent),
+  )) return 'transparent'
+  const mask = editor.getShapeMask(shape)
+  if (!mask) return
+  // A rotated image's axis-aligned bounding box may overlap an empty corner.
+  const corners = editor.getShapePageTransform(shape).applyToPoints(editor.getShapeGeometry(shape).boundsVertices)
+  const overlap = mask.length ? intersectPolygonPolygon(corners, mask) : null
+  if (!overlap || overlap.length < 3) return 'clipped'
+  const [a, b] = overlap
+  if (overlap.every(p => (b.x - a.x) * (p.y - a.y) === (p.x - a.x) * (b.y - a.y))) return 'clipped'
+}
+
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
@@ -150,7 +177,9 @@ function describe(editor: Editor, shape: TLShape) {
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
+  const exclusion = mediaExclusion(editor, shape)
   return {
+    ...(exclusion ? { not_visible: exclusion } : {}),
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
@@ -291,7 +320,9 @@ async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: numbe
   canvas.width = Math.max(1, Math.round(width * scale))
   canvas.height = Math.max(1, Math.round(height * scale))
   const ctx = canvas.getContext('2d')!
-  ctx.imageSmoothingQuality = 'high'
+  // Avoid filtering fine strokes when the preview is already at source resolution.
+  if (scale < 1) ctx.imageSmoothingQuality = 'high'
+  else ctx.imageSmoothingEnabled = false
   ctx.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height)
   return {
     width: canvas.width, height: canvas.height,
@@ -305,34 +336,85 @@ async function viewSourceImage(args: Args) {
   const limit = previewLimit(args)
   const attached = args._attached_image
   const { id, path } = args.skill_image ?? {}
-  let src: string
   if (attached !== undefined) {
     checkAttachedImage(args, Array.isArray(args.ids) && args.ids.length === 1 ? args.ids[0] : undefined)
     if (args.crop !== undefined && /\.(gif|webp|svg)$/i.test(refFromUrl(attached).filename)) {
       throw new CanvasInputError('crop requires a static raster image')
     }
-    src = attached
-  } else {
-    if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
-        typeof path !== 'string' || !path) {
-      throw new CanvasInputError('preview an installed skill_image with id and path alone')
+    return preview(attached)
+  }
+  if (args.ids !== undefined || typeof id !== 'string' || !id ||
+      typeof path !== 'string' || !path) {
+    throw new CanvasInputError('preview an installed skill_image with id and path, without ids')
+  }
+  return withSkillImage(id, path, (ref, src) => {
+    if (args.crop !== undefined && !/\.(png|jpe?g)$/i.test(ref.filename)) {
+      throw new CanvasInputError('crop requires an installed PNG or JPEG')
     }
-    src = viewUrl(await skillImageSource(id, path))
+    return preview(src)
+  }).catch(skillInputError)
+
+  async function preview(src: string) {
+    const image = new Image()
+    image.src = src
+    try {
+      await image.decode()
+    } catch {
+      throw new CanvasInputError('could not decode the requested image')
+    }
+    const { naturalWidth: w, naturalHeight: h } = image
+    if (args.crop !== undefined) checkCropSize(w, h)
+    return {
+      ...(attached !== undefined ? { id: args.ids[0] } : { skill_image: { id, path } }),
+      source_width: w, source_height: h,
+      ...await previewPixels(image, limit, args.crop !== undefined ? previewCrop(args, w, h) : undefined),
+    }
   }
-  const image = new Image()
-  image.src = src
-  try {
-    await image.decode()
-  } catch {
-    throw new CanvasInputError('could not decode the requested image')
+}
+
+// Compare layout boxes in page space before the preview is downsampled.
+// The source frame is upright. Rotated text uses its axis-aligned envelope.
+function cropTextBounds(editor: Editor, frame: TLFrameShape, crop: ReturnType<typeof previewCrop>) {
+  const { e, f } = editor.getShapePageTransform(frame)
+  const left = e + crop.x, top = f + crop.y
+  const right = left + crop.width, bottom = top + crop.height
+  const counts = { inside: 0, crossing: 0, outside: 0, unmeasured: 0 }
+  // Intersect the set of legal integer origins for each text box with the artboard.
+  let minX = 0, minY = 0, maxX = frame.props.w - crop.width, maxY = frame.props.h - crop.height
+  const issues = []
+  const epsilon = 1e-6
+  for (const id of editor.getShapeAndDescendantIds([frame.id])) {
+    const shape = editor.getShape(id)
+    if (shape?.type !== TEXT || !shape.props.text.trim() || editor.isShapeHidden(shape) ||
+        !shape.opacity || editor.getShapeAncestors(shape).some(parent => !parent.opacity || editor.isShapeHidden(parent))) continue
+    const box = editor.getShapePageBounds(shape)
+    if (!box || shape.props.h <= 1 || shape.props.w <= 1) {
+      counts.unmeasured++
+      if (issues.length < 12) issues.push({ id, status: 'unmeasured' })
+      continue
+    }
+    minX = Math.max(minX, Math.ceil(box.maxX - e - crop.width - epsilon))
+    minY = Math.max(minY, Math.ceil(box.maxY - f - crop.height - epsilon))
+    maxX = Math.min(maxX, Math.floor(box.x - e + epsilon))
+    maxY = Math.min(maxY, Math.floor(box.y - f + epsilon))
+    const excess = { left: left - box.x, top: top - box.y, right: box.maxX - right, bottom: box.maxY - bottom }
+    const overflow = Object.entries(excess).filter(([, px]) => px > epsilon)
+    if (!overflow.length) {
+      counts.inside++
+      continue
+    }
+    const outside = box.maxX <= left + epsilon || box.x >= right - epsilon ||
+      box.maxY <= top + epsilon || box.y >= bottom - epsilon
+    const status = outside ? 'outside' : 'crossing'
+    counts[status]++
+    if (issues.length < 12) issues.push({
+      id, status, overflow_px: Object.fromEntries(overflow.map(([edge, px]) => [edge, Math.ceil(px - epsilon)])),
+    })
   }
-  const { naturalWidth: w, naturalHeight: h } = image
-  if (args.crop !== undefined) checkCropSize(w, h)
-  return {
-    ...(attached !== undefined ? { id: args.ids[0] } : { skill_image: { id, path } }),
-    source_width: w, source_height: h,
-    ...await previewPixels(image, limit, args.crop !== undefined ? previewCrop(args, w, h) : undefined),
+  const fit = counts.unmeasured || !(counts.inside + counts.crossing + counts.outside) ? {} : {
+    text_fit_origin_px: minX <= maxX && minY <= maxY ? { minX, maxX, minY, maxY } : null,
   }
+  return { ...counts, ...fit, issues, truncated: counts.crossing + counts.outside + counts.unmeasured > issues.length }
 }
 
 async function viewCanvasCrop(editor: Editor, args: Args) {
@@ -342,6 +424,12 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
       ? editor.getShape(ids[0] as TLShapeId)
       : undefined)
   const crop = previewCrop(args, w, h)
+  const audit = args.crop.check_text_bounds
+  if (audit !== undefined && typeof audit !== 'boolean') throw new CanvasInputError('check_text_bounds must be a boolean')
+  if (audit && (target.type !== 'frame' || editor.getAncestorPageId(target) !== editor.getCurrentPageId())) {
+    throw new CanvasInputError('check_text_bounds requires an artboard on this page')
+  }
+  let measured: ReturnType<typeof cropTextBounds> | undefined
   const { x, y, width, height } = crop
   const limit = previewLimit(args)
   let image: ImageBitmap
@@ -352,16 +440,29 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
     if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
     image = await createImageBitmap(source)
   } else {
-    const { blob } = await exportImage(editor, [target.id], {
-      format: 'png', scale: 1, pixelRatio: 1, background: false,
-    })
-    image = await createImageBitmap(blob)
+    const frame = audit && target.type === 'frame' ? target : undefined
+    measured = frame && cropTextBounds(editor, frame, crop)
+    const watch = frame && watchArtboardExport(editor, frame)
+    try {
+      const { blob } = await exportImage(editor, [target.id], {
+        format: 'png', scale: 1, pixelRatio: 1, background: false,
+      })
+      image = await createImageBitmap(blob)
+      if (frame && watch && (watch.hasChanged() || artboardContentRevision(editor, frame) !== watch.revision ||
+          JSON.stringify(measured) !== JSON.stringify(cropTextBounds(editor, frame, crop)))) {
+        image.close()
+        throw new CanvasInputError('artboard changed during preview; inspect the crop again')
+      }
+    } finally {
+      watch?.dispose()
+    }
   }
   try {
     if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
+      ...(measured ? { text_bounds: measured } : {}),
       ...await previewPixels(image, limit, crop),
       bounds: asset
         ? { x: e + x * sx, y: f + y * sy, width: width * sx, height: height * sy }
@@ -595,6 +696,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       project: editor.getDocumentSettings().name || undefined,
       pages: editor.getPages().map((p) => ({ id: p.id, name: p.name, current: p.id === editor.getCurrentPageId() })),
       page: page.id,
+      ...(wanted ? { media_visibility_checked: true } : {}),
       shapes,
       ...(next < matches.length ? { truncated: true, next_offset: next } : {}),
       selection: editor.getSelectedShapeIds(),
@@ -602,6 +704,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
+    if (args.crop?.check_text_bounds && (args.skill_image !== undefined || args._attached_image !== undefined)) {
+      throw new CanvasInputError('check_text_bounds requires an artboard')
+    }
     if (args.skill_image !== undefined || args._attached_image !== undefined) return viewSourceImage(args)
     if (args.crop !== undefined) return viewCanvasCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
@@ -730,6 +835,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
+      if (shape.type === TEXT && u.width != null && (!Number.isFinite(u.width) || u.width <= 0)) {
+        throw new CanvasInputError('text width must be a finite positive number')
+      }
       const textStyle = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
         ...textStyleProps(u),
@@ -739,11 +847,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
-      return { u, id: shape.id, textStyle, restyle }
+      return { u, id: shape.id, textStyle }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle, restyle } of updates) {
+      for (const { u, id, textStyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
@@ -754,9 +862,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
-        if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
-          props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
-        }
+        // Like add_text, an explicit width is a wrapping constraint, not a cached measurement.
+        if (current.type === TEXT && u.width != null) props.autoSize = false
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
@@ -803,5 +910,5 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (args.action === 'forget') { const r = await forget([String(args.text ?? '')], t('botCommands.chat')); return { forgotten: r.changed, ...(r.candidates ? { ambiguous: r.candidates.map((m) => m.text), note: 'several memories match; the user is choosing one, nothing was changed' } : {}), ...(r.rejected ? { rejected: r.rejected } : {}) } }
     throw new Error('action must be list, add, correct or forget')
   },
-  skill: async (_editor, args) => skillTool(args),
+  skill: async (_editor, args) => skillTool(args).catch(skillInputError),
 }

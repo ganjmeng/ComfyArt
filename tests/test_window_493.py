@@ -444,3 +444,133 @@ async def test_overflow_keeps_fitting_reference_and_tool_preview():
     assert seq.sent[1]["messages"] == current
     assert local_llm._message_tokens(current) == sum(local_llm._content_tokens(m["content"]) for m in current)
     assert local_llm._message_tokens(current) >= 2048
+
+
+async def test_brief_refit_retains_reference_and_complete_parallel_batch():
+    provider = LocalLlmProvider(base_url=lambda: BASE)
+    seq = _Seq(provider, [LlmHttpError(400, OVERFLOW_8K), OK])
+
+    def visual(label):
+        return {"role": "user", "content": [
+            {"type": "text", "text": label},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}},
+        ]}
+
+    def batch(*ids):
+        return {"role": "assistant", "tool_calls": [
+            {"id": key, "function": {"name": "view_canvas", "arguments": "{}"}} for key in ids]}
+
+    system = {"role": "system", "content": "Respect the canvas."}
+    brief = visual("保留壶嘴和把手，3:4 竖版，禁止添加文字")
+    latest = [batch("b", "c"), {"role": "tool", "tool_call_id": "b", "content": "ok"},
+              {"role": "tool", "tool_call_id": "c", "content": "ok"}, visual("Images returned by view_canvas")]
+    msgs = [system, {"role": "user", "content": "old"}, brief, batch("a"),
+            {"role": "tool", "tool_call_id": "a", "content": "旧" * 9000},
+            visual("Images returned by get_canvas"), *latest]
+    await provider._llm_request_fit(None, URL, {"model": "m", "messages": msgs}, _noop, TurnHandle(),
+                                    model="m", window=270_000, refit=_refit)
+    assert seq.sent[1]["messages"] == [system, brief, *latest]
+
+
+@pytest.mark.parametrize("large", ["brief", "arguments", "result"])
+async def test_brief_refit_no_unsafe_retry(large):
+    provider = LocalLlmProvider(base_url=lambda: BASE)
+    overflow = LlmHttpError(400, OVERFLOW_8K)
+    seq = _Seq(provider, [overflow, OK])
+    huge = "长" * 9000
+    msgs = [{"role": "system", "content": "guide"},
+            {"role": "user", "content": huge if large == "brief" else "keep the source"},
+            {"role": "assistant", "tool_calls": [{"id": "a", "function": {
+                "name": "wait_generation", "arguments": huge if large == "arguments" else "{}"}}]},
+            {"role": "tool", "tool_call_id": "a", "content": huge if large == "result" else "done"}]
+    with pytest.raises(LlmHttpError) as caught:
+        await provider._llm_request_fit(None, URL, {"model": "m", "messages": msgs}, _noop, TurnHandle(),
+                                        model="m", window=270_000, refit=_refit)
+    assert caught.value is overflow and len(seq.sent) == 1
+
+
+async def test_brief_refit_resume_survives_folding_and_overflow(monkeypatch, store):
+    from test_agent_budget_391 import Rig, calls, reply
+
+    policy = {"hard_cap_steps": 2, "verbatim_steps": 1}
+    start = Rig(monkeypatch, [calls(("add_text", {"text": t})) for t in ("旧" * 8000, "B")], policy=policy, store=store)
+    result, _ = await start.send("排版")
+    rid = result.run["run_id"]
+    correction = "保留原标题。改为单栏，脚注不得删。"
+    later = Rig(monkeypatch, [calls(("add_text", {"text": "C"})), LlmHttpError(400, OVERFLOW_8K),
+                              reply("完成")], policy=policy, store=store, window=100_000)
+    await later.send(correction, resume=rid)
+    assert len(later.requests) == 3
+    assert len(later.requests[-1]) < len(later.requests[-2])
+    for rows in [*later.requests, store.get_run(rid)["state"]["messages_compact"]]:
+        assert [m["content"] for m in rows if m["role"] == "user"].count(correction) == 1
+    assert len(later.mcp) == 1
+
+
+async def test_brief_refit_second_resume_preserves_both_instructions(monkeypatch, store):
+    from test_agent_budget_391 import Rig, calls, reply
+
+    policy = {"hard_cap_steps": 1, "verbatim_steps": 1}
+    first = Rig(monkeypatch, [calls(("add_text", {"text": "甲" * 8000}))], policy=policy, store=store)
+    result, _ = await first.send("做一本小册子")
+    rid = result.run["run_id"]
+    notes = ["不许裁切原照", "只用黑白双色"]
+    middle = Rig(monkeypatch, [calls(("add_text", {"text": "乙"}))], policy=policy, store=store)
+    await middle.send(notes[0], resume=rid)
+    last = Rig(monkeypatch, [reply("完成")], policy=policy, store=store, window=8192)
+    await last.send(notes[1], resume=rid)
+    state = store.get_run(rid)["state"]
+    assert state["compressions"] > 0
+    rows = state["messages_compact"]
+    assert [rows[i]["content"] for i in state["run_resume_indices"]] == notes
+    assert [m["content"] for m in last.requests[0] if m.get("content") in notes] == notes
+    assert all("run_resume_indices" not in m for m in last.requests[0])
+
+
+async def test_brief_refit_budget_refuses_unfit_brief(monkeypatch):
+    from test_agent_budget_391 import Rig
+
+    error = LlmHttpError(400, OVERFLOW_8K)
+    rig = Rig(monkeypatch, [error, OK])
+    try:
+        result, _ = await rig.send("设计" * 5000)
+        assert result.error
+    except LlmHttpError as exc:
+        assert exc is error
+    assert rig.n == 1
+
+
+@pytest.mark.parametrize("limit", [2, 3])
+async def test_brief_refit_boost_fallback_uses_reduced_request(monkeypatch, limit):
+    from test_memory_tool_413 import _boosted, _mem_ok, _plain_call, _rig
+
+    monkeypatch.setenv("COMFYART_LLM_MAX_ATTEMPTS", str(limit))
+    script = [_plain_call("get_canvas", {"description": "旧" * 8000}, "canvas"),
+              _plain_call("memory", {"action": "add", "text": "喜欢暖色调", "category": "taste"}, "mem"),
+              LlmHttpError(400, OVERFLOW_8K), LlmHttpError(400, "unsupported reasoning_effort"), OK]
+    rig = _rig(monkeypatch, script, _mem_ok)
+    try:
+        result, _ = await rig.send("看画布，记住我喜欢暖色调")
+        assert bool(result.error) == (limit == 2)
+    except LlmHttpError:
+        assert limit == 2
+    assert rig.n == 2 + limit
+    assert _boosted(rig.bodies[3]) and rig.requests[3] != rig.requests[2]
+    if limit == 3:
+        assert not _boosted(rig.bodies[4])
+        assert rig.requests[4] == rig.requests[3]
+
+
+@pytest.mark.parametrize("skipped", [False, True])
+def test_brief_refit_keeps_only_confirmed_card_when_dropping_old_steps(skipped):
+    def step(name, result):
+        return [{"role": "assistant", "tool_calls": [
+            {"id": "same", "function": {"name": name, "arguments": "{}"}}]},
+            {"role": "tool", "tool_call_id": "same", "content": result}]
+
+    brief = [{"role": "user", "content": "按我选的方向做包装"}]
+    card = step("canvas.ask_user", '{"skipped":true}' if skipped else '{"status":"answered","selected":["B"]}')
+    latest = step("get_canvas", "done")
+    rows = [*brief, *card, *step("read_skill", "旧" * 9000), *latest]
+    kept = local_llm.refit_messages(rows, 8192)
+    assert kept == brief + ([] if skipped else card) + latest

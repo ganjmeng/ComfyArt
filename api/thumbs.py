@@ -1,7 +1,8 @@
 import asyncio
 import hashlib
 import os
-import uuid
+import tempfile
+from contextlib import suppress
 
 from aiohttp import web
 from PIL import Image, ImageOps
@@ -19,14 +20,20 @@ def _size(max_edge: int) -> int:
     return next((s for s in SIZES if max_edge <= s), SIZES[-1])
 
 
+def _revision(src: str) -> tuple[int, ...]:
+    # A replacement can keep both the byte length and modification time.
+    st = os.stat(src)
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+
 def thumb_for(url: str, max_edge: int) -> str:
     src = view_path(url)
     if src.lower().endswith(".svg"):
         return src
     size = _size(max_edge)
     video = src.lower().endswith(VIDEO_EXT)
-    st = os.stat(src)
-    key = hashlib.sha1(f"{src}|{st.st_size}|{st.st_mtime_ns}|{size}".encode()).hexdigest()
+    revision = _revision(src)
+    key = hashlib.sha1(f"{src}|{revision}|{size}".encode()).hexdigest()
     dest = app_path("thumbs", f"{key}.webp")
     if os.path.isfile(dest):
         return dest
@@ -36,10 +43,18 @@ def thumb_for(url: str, max_edge: int) -> str:
         im = ImageOps.exif_transpose(im)
         im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
         im.thumbnail((size, size), Image.LANCZOS)
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        tmp = f"{dest}.{uuid.uuid4().hex[:8]}.tmp"
-        im.save(tmp, format="WEBP", quality=QUALITY)
-    os.replace(tmp, dest)
+        folder = os.path.dirname(dest)
+        os.makedirs(folder, exist_ok=True)
+        tmp = tempfile.NamedTemporaryFile(dir=folder, suffix=".tmp", delete=False)
+        try:
+            with tmp:
+                im.save(tmp, format="WEBP", quality=QUALITY)
+            if _revision(src) != revision:
+                raise OSError("thumbnail source changed during rendering")
+            os.replace(tmp.name, dest)
+        finally:
+            with suppress(FileNotFoundError):
+                os.unlink(tmp.name)
     return dest
 
 

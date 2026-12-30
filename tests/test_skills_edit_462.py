@@ -13,7 +13,7 @@ TOOLS = (ROOT / "api/mcp_tools/canvas.py").read_text()
 SKILLS = (ROOT / "src/skills.ts").read_text()
 EN = json.loads((ROOT / "src/locales/en.json").read_text())
 ZH = json.loads((ROOT / "src/locales/zh.json").read_text())
-KEYS = ["skillsDialog.name", "skillsDialog.description", "skillsDialog.instructions", "skillsDialog.preview",
+KEYS = ["skillsDialog.editConflict", "skillsDialog.name", "skillsDialog.description", "skillsDialog.instructions", "skillsDialog.preview",
         "skillsDialog.code", "skillsDialog.editInChat", "skillEdit.projectTitle", "skillEdit.ask"]
 
 
@@ -61,9 +61,10 @@ def test_agent_skill_tool_left_as_on_main() -> None:
     tool = SKILLS[SKILLS.index("export async function skillTool"):]
     tool = tool[:tool.index("\n}\n")]
     assert "const description = args.description != null ? String(args.description).replace(/\\s+/g, ' ').trim() : existing?.description" in tool
-    assert "const skill: Skill = { ...existing, id: existing?.id ?? await freeSkillId(slug(name))" in tool
+    assert "let skill: Skill = { ...existing, id: existing?.id ?? slug(name)" in tool
     assert "if (description) skill.description = description; else delete skill.description" in tool
-    assert "await saveSkill(skill)" in tool
+    assert "await saveSkill(skill, existing, args.expected_revision)" in tool
+    assert "await createSkill(skill)" in tool
     schema = TOOLS[TOOLS.index('"skill": _tool('):TOOLS.index('"custom_workflow"')]
     assert '"description": {"type": "string"}' in schema  # optional (#463), never required
     assert '["action"]),' in schema

@@ -112,7 +112,7 @@ _PROMPT_UNPRICED_ONE = {
 _PRICE_KEYS = ("duration", "resolution", "aspect_ratio", "ratio", "size", "quality", "output_format", "frame_count", "frame_duration_ms")
 _DROP_ARG = ("fallback", "fallback_model", "model")
 _GENERIC = {"text-to-image", "image-to-image", "edit", "image-edit", "text-to-video", "image-to-video"}
-_VIDEO_REF_KEYS = ("first_frame", "reference_images", "reference_videos", "motion_video", "speech_audio")
+_VIDEO_REF_KEYS = ("reference_images", "reference_videos", "reference_audios")
 
 _features: Optional[dict] = None
 
@@ -229,6 +229,12 @@ def feature_of_step(tool: str, args: dict) -> str:
         return "image_edit"
     if tool == "generate_video":
         if any(args.get(k) for k in _VIDEO_REF_KEYS):
+            return "reference_to_video"
+        if args.get("motion_video"):
+            return "motion_control"
+        if args.get("speech_audio"):
+            return "lip_sync"
+        if args.get("first_frame") or args.get("last_frame"):
             return "image_to_video"
         return "text_to_video"
     return _tool_features().get(tool, "")
@@ -558,6 +564,8 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     inputs = price_inputs(args)
     units = units_of(tool, args)
     feature = feature_of_step(tool, args)
+    if tool == "generate_video" and isinstance(args.get("generate_audio"), bool):
+        inputs.update(feature=feature, params={"generate_audio": args["generate_audio"]})
     routed = _route(router, tool, args, position) if router is not None and not step.get("svg_blocked") else None
     choice = None
     quoted_plan = None

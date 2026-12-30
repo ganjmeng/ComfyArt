@@ -15,7 +15,10 @@ _REPO = Path(__file__).resolve().parent.parent
 if str(_REPO.parent) not in sys.path:
     sys.path.insert(0, str(_REPO.parent))
 
-BASE = Path(tempfile.mkdtemp(prefix="comfyart-tests-"))
+# Imports need a user directory before pytest can supply tmp_path. Own only
+# this process's bootstrap tree, never the later folder_paths.STATE["base"].
+_BOOTSTRAP = tempfile.TemporaryDirectory(prefix="comfyart-tests-")
+BASE = Path(_BOOTSTRAP.name)
 SENT: list[tuple[str, dict]] = []
 
 

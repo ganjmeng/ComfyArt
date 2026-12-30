@@ -6,15 +6,15 @@ import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './asse
 import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
-import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
+import { api, popAgentCommand, pushAgentCommand, refFromUrl, refKind, type ImageRef } from './comfy'
 import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, createGenerator, generate, nearestRatio } from './generate'
+import { createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
-import { VIDEO_TARGETS } from './videoGraphs'
+import { MAX_VIDEO_REF_KINDS, VIDEO_TARGETS } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
@@ -146,9 +146,36 @@ function sizeLockCandidates(args: Args): string[] {
   return ids
 }
 
+const VIDEO_REFERENCE_KINDS = ['image', 'video', 'audio'] as const
+
+// Direct canvas commands can bypass the MCP tool schema and its quote preflight.
+function validateVideoMode(args: Args) {
+  const refs: string[] = []
+  for (const kind of VIDEO_REFERENCE_KINDS) {
+    const key = `reference_${kind}s`
+    const values = args[key]
+    if (values == null) continue
+    if (!Array.isArray(values) || values.some((v) => typeof v !== 'string' || !v.trim())) {
+      throw new CanvasInputError(`${key} requires a list of non-empty ids`)
+    }
+    const limit = MAX_VIDEO_REF_KINDS[kind]
+    if (values.length > limit) throw new CanvasInputError(`${key} accepts up to ${limit} ids, got ${values.length}`)
+    if (values.length) refs.push(key)
+  }
+  const frames = ['first_frame', 'last_frame'].filter((k) => args[k])
+  const drivers = ['motion_video', 'speech_audio'].filter((k) => args[k])
+  if (refs.length && (frames.length || drivers.length)) {
+    throw new CanvasInputError(`Use ${refs.join(', ')} separately from ${[...frames, ...drivers].join(', ')}`)
+  }
+  if (drivers.length > 1 || (drivers.length && args.last_frame)) {
+    throw new CanvasInputError('Use first_frame with only one of motion_video or speech_audio, without last_frame')
+  }
+  if (drivers.length && !args.first_frame) throw new CanvasInputError(`${drivers[0]} requires first_frame`)
+  return frames.length > 0 && !drivers.length
+}
+
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
-  const frameInput = video && !!(args.first_frame || args.last_frame) && !args.motion_video && !args.speech_audio
-    && ![args.reference_images, args.reference_videos, args.reference_audios].some((refs) => Array.isArray(refs) && refs.length)
+  const frameInput = video && validateVideoMode(args)
   const models = agentModels(video, frameInput)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
@@ -206,12 +233,20 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration, resolution: videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution) }
     : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
-  const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
+  // The graph regroups these URLs by filename. Check every role before flattening,
+  // otherwise a mislabeled clip changes the numbering of the other references.
+  const media = video ? VIDEO_REFERENCE_KINDS.flatMap((kind) => {
+    const key = `reference_${kind}s`
+    const urls = refUrls(editor, args[key])
+    if (urls.some((url) => !refFromUrl(url).filename || refKind(url) !== kind)) {
+      throw new CanvasInputError(`${key} requires placed ${kind} files`)
+    }
+    return urls
+  }) : []
   const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
   const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
-  if ((motion || speech) && !args.first_frame) throw new Error(`${motion ? 'motion_video' : 'speech_audio'} needs first_frame: the image of the person`)
   const mode = motion ? 'motion' : speech ? 'lipsync' : media.length ? 'refs' : null
-  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media) : refUrls(editor, args.first_frame ? [args.first_frame] : [])
+  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? media : refUrls(editor, args.first_frame ? [args.first_frame] : [])
   const meta = {
     quiet: true,
     ...(userRatio ? { userRatio } : {}),

@@ -160,6 +160,11 @@ function applySeed(graph: PromptGraph, seed: number) {
   }
 }
 
+function videoReferences(refs: string[], encode: (src: string) => string) {
+  const by = (kind: RefKind) => refs.filter((r) => refKind(r) === kind).map(encode)
+  return { reference_images: by('image'), reference_videos: by('video'), reference_audios: by('audio') }
+}
+
 async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const { ratio, workflow, duration, transparent, style } = shape.props
   const suffix = (isVideo(workflow) ? SHOTS : STYLES).find(([k]) => k === style)?.[2]
@@ -196,8 +201,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const motion = motionOf(shape)
     const speech = speechOf(shape)
     if (mode === 'refs' && refs.length) {
-      const by = (k: RefKind) => refs.filter((r) => refKind(r) === k).map(annotated)
-      return wsBuilt({ ...base, feature: 'reference_to_video', reference_images: by('image'), reference_videos: by('video'), reference_audios: by('audio') })
+      return wsBuilt({ ...base, feature: 'reference_to_video', ...videoReferences(refs, annotated) })
     }
     if (mode === 'motion' && refs[0] && motion) return wsBuilt({ ...base, feature: 'motion_control', custom: 'motion', image: annotated(refs[0]), video: annotated(motion) })
     if (mode === 'lipsync' && refs[0] && speech) return wsBuilt({ ...base, feature: 'lip_sync', custom: 'lipsync', image: annotated(refs[0]), audio: annotated(speech) })
@@ -353,7 +357,7 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
       return { ...base, feature, model: modelIn(feature, workflow), image: refs[0] ? 'ref' : undefined, scenes: scenes.map((sc) => ({ prompt: sc.prompt, duration: sc.duration })) }
     }
     const mode = videoModeOf(shape)
-    if (mode === 'refs' && refs.length) return { ...base, feature: 'reference_to_video' }
+    if (mode === 'refs' && refs.length) return { ...base, feature: 'reference_to_video', ...videoReferences(refs, () => 'ref') }
     if (mode === 'motion' && refs[0] && motionOf(shape)) return { ...base, feature: 'motion_control' }
     if (mode === 'lipsync' && refs[0] && speechOf(shape)) return { ...base, feature: 'lip_sync' }
     if (refs.length || lastFrameOf(shape)) return { ...base, feature: 'image_to_video', model: modelIn('image_to_video', featureModelsOf(shape).image_to_video ?? workflow) }

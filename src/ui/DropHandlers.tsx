@@ -7,6 +7,23 @@ import { isPdf, placePdf } from '../pdf'
 
 const GAP = 20
 
+// A picker has no drop target. tldraw chooses parents at the insertion point
+// (then advances right for each file) before it centres the selection.
+export function importPickedFiles(editor: Editor, files: File[]) {
+  if (!files.length) return
+  const point = editor.getViewportPageBounds().center
+  const row = editor.getCurrentPageShapes().flatMap((shape) => {
+    const box = shape.type === 'frame' && editor.getShapePageBounds(shape)
+    return box && box.minY <= point.y && point.y <= box.maxY ? [box] : []
+  })
+  for (const box of row.sort((a, b) => a.minX - b.minX)) {
+    if (box.maxX >= point.x && (files.length > 1 || box.minX <= point.x)) {
+      point.x = box.maxX + GAP + box.w / 2
+    }
+  }
+  void editor.putExternalContent({ type: 'files', files, point })
+}
+
 export function importFiles(editor: Editor, accept: string) {
   const input = document.createElement('input')
   input.type = 'file'
@@ -14,7 +31,7 @@ export function importFiles(editor: Editor, accept: string) {
   input.multiple = true
   input.onchange = () => {
     const files = Array.from(input.files ?? [])
-    if (files.length) void editor.putExternalContent({ type: 'files', files, point: editor.getViewportPageBounds().center })
+    importPickedFiles(editor, files)
   }
   input.click()
 }

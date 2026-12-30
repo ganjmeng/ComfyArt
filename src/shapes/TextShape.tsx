@@ -9,6 +9,7 @@ import {
   StateNode,
   T,
   useEditor,
+  useSvgExportContext,
   useValue,
   type JsonObject,
   type RecordProps,
@@ -18,6 +19,7 @@ import {
 import { cssFamily } from '../fontName'
 import { docFromText, hasMarks, plainOf, RichInput, RichView } from '../richText'
 import { t } from '../i18n'
+import { svgName } from '../svgName'
 
 export const TEXT = 'ca-text'
 
@@ -68,6 +70,7 @@ function Text({ shape }: { shape: TextShape }) {
   const editing = useValue('editing', () => editor.getEditingShapeId() === shape.id, [editor, shape.id])
   const culled = useValue('culled', () => editor.getCulledShapes().has(shape.id), [editor, shape.id])
   const box = useRef<HTMLDivElement>(null)
+  const exportName = useSvgExportContext() ? svgName(shape.meta.name) : ''
   const p = shape.props
 
   useLayoutEffect(() => {
@@ -89,7 +92,12 @@ function Text({ shape }: { shape: TextShape }) {
 
   return (
     <HTMLContainer className="ca-text" style={{ overflow: 'visible', pointerEvents: editing ? 'all' : undefined }}>
-      <div ref={box} className="ca-text__box" style={{ ...style, visibility: editing ? 'hidden' : undefined }}>
+      <div
+        ref={box}
+        className="ca-text__box"
+        data-ca-svg-name={exportName || undefined}
+        style={{ ...style, visibility: editing ? 'hidden' : undefined }}
+      >
         {p.rich ? <RichView doc={p.rich} /> : p.text.endsWith('\n') || !p.text ? `${p.text}​` : p.text}
       </div>
       {editing && (
@@ -160,6 +168,23 @@ export class TextShapeUtil extends BaseBoxShapeUtil<TextShape> {
 
   override getDefaultProps(): TextShape['props'] {
     return { w: 1, h: 1, text: '', font: 'Arial', weight: 400, size: 80, color: defaultTextColor(), stroke: '', align: 'left', letter: 0, line: 1.3, autoSize: true, decoration: 'none', transform: 'none', rich: null }
+  }
+
+  override onBeforeCreate(next: TextShape) {
+    // Copied auto-width text can arrive with dimensions measured for different content.
+    if (next.props.autoSize && next.props.h > 1) return { ...next, props: { ...next.props, h: 1 } }
+  }
+
+  override onBeforeUpdate(prev: TextShape, next: TextShape) {
+    const a = prev.props, b = next.props
+    // Request one layout pass even offscreen. Ignore the component's measured
+    // height and automatic width writes so it can return to being culled.
+    if (b.h > 1 && (a.text !== b.text || a.rich !== b.rich || a.font !== b.font ||
+        a.size !== b.size || a.weight !== b.weight || a.letter !== b.letter ||
+        a.line !== b.line || a.transform !== b.transform || a.autoSize !== b.autoSize ||
+        (!b.autoSize && a.w !== b.w))) {
+      return { ...next, props: { ...b, h: 1 } }
+    }
   }
 
   override canCull(shape: TextShape) {

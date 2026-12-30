@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from asyncio import to_thread
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 
 import aiohttp
 import json
@@ -18,7 +18,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from . import self_check as sc_mod
 from .guide import PAID_TOOLS
@@ -294,6 +294,7 @@ class RunContext:
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
+    resume_indices: list[int] = field(default_factory=list)  # genuine follow-ups inside tool steps
     summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
     confirmer: Any = None
@@ -314,6 +315,10 @@ class RunContext:
     # Failed submits count; skipped and refused calls do not reserve units.
     count_table_sent: dict = field(default_factory=dict)
     single_image_gens: int = 0
+    recheck_pair: bool = False
+    pair_visibility_required: bool = False
+    # Private to the run. The same output URL can start serving another file.
+    pair_digests: dict[str, str] = field(default_factory=dict)
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
 
@@ -331,10 +336,13 @@ class RunContext:
         except (TypeError, ValueError):
             gens = 0
         return {"messages_compact": self.messages if messages is None else messages,
+                "run_resume_indices": self.resume_indices,
                 "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
                 "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
+                "recheck_pair": self.recheck_pair, "pair_visibility_required": self.pair_visibility_required,
+                "pair_digests": dict(self.pair_digests),
                 "single_image_gens": gens, "count_table_sent": sent,
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
@@ -586,6 +594,9 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
     lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
+    # Re-folding an existing summary with no new decisions must not halve
+    # its answer budget again. A later answered card takes this priority.
+    latest = set(answers)
     for g in groups:
         asks = {}
         for m in _hide_unanswered_ask_choices(list(g)):
@@ -603,13 +614,17 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                 c = str(m.get("content") or "")
                 ask = asks.get(m.get("tool_call_id"))
                 if ask:
-                    answers.extend(_summarize_ask_answers(ask, c))
+                    card = _summarize_ask_answers(ask, c)
+                    if card:
+                        latest = set(card)
+                        answers.extend(card)
                     continue
                 lines.append("  → " + " ".join(c.split())[:160])
     from .local_llm import truncate_to_tokens
     # Keep recent, complete user answers before spending room on generic tool excerpts.
     retained = []
     answer_room = cap // 2
+    last_review = None
     for line in dict.fromkeys(reversed(answers)):
         record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
         core = line
@@ -617,7 +632,13 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
             del record["option_reasons"]
             core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
         size = text_tokens(core + "\n")
-        if size <= cap and (not retained or size <= answer_room):
+        # A single reply can set several interdependent constraints. Keep
+        # its choices ahead of tool excerpts, even on ordinary question cards.
+        binding = record.get("reviewed_artboard") if record else None
+        review = binding.get("ask_id") if isinstance(binding, dict) else None
+        if size <= cap and (not retained or size <= answer_room or line in latest
+                            or (review and review == last_review)):
+            last_review = review
             retained.append((core, line, size))
             cap -= size
             answer_room -= size
@@ -666,8 +687,46 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
+def _compact_ask_result(messages: list[dict], index: int) -> Optional[str]:
+    """Drop optional notes before truncating a recent review that still needs to fold."""
+    msg = messages[index]
+    call_id = msg.get("tool_call_id")
+    if msg.get("role") != "tool" or not call_id or not isinstance(msg.get("content"), str):
+        return None
+    # Tool call IDs may be reused across steps. Only trust the owning assistant.
+    owner = next((messages[i] for i in range(index - 1, -1, -1) if messages[i].get("role") == "assistant"), {})
+    if not any(tc.get("id") == call_id and _is_ask_user((tc.get("function") or {}).get("name"))
+               for tc in owner.get("tool_calls") or []):
+        return None
+    # Parse a fresh copy. The saved answer and native pins must remain unchanged.
+    result = _parse_json(msg["content"])
+    if not result or result.get("status") != "answered" or ask_result_unanswered(result):
+        return None
+    answers = result.get("answers")
+    rows = answers.values() if isinstance(answers, dict) else [result]
+    changed = False
+    for row in rows:
+        if isinstance(row, dict) and isinstance(row.get("option_reasons"), dict):
+            del row["option_reasons"]
+            changed = True
+    return json.dumps(result, ensure_ascii=False, separators=(",", ":")) if changed else None
+
+
+def _decision_keys(summary: str) -> set[str]:
+    """Compare complete selections even if optional explanations no longer fit."""
+    keys = set()
+    for line in summary.split("\n"):
+        if line.startswith(_ASK_ANSWER_LINE):
+            record = _parse_json(line[len(_ASK_ANSWER_LINE):])
+            if record:
+                record.pop("option_reasons", None)
+                keys.add(json.dumps(record, sort_keys=True, ensure_ascii=False))
+    return keys
+
+
 def compress(messages: list[dict], *, window: int, policy: RunPolicy,
-             summary_indices: Optional[list[int]] = None) -> tuple[list[dict], bool]:
+             summary_indices: Optional[list[int]] = None,
+             resume_indices: Iterable[int] = ()) -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
     `verbatim_steps` steps verbatim; older steps fold into one summary. Images beyond the newest
     `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`.
@@ -679,13 +738,17 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     if messages_tokens(pruned, img) <= limit and len(positions) <= 1:
         return messages, False
     head, groups = _groups(pruned)
+    # A resumed user's corrections can follow a completed tool batch. A role
+    # check alone would also pin runtime nudges and screenshot placeholders.
+    notes = {id(pruned[i]) for i in resume_indices}
     previous = tuple(m for i, m in enumerate(head) if i in positions)
     head = [m for i, m in enumerate(head) if i not in positions]
     prior_answers = any(f"\n{_ASK_ANSWER_LINE}" in m["content"] for m in previous)
     keep = min(policy["verbatim_steps"], len(groups))
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
-        tail = [m for g in recent for m in g]
+        tail = [m for g in old for m in g if id(m) in notes]
+        tail.extend(m for g in recent for m in g)
         room = limit - messages_tokens(head + tail, img)
         folded_ask = any(_is_ask_user((call.get("function") or {}).get("name"))
                          for group in old for message in group for call in message.get("tool_calls") or [])
@@ -713,11 +776,15 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     while messages_tokens(out, img) > limit and guard < 50:
         guard += 1
         idx = max((i for i, m in enumerate(out) if m.get("role") in ("tool", "user") and isinstance(m.get("content"), str)
-                   and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
+                   and id(m) not in notes and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
                   key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
             break
         c = out[idx]["content"]
+        compact = _compact_ask_result(out, idx)
+        if compact is not None and text_tokens(compact) < text_tokens(c):
+            out[idx] = {**out[idx], "content": compact}
+            continue
         out[idx] = {**out[idx], "content": truncate_to_tokens(c, max(50, text_tokens(c) // 2)) + " …[compressed]"}
     # A tight refit must never leave a partial decision or a broken JSON binding.
     if summary and messages_tokens(out, img) > limit:
@@ -725,6 +792,23 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
         cap = room - message_tokens(row, img)
         condensed = _summarize(old, previous=previous, cap=cap) if cap > 0 else ""
+        # Refit from source, not the already capped summary. Keep the same
+        # ordered tool excerpts and answer priority as regular compaction.
+        if answer_room and head and head[0].get("role") == "system":
+            from .guide import AGENT_GUIDE, NARROW_AGENT_GUIDE
+            from .local_llm import _SYSTEM_PROMPT, _tool_image_parts
+            content = head[0].get("content")
+            visual = any(part.get("type") == "image_url" for m in tail for part in (_tool_image_parts(m) or []))
+            if visual and isinstance(content, str) and content.startswith(_SYSTEM_PROMPT):
+                short = {**head[0], "content": NARROW_AGENT_GUIDE + content[len(AGENT_GUIDE):]}
+                available = cap + message_tokens(head[0], img) - message_tokens(short, img)
+                if available > 0:
+                    text = _summarize(old, previous=previous, cap=min(_SUMMARY_CAP, available))
+                    if _decision_keys(condensed) < _decision_keys(text):
+                        candidate = [short, *out[1:]]
+                        candidate[len(head)] = {**row, "content": row["content"] + text}
+                        if messages_tokens(candidate, img) <= limit:
+                            return candidate, True
         if condensed and message_tokens({**row, "content": row["content"] + condensed}, img) <= room:
             out[len(head)]["content"] = row["content"] + condensed
         else:
@@ -959,6 +1043,777 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     return note
 
 
+_MP4_BRANDS = {b"isom", b"mp41", b"mp42", b"avc1", b"M4V ", b"dash", b"MSNV",
+               *(f"iso{i}".encode() for i in range(2, 10))}
+
+
+def _webm_header(data: bytes) -> bool:
+    """Check the EBML DocType within a bounded header. Matroska shares the demuxer."""
+    if not data.startswith(b"\x1aE\xdf\xa3"):
+        return False
+    pos = 4
+
+    def size() -> int:
+        nonlocal pos
+        # EBML variable-size integers have a leading length bit, then value bits.
+        width = 9 - data[pos].bit_length()
+        if width > 8 or pos + width > len(data):
+            raise ValueError
+        raw = int.from_bytes(data[pos:pos + width], "big")
+        pos += width
+        value = raw ^ (1 << (7 * width))
+        if value == (1 << (7 * width)) - 1:  # Unknown-length fields cannot establish DocType.
+            raise ValueError
+        return value
+
+    try:
+        length = size()
+        end = pos + length
+        if end > len(data):
+            return False
+        found = False
+        while pos < end:
+            width = 9 - data[pos].bit_length()
+            if width > 4:
+                return False
+            tag = data[pos:pos + width]
+            pos += width
+            length = size()
+            if pos + length > end:
+                return False
+            if tag == b"\x42\x82":
+                if found or data[pos:pos + length] != b"webm":
+                    return False
+                found = True
+            pos += length
+        return found
+    except (IndexError, ValueError):
+        return False
+
+
+def _movie_boxes_fit(file, length: int, *, require_mp4: bool = False) -> bool:
+    """A fast-start MOV/MP4 can play before the declared media data has all arrived."""
+    offset = 0
+    verified = False
+    while offset < length:
+        file.seek(offset)
+        header = file.read(8)
+        if len(header) != 8:
+            return False
+        size = int.from_bytes(header[:4], "big")
+        if size == 0:  # This box extends to EOF. There is no declared end to check.
+            break
+        if size == 1:
+            size = int.from_bytes(file.read(8), "big")
+            if size < 16:
+                return False
+        if size < 8 or size > length - offset:
+            return False
+        if require_mp4 and header[4:] == b"ftyp":
+            # The MOV demuxer also accepts QuickTime and 3GP. Require a known
+            # MP4-family major brand, not an arbitrary compatible-brand string.
+            if verified or size < file.tell() - offset + 8:
+                raise sc_mod.UnverifiedContainer
+            if file.read(4) not in _MP4_BRANDS:
+                raise sc_mod.UnverifiedContainer
+            verified = True
+        offset += size
+    if require_mp4 and not verified:
+        raise sc_mod.UnverifiedContainer
+    return True
+
+
+def _animation_picture(frame) -> tuple[int, int, bytes]:
+    """Compare decoded pixels, including opacity but excluding invisible color."""
+    from PIL import Image
+
+    size = frame.width, frame.height
+    if not frame.format.has_palette and not any(c.is_alpha for c in frame.format.components):
+        return (*size, frame.to_image().tobytes())
+
+    rgba = frame.reformat(format="rgba")
+    plane = rgba.planes[0]
+    image = Image.frombuffer("RGBA", size, plane, "raw", "RGBA", plane.line_size, 1)
+    alpha = image.getchannel("A")
+    minimum, _ = alpha.getextrema()
+    if minimum == 255:
+        # Match opaque frames even if the decoder changes pixel format.
+        return (*size, image.convert("RGB").tobytes())
+    if minimum == 0:
+        # Do not premultiply: rounding would hide faint but nonzero changes.
+        image.paste((0, 0, 0, 0), mask=alpha.point([255] + [0] * 255))
+    return (*size, image.tobytes())
+
+
+def _motion_blocks(picture):
+    """Average 8x8 RGB neighborhoods to suppress isolated H.264 quantization noise."""
+    from PIL import Image
+
+    return Image.frombytes("RGB", picture[:2], picture[2]).reduce(8)
+
+
+def _motion_above_noise(first, current) -> bool:
+    from PIL import ImageChops, ImageStat
+
+    # Allow a local change above ~2.5% of channel range, or a weaker
+    # frame-wide shift (e.g. a slow fade). Compare against the first frame
+    # so sub-threshold steps can accumulate. This is not a quality verdict.
+    if any(peak > 6 for _, peak in ImageChops.difference(first, current).getextrema()):
+        return True
+    return any(abs(a - b) >= 2 for a, b in zip(ImageStat.Stat(first).mean, ImageStat.Stat(current).mean))
+
+
+def _video_orientation(frame):
+    """Map the FFmpeg display matrix to a lossless pixel operation."""
+    import struct
+    from PIL.Image import Transpose
+
+    matrix = frame.side_data.get("DISPLAYMATRIX")
+    if matrix is None:
+        return None
+    # Translation only moves the origin of the displayed rectangle.
+    a, b, u, c, d, v, _, _, w = struct.unpack("=9i", bytes(matrix))
+    if u or v or w != 1 << 30:
+        raise ValueError("unsupported video perspective")
+    unit = 1 << 16
+    transforms = {
+        (unit, 0, 0, unit): None,
+        (-unit, 0, 0, unit): Transpose.FLIP_LEFT_RIGHT,
+        (unit, 0, 0, -unit): Transpose.FLIP_TOP_BOTTOM,
+        (-unit, 0, 0, -unit): Transpose.ROTATE_180,
+        (0, -unit, unit, 0): Transpose.ROTATE_90,
+        (0, unit, -unit, 0): Transpose.ROTATE_270,
+        (0, unit, unit, 0): Transpose.TRANSPOSE,
+        (0, -unit, -unit, 0): Transpose.TRANSVERSE,
+    }
+    try:
+        return transforms[a, b, c, d]
+    except KeyError:
+        raise ValueError("unsupported video transform") from None
+
+
+def _display_size(size, sar, orientation):
+    from PIL.Image import Transpose
+
+    width, height = size
+    if sar and sar > 0:
+        width *= sar.numerator
+        height *= sar.denominator
+    if orientation in (Transpose.ROTATE_90, Transpose.ROTATE_270, Transpose.TRANSPOSE, Transpose.TRANSVERSE):
+        return height, width
+    return width, height
+
+
+def _video_aspect_matches(frame, stream, requested: tuple[int, int]) -> bool:
+    width, height = _display_size((frame.width, frame.height), stream.sample_aspect_ratio, _video_orientation(frame))
+    return width * requested[1] == height * requested[0]
+
+
+def _empty_alpha(image, depth: int) -> bool:
+    """Only reject provably invisible PNGs. A single faint pixel counts."""
+    # Pillow reduces some 16-bit channels to 8 bits, losing small alpha
+    # values and distinctions between adjacent RGB color keys.
+    if depth == 16 and image.mode not in ("I", "I;16"):
+        return False
+    if image.mode in ("RGBA", "LA"):
+        return image.getbbox() is None
+    key = image.info.get("transparency")
+    if key is None:
+        return False
+    if image.mode == "P" and isinstance(key, bytes):
+        # tRNS is indexed by palette entry. Unlisted entries are opaque.
+        return all(i < len(key) and key[i] == 0 for i, n in enumerate(image.histogram()) if n)
+    if image.mode == "RGB" and isinstance(key, tuple):
+        return image.getextrema() == tuple((v, v) for v in key)
+    if image.mode in ("1", "L", "P", "I", "I;16") and isinstance(key, int):
+        if image.mode == "L" and depth in (2, 4):
+            key *= 255 // ((1 << depth) - 1)
+        return image.getextrema() == (key, key)
+    return False
+
+
+def _check_still_aspect(image, requested: tuple[int, int] | None,
+                        requested_pixels: tuple[int, int] | None = None) -> None:
+    if requested is None and requested_pixels is None:
+        return
+    from ..api.skill_size import RATIO_TOLERANCE, ratio_error
+
+    # Compare in display orientation. Only ratio requests allow rounding.
+    size = image.size
+    if image.getexif().get(274) in (5, 6, 7, 8):
+        size = size[::-1]
+    if requested_pixels and size != requested_pixels:
+        raise sc_mod.WrongPixels(size)
+    if requested and ratio_error(requested, size) > RATIO_TOLERANCE:
+        raise sc_mod.WrongAspect
+
+
+@dataclass(frozen=True)
+class _CoverSample:
+    aspect: tuple[int, int]
+    rgb: bytes = field(repr=False)
+
+
+def _cover_sample(image, sar=None, *, orientation=None) -> _CoverSample | None:
+    """Keep display proportions separately from the normalized layout."""
+    from PIL import Image, ImageOps
+
+    if image.mode in ("RGBA", "LA") and image.getextrema()[-1] != (255, 255):
+        return None
+    if image.mode not in ("L", "RGB", "LA", "RGBA") or "transparency" in image.info:
+        return None
+    size = _display_size(image.size, sar, orientation)
+    small = image.resize((96, 96), Image.Resampling.LANCZOS)
+    if orientation is not None:  # FLIP_LEFT_RIGHT has value zero.
+        small = small.transpose(orientation)
+    else:
+        if image.getexif().get(274) in (5, 6, 7, 8):
+            size = size[::-1]
+        small = ImageOps.exif_transpose(small)
+    return _CoverSample(size, small.convert("RGB").tobytes())
+
+
+def _cover_matches(still: _CoverSample | None, first: _CoverSample | None,
+                   following: _CoverSample | None = None) -> bool | None:
+    """A visual consistency check, not a proof of frame identity."""
+    from PIL import Image, ImageChops, ImageStat
+    from ..api.skill_size import RATIO_TOLERANCE, ratio_error
+
+    if still is None or first is None:
+        return None
+    if ratio_error(first.aspect, still.aspect) > RATIO_TOLERANCE:
+        return False
+    # Subtract before pooling. A shifted edge can have the same mean
+    # colour in every coarse cell while individual pixels have changed.
+    delta = ImageChops.difference(Image.frombytes("RGB", (96, 96), still.rgb),
+                                  Image.frombytes("RGB", (96, 96), first.rgb))
+    overall = sum(ImageStat.Stat(delta).mean) / 3
+    blocks = delta.resize((12, 12), Image.Resampling.BOX).tobytes()
+    worst = max(sum(blocks[i:i+3]) for i in range(0, len(blocks), 3)) / 3
+    if overall <= 3 and worst <= 10:
+        # Even a small movement can fit the compression tolerance. A much
+        # better match to the adjacent picture is a reason to abstain.
+        if following and following.aspect == first.aspect and overall > 0:
+            other = ImageChops.difference(Image.frombytes("RGB", (96, 96), still.rgb),
+                                          Image.frombytes("RGB", (96, 96), following.rgb))
+            if sum(ImageStat.Stat(other).mean) / 3 < overall / 2:
+                return None
+        return True
+    return False if overall >= 32 or worst >= 96 else None
+
+
+def _frame_sample(frame, stream, opaque_preview: bool) -> _CoverSample | None:
+    import struct
+
+    if (not opaque_preview or frame.width * frame.height > 4_194_304
+            or any(c.is_alpha for c in frame.format.components)):
+        return None
+    try:
+        orientation = _video_orientation(frame)
+    except (ValueError, struct.error):
+        return None
+    return _cover_sample(frame.to_image(), stream.sample_aspect_ratio, orientation=orientation)
+
+
+def _center_zoom(start: _CoverSample | None, end: _CoverSample | None) -> int:
+    """Strong centered expansion (+1), contraction (-1), or inconclusive (0)."""
+    from PIL import Image, ImageChops, ImageStat
+
+    if not start or not end or start.aspect != end.aspect:
+        return 0
+    a, b = [Image.frombytes("RGB", (96, 96), grid.rgb).convert("L") for grid in (start, end)]
+
+    # Ignore the central half-width: a subject can approach a fixed camera.
+    field = Image.new("L", a.size, 255)
+    field.paste(0, (24, 24, 72, 72))
+
+    def error(x, y):
+        return ImageStat.Stat(ImageChops.difference(x, y), mask=field).mean[0]
+
+    baseline = error(a, b)
+    if baseline < 8:
+        return 0
+
+    def fit(wide, tight):
+        return min(error(wide.resize(tight.size, box=(d, d, 96-d, 96-d)), tight)
+                   for d in range(3, 23))
+
+    inward, outward = fit(a, b), fit(b, a)
+    if min(inward, outward) >= .72 * min(baseline, max(inward, outward)):
+        return 0
+    return 1 if inward < outward else -1
+
+
+def _series_pixels(image, depth: int) -> str | None:
+    """Exact samples only. Keep file identity when decoding may discard visual information."""
+    if depth != 8 or image.mode not in ("L", "LA", "RGB", "RGBA"):
+        return None
+    if any(k in image.info for k in ("exif", "icc_profile", "gamma", "chromaticity", "srgb", "transparency")):
+        return None
+    # Reuse the decoded PNG. Bound temporary scanline copies on large canvases.
+    digest = sha256(f"{image.mode}:{image.width}:{image.height}:".encode())
+    rows = max(1, 256 * 1024 // image.width)
+    for y in range(0, image.height, rows):
+        with image.crop((0, y, image.width, min(y + rows, image.height))) as strip:
+            digest.update(strip.tobytes())
+    return "pixels:" + digest.hexdigest()
+
+
+class _FinalFreeze:
+    """Sample inside the requested hold using presentation time, not average fps."""
+
+    def __init__(self, stream, seconds):
+        self.start = stream.start_time * stream.time_base
+        self.end = self.start + stream.duration * stream.time_base
+        self.targets = [self.end - seconds * fraction for fraction in (0.8, 0.5, 0.2)]
+        self.samples = []
+        self.previous = None
+        self.pts = None
+
+    def observe(self, frame, stream):
+        if frame.pts is None or not frame.time_base:
+            return False
+        pts = frame.pts * frame.time_base
+        if self.pts is None and pts != self.start:
+            return False
+        if (self.pts is not None and pts <= self.pts) or pts >= self.end:
+            return False
+        # A variable-rate picture remains on screen until the next PTS.
+        while self.targets and self.targets[0] < pts:
+            if self.previous is None:
+                return False
+            self.samples.append(_frame_sample(self.previous, stream, True))
+            self.targets.pop(0)
+        self.pts, self.previous = pts, frame
+        return True
+
+    def moving(self, stream):
+        duration = getattr(self.previous, "duration", None)
+        if not duration or duration <= 0 or self.pts + duration * self.previous.time_base != self.end:
+            return False
+        final = _frame_sample(self.previous, stream, True)
+        if final is None:
+            return False
+        # A frame match across two exports tolerates grading differences.
+        # Here all frames share an encoder. Ignore small fluctuations and
+        # require a large difference (>32/255) in >3% of channel samples.
+        # Unresolved targets already lie inside the final picture itself.
+        def changed(frame):
+            if frame is None or frame.aspect != final.aspect:
+                return False
+            return sum(abs(a - b) > 32 for a, b in zip(frame.rgb, final.rgb)) > 0.03 * len(final.rgb)
+
+        return sum(map(changed, self.samples)) >= 2
+
+
+def _paired_decodable(fd: int, name: str, media_kind: str, length: int,
+                      requested_seconds: float = 0, requires_silence: bool = False,
+                      requested_aspect: tuple[int, int] | None = None, *, requires_sound: bool = False,
+                      requested_pixels: tuple[int, int] | None = None,
+                      requested_container: str | None = None,
+                      last_frame: bool = False, zoom_direction: int = 0, final_freeze: float = 0,
+                      content_id: list[str] | None = None,
+                      sample: Callable[[_CoverSample | None], None] | None = None) -> bool:
+    """Probe the already opened local file. No URL, path reopen or planner preview."""
+    import os
+    import struct
+
+    import av
+    from PIL import Image
+
+    try:
+        with os.fdopen(os.dup(fd), "rb") as file:
+            file.seek(0)
+            if media_kind == "image":
+                if name.lower().endswith(".svg"):
+                    if requested_pixels:
+                        return False
+                    from ..api import svg_image
+                    result = svg_image.isolated_admit(file.read(svg_image.LIMITS.max_bytes + 1))
+                    # The failure verdict also includes a downloadable SVG and a placeholder PNG.
+                    if (result.status not in ("normal", "transparent")
+                            or result.preview_png is None or result.download is None):
+                        return False
+                    if requested_aspect or sample:
+                        from io import BytesIO
+                        with Image.open(BytesIO(result.preview_png), formats=["PNG"]) as preview:
+                            _check_still_aspect(preview, requested_aspect)
+                            if sample:
+                                sample(_cover_sample(preview))
+                    return True
+                # Limit Pillow to raster decoders. No external document readers.
+                formats = ("PNG", "JPEG", "WEBP", "GIF", "BMP", "AVIF")
+                with Image.open(file, formats=formats) as im:
+                    if getattr(im, "is_animated", False):
+                        return False
+                    if im.format != "PNG":
+                        im.load()
+                        _check_still_aspect(im, requested_aspect, requested_pixels)
+                        if sample:
+                            sample(_cover_sample(im))
+                        return True
+                    # Loading the pixels alone may succeed with a missing IEND.
+                    im.verify()
+                # Pillow can stop at the IEND header before reading its checksum.
+                file.seek(-12, os.SEEK_END)
+                if file.read(12) != bytes.fromhex("00000000 49454e44 ae426082"):
+                    return False
+                file.seek(24)  # Bit depth in the verified PNG IHDR.
+                depth, = file.read(1)
+                file.seek(0)
+                with Image.open(file, formats=["PNG"]) as im:
+                    im.load()
+                    _check_still_aspect(im, requested_aspect, requested_pixels)
+                    if _empty_alpha(im, depth):
+                        raise sc_mod.EmptyAlpha
+                    if content_id is not None and (pixels := _series_pixels(im, depth)):
+                        content_id.append(pixels)
+                    if sample:
+                        sample(_cover_sample(im))
+                    return True
+            if media_kind not in ("video", "animation"):
+                return False
+            # Restrict the demuxer to supported movie containers. Passing a file
+            # object needs no protocols, including for nested references.
+            fmt = "matroska" if file.peek(4)[:4] == b"\x1aE\xdf\xa3" else "mov"
+            if requested_container == "webm":
+                if fmt != "matroska" or not _webm_header(file.read(4096)):
+                    raise sc_mod.UnverifiedContainer
+                file.seek(0)
+            elif requested_container == "mp4" and fmt != "mov":
+                raise sc_mod.UnverifiedContainer
+            if fmt == "mov":
+                if not _movie_boxes_fit(file, length, require_mp4=requested_container == "mp4"):
+                    return False
+                file.seek(0)
+            options = {"protocol_whitelist": ""}
+            if requires_silence or requires_sound:
+                # Demuxing audio consumes the container. Rewind the same verified
+                # descriptor for the independent picture check, never reopen a path.
+                from ..api.audio_evidence import decoded_audio
+                with av.open(file, format=fmt, options=options) as probe:
+                    if not probe.streams.video:
+                        return False
+                    if requires_sound and not probe.streams.audio:
+                        raise sc_mod.MissingAudio
+                    if probe.streams.audio:
+                        if length > 64 * 1024 * 1024:
+                            raise sc_mod.UnverifiedAudio
+                        try:
+                            levels = decoded_audio(probe)["decoded_audio"]
+                        except (EOFError, OSError, ValueError, NotImplementedError, av.FFmpegError):
+                            raise sc_mod.UnverifiedAudio from None
+                        if requires_sound:
+                            if not levels or "unverified" in levels:
+                                raise sc_mod.UnverifiedAudio
+                            if "nonzero" not in levels:
+                                raise sc_mod.MissingAudio
+                            if "zero" in levels:
+                                # An alternate soundtrack cannot satisfy a silent default.
+                                # Only mixed tracks need a unique playback choice.
+                                defaults = []
+                                for track, level in zip(probe.streams.audio, levels):
+                                    flags = getattr(track, "disposition", 0)
+                                    if getattr(flags, "value", flags) & 1:  # AV_DISPOSITION_DEFAULT
+                                        defaults.append(level)
+                                if len(defaults) != 1:
+                                    raise sc_mod.UnverifiedAudio
+                                if defaults[0] == "zero":
+                                    raise sc_mod.MissingAudio
+                        elif "nonzero" in levels:
+                            raise sc_mod.UnexpectedAudio
+                        # Some containers omit track duration. Decoded zeros
+                        # alone cannot establish how much of that track survived.
+                        elif not levels or any(level != "zero" for level in levels) or any(
+                            not t.duration or t.duration < 0 or not t.time_base for t in probe.streams.audio
+                        ):
+                            raise sc_mod.UnverifiedAudio
+                file.seek(0)
+            with av.open(file, format=fmt, options=options) as movie:
+                if not movie.streams.video:
+                    return False
+                if fmt == "mov":
+                    # A final mdat with size 0 extends to EOF, even during a
+                    # partial download. The fast-start index can still point
+                    # past EOF. Check the last indexed sample without seeking
+                    # or decoding the rest of the clip.
+                    for track in (*movie.streams.video, *movie.streams.audio):
+                        entries = track.index_entries
+                        if entries:
+                            last = entries[len(entries) - 1]
+                            if last.pos >= 0 and last.pos + last.size > length:
+                                return False
+                from ..api.bot_media import playback_video
+                stream = playback_video(movie)
+                # Audio may outlast the picture. Matroska/WebM often omits
+                # video duration, even when all packet timestamps are available.
+                measure = False
+                requested_seconds = max(requested_seconds, final_freeze)
+                if requested_seconds:
+                    rate = stream.average_rate
+                    slack = min(0.1, requested_seconds / 10, 1 / rate if rate and rate > 0 else 0.1)
+                    if stream.duration and stream.duration > 0 and stream.time_base:
+                        if float(stream.duration * stream.time_base) + slack < requested_seconds:
+                            raise sc_mod.ShortClip
+                    elif fmt == "matroska" and length <= 64 * 1024 * 1024:
+                        measure = True
+                        start = end = None
+                stream.codec_context.thread_count = 1
+                # Motion depends on the requested medium, not whether a still
+                # accompanies it. Only EOF can prove a fully static animation.
+                compare = media_kind == "animation"
+                decoder = None
+                opaque_preview = True
+                if fmt == "matroska" and (compare or sample):
+                    from ..api.bot_media import webm_alpha_decoder
+
+                    try:
+                        decoder = webm_alpha_decoder(movie, stream)
+                        opaque_preview = decoder is None
+                    except ValueError:
+                        if compare:
+                            return False  # Missing codec, not a static clip.
+                        # Native playback cannot establish a first-frame match.
+                        opaque_preview = False
+                remaining = 384_000_000  # ~6 s of 1080p at 30 fps
+                first = None
+                first_blocks = None
+                count = 0
+                picture_ok = False
+                # Last-frame stills need normal EOF, including delayed pictures from decoder flush.
+                last = previous = None
+                zoom_samples = []
+                # A direction hint must not force an otherwise valid long clip
+                # past the existing packet/pixel limits. Unknown length abstains.
+                expected = stream.frames if zoom_direction or final_freeze else 0
+                codec = stream.codec_context
+                if zoom_direction and not (9 <= expected < 256 and
+                                           codec.width * codec.height * expected <= remaining):
+                    zoom_direction = 0
+                freeze = None
+                if (final_freeze > 0 and fmt == "mov" and 3 <= expected < 256
+                        and codec.width * codec.height * expected <= remaining
+                        and stream.start_time is not None and stream.time_base and stream.duration
+                        and stream.duration * stream.time_base >= final_freeze):
+                    freeze = _FinalFreeze(stream, final_freeze)
+                last_frame = last_frame or bool(zoom_direction) or freeze is not None
+                for index, packet in enumerate(movie.demux(stream)):
+                    if index >= 256:
+                        if compare or last_frame:
+                            # May still be verifying the duration after seeing motion.
+                            raise sc_mod.ProbeLimit
+                        return count >= 2
+                    if measure and packet.size:
+                        # Use presentation order and include the last hold. Do
+                        # not infer length from frame count or the audio track.
+                        if (packet.pts is None or not packet.time_base or
+                                not packet.duration or packet.duration < 0):
+                            measure = False
+                        else:
+                            pts = packet.pts * packet.time_base
+                            until = pts + packet.duration * packet.time_base
+                            start = pts if start is None else min(start, pts)
+                            end = until if end is None else max(end, until)
+                            if float(end - start) + slack >= requested_seconds:
+                                measure = False
+                    if picture_ok and not last_frame:
+                        if not measure:
+                            return True
+                        continue
+                    frames = decoder.decode(packet) if decoder is not None else packet.decode()
+                    for frame in frames:
+                        if frame.is_corrupt:
+                            return False
+                        if requested_pixels:
+                            # Apply rotation, but do not count anamorphic display stretch as native pixels.
+                            size = _display_size((frame.width, frame.height), None, _video_orientation(frame))
+                            if size != requested_pixels:
+                                raise sc_mod.WrongPixels(size)
+                        if requested_aspect and not _video_aspect_matches(frame, stream, requested_aspect):
+                            raise sc_mod.WrongAspect
+                        count += 1
+                        pixels = frame.width * frame.height
+                        if decoder is not None and compare and not any(c.is_alpha for c in frame.format.components):
+                            return False  # Declared opacity was lost.
+                        remaining -= pixels
+                        if (compare or last_frame) and (pixels > 4_194_304 or remaining < 0):
+                            raise sc_mod.ProbeLimit
+                        # Reuse bounded EOF decoding. Retain only two small extra grids.
+                        if freeze and not freeze.observe(frame, stream):
+                            freeze = None
+                        if zoom_direction and count in (1, 1 + expected // 2):
+                            zoom_samples.append(_frame_sample(frame, stream, opaque_preview))
+                        if last_frame:
+                            previous, last = last, frame
+                            if picture_ok:
+                                continue
+                        elif count <= 2 and sample:
+                            # Keep missing samples in order. Never promote the second frame.
+                            sample(_frame_sample(frame, stream, opaque_preview))
+                        if not compare:
+                            picture_ok = count >= 2
+                        else:
+                            # Visible pixels only, excluding allocator padding.
+                            picture = _animation_picture(frame)
+                            if first is None:
+                                first = picture
+                            elif picture != first:
+                                if (stream.codec_context.name == "h264" and
+                                        frame.format.name in ("yuv420p", "yuvj420p") and
+                                        first[:2] == picture[:2] and len(first[2]) == len(picture[2])):
+                                    if first_blocks is None:
+                                        first_blocks = _motion_blocks(first)
+                                    picture_ok = _motion_above_noise(first_blocks, _motion_blocks(picture))
+                                else:
+                                    picture_ok = True
+                        if picture_ok and not last_frame:
+                            if not measure:
+                                return True
+                            # Only demux the remaining packets, without decoding.
+                            break
+                if picture_ok:
+                    if measure and start is not None:
+                        raise sc_mod.ShortClip
+                    if freeze and count == expected and freeze.moving(stream):
+                        raise sc_mod.MovingTail
+                    if zoom_direction and count == expected:
+                        opening, middle = zoom_samples
+                        closing = _frame_sample(last, stream, opaque_preview)
+                        if (_center_zoom(opening, middle) == -zoom_direction
+                                and _center_zoom(middle, closing) == -zoom_direction):
+                            raise sc_mod.OppositeZoom
+                    if last_frame and sample:
+                        sample(_frame_sample(last, stream, opaque_preview))
+                        sample(_frame_sample(previous, stream, opaque_preview))
+                    return True
+                if count >= 2 and compare:
+                    if first_blocks is not None:
+                        raise sc_mod.UnverifiedMotion
+                    raise sc_mod.StaticAnimation
+                return False
+    except (EOFError, OSError, SyntaxError, ValueError, LookupError, struct.error,
+            Image.DecompressionBombError, av.FFmpegError):
+        return False
+
+
+def _paired_output_available(src: str, digests: dict[str, str] | None = None, *,
+                             media_kind: str = "", requested_seconds: float = 0,
+                             requires_silence: bool = False, requires_sound: bool = False,
+                             requested_pixels: tuple[int, int] | None = None,
+                             requested_container: str | None = None,
+                             requested_aspect: tuple[int, int] | None = None, require_output: bool = False,
+                             last_frame: bool = False, zoom_direction: int = 0, final_freeze: float = 0,
+                             seen_files: set[tuple[int, int]] | None = None,
+                             seen_content: set[str] | None = None,
+                             sample: Callable[[_CoverSample | None], None] | None = None) -> bool:
+    """Check local output receipts only. Never fetch a URL or follow a child link."""
+    if not src.startswith(("/api/view?", "/view?")):
+        return not require_output
+
+    import os
+    import stat
+    from contextlib import ExitStack
+    from urllib.parse import parse_qs, urlsplit
+
+    import folder_paths
+
+    def matches(fd, current):
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or not before.st_size:
+            return False
+        # Different receipt URLs (even different names) can address one output.
+        identity = (before.st_dev, before.st_ino)
+        if seen_files is not None and before.st_ino and identity in seen_files:
+            raise sc_mod.DuplicateOutput
+        # Stream only the original length. Reject partial reads, concurrent
+        # writes and atomic replacement of the directory entry during hashing.
+        remaining = before.st_size
+        digest = sha256()
+        while remaining:
+            chunk = os.read(fd, min(remaining, 256 * 1024))
+            if not chunk:
+                return False
+            digest.update(chunk)
+            remaining -= len(chunk)
+        # A failed first read must never pin the bytes of a broken download.
+        # Recheck the path after both operations so a swap during decode fails too.
+        key = sha256(src.encode("utf-8")).hexdigest()
+        value = digest.hexdigest()
+        if digests is not None and key in digests and digests[key] != value:
+            return False
+        content_id = [] if seen_content is not None else None
+        if media_kind and not _paired_decodable(fd, name, media_kind, before.st_size,
+                                                requested_seconds, requires_silence, requested_aspect,
+                                                requires_sound=requires_sound, requested_pixels=requested_pixels,
+                                                requested_container=requested_container, last_frame=last_frame,
+                                                zoom_direction=zoom_direction, final_freeze=final_freeze,
+                                                content_id=content_id, sample=sample):
+            return False
+        after = current()
+        if (not os.path.samestat(before, after) or before.st_size != after.st_size
+                or before.st_mtime_ns != after.st_mtime_ns or before.st_ctime_ns != after.st_ctime_ns):
+            return False
+        # Claim the file only after decode and revalidation. Never pin a rejected alias.
+        if seen_content is not None:
+            fingerprint = content_id[0] if content_id else value
+            if fingerprint in seen_content:
+                raise sc_mod.DuplicateOutput
+            seen_content.add(fingerprint)
+        if seen_files is not None and before.st_ino:
+            seen_files.add(identity)
+        if digests is not None:
+            digests[key] = value
+        return True
+
+    try:
+        query = parse_qs(urlsplit(src).query, keep_blank_values=True, max_num_fields=32, errors="strict")
+        kind = query.get("type", ["output"])
+        if kind in (["input"], ["temp"]):
+            return not require_output
+        if kind != ["output"]:
+            return False
+        name, = query.get("filename", [])
+        folder, = query.get("subfolder", [""])
+        parts = folder.split("/") if folder else []
+        if any(not p or p in (".", "..") or any(c in p for c in "/\\:\x00") for p in [*parts, name]):
+            return False
+        root = folder_paths.get_output_directory()
+        if os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW"):
+            # Anchor each step to the opened parent, even if a directory
+            # gets renamed during the check. Reject FIFOs before reading.
+            with ExitStack() as stack:
+                flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+                def open_parent():
+                    parent = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+                    stack.callback(os.close, parent)
+                    for part in parts:
+                        parent = os.open(part, flags, dir_fd=parent)
+                        stack.callback(os.close, parent)
+                    return parent
+
+                # Resolve the URL again from the configured root after hashing.
+                # Even the whole subfolder may have been replaced.
+                parent = open_parent()
+                if not stat.S_ISREG(os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode):
+                    return False
+                fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+                stack.callback(os.close, fd)
+                return matches(fd, lambda: os.stat(name, dir_fd=open_parent(), follow_symlinks=False))
+        # Windows lacks dir_fd. Do not descend through reparse points.
+        for part in [*parts, name]:
+            root = os.path.join(root, part)
+            info = os.lstat(root)
+            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                return False
+        if not stat.S_ISREG(info.st_mode):
+            return False
+        with open(root, "rb", buffering=0) as media:
+            return matches(media.fileno(), lambda: os.lstat(root))
+    except (OSError, ValueError):
+        return False
+
+
 def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
     from ..api._common import view_path
 
@@ -1001,6 +1856,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
         if check.from_native_export and key == "done":
             board = "artboard" if n == 1 else "artboards"
             body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
+        elif (check.media_unverified or check.media_unavailable) and key == "stuck:self_check_failed":
+            body = sc_mod.missing_note(check, lk)
         elif check.from_native_export and key == "stuck:self_check_failed":
             body = _native_export_pause_note(check, lk)
         out[lk] = {"title": title, "body": body,
@@ -1068,6 +1925,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
               store: Optional[RunStore], clock=time.monotonic) -> TurnResult:
     from .local_llm import (
         LlmHttpError,
+        _RefitTooLarge,
         is_context_overflow,
         _THINK_RE,
         _llm_fail_summary,
@@ -1113,10 +1971,19 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
+        ctx.recheck_pair = st.get("recheck_pair") is True
+        ctx.pair_visibility_required = st.get("pair_visibility_required", ctx.recheck_pair) is True
+        ctx.pair_digests = dict(st.get("pair_digests") or {})
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
+        indices = st.get("run_resume_indices")
+        if st.get("messages_compact") and isinstance(indices, list):
+            ctx.resume_indices = [i for i in indices if type(i) is int and 0 <= i < len(messages)
+                                  and messages[i].get("role") == "user" and i not in ctx.summary_indices
+                                  and isinstance(messages[i].get("content"), str)]
         if turn.user_text.strip():
+            ctx.resume_indices.append(len(messages))
             messages.append({"role": "user", "content": turn.user_text})
     else:
         replay = None
@@ -1153,9 +2020,28 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
 
+    reduced: Optional[tuple[list[dict], int]] = None
+
     def fit_request(messages: list[dict], window: int) -> list[dict]:
-        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy())
-        return prune_images(fitted, policy["keep_screenshots"])
+        nonlocal reduced
+        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy(),
+                             resume_indices=ctx.resume_indices)
+        rows = prune_images(fitted, policy["keep_screenshots"])
+        limit = min(window * policy["compress_percent"] // 100, provider._declared_max_input(model) or window)
+        if messages_tokens(rows, policy["image_tokens"]) > limit:
+            raise _RefitTooLarge
+        reduced = rows, window
+        return rows
+
+    def save_compaction(fitted: list[dict]) -> None:
+        # Compaction preserves user text rows by identity, even for duplicate replies.
+        notes = {id(messages[i]) for i in ctx.resume_indices}
+        ctx.resume_indices = [i for i, row in enumerate(fitted) if id(row) in notes]
+        # Keep the original guide for checkpoints and later requests with room.
+        if messages and messages[0].get("role") == "system":
+            messages[:] = [messages[0], *fitted[1:]]
+        else:
+            messages[:] = fitted
 
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
@@ -1181,9 +2067,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             return current_frames(turn.chat_id)
 
         pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
-        if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
+        if not pre.applies or not (pre.placed_ids or pre.paired_candidates or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if pre.paired_candidates:
+            # The page listing can end before either of the two media outputs.
+            args["ids"] = pre.paired_candidates
         if pre.text_replacements:
             args["_verify_texts"] = [
                 {"id": sid, "text": replacement.text,
@@ -1193,12 +2082,86 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         try:
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
             data = json.loads(raw)
-        except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
-            return pre
+        except Exception:  # noqa: BLE001 - a failed read cannot verify both media types
+            data = None
         shapes = data.get("shapes") if isinstance(data, dict) else None
+        # After a visibility failure, a legacy response cannot attest to recovery.
+        visibility_checked = isinstance(data, dict) and data.get("media_visibility_checked") is True
+        if pre.paired_candidates and visibility_checked:
+            ctx.pair_visibility_required = True
+        if pre.paired_candidates and ctx.pair_visibility_required and not visibility_checked:
+            if final and all(r.get("generated", 0) >= r.get("expected", 1) for r in pre.by_kind.values()):
+                ctx.recheck_pair = True
+            shapes = None
         if not isinstance(shapes, list):
-            return pre
+            if not pre.paired_candidates or not final:
+                return pre
+            # Keep the job receipts, but no items could be confirmed at finish.
+            result = sc_mod.check(ctx.goal, ctx.blocks, set(), review_frames=review_frames)
+            result.media_unverified = True
+            return result
         shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
+        if pre.paired_candidates:
+            types = {str(s["id"]): s.get("type") or "" for s in shapes}
+            sources = {str(s["id"]): s.get("url") for s in shapes}
+            invisible = {str(s["id"]) for s in shapes if s.get("not_visible") in ("hidden", "transparent", "clipped")}
+            # A cancelled worker must not modify the live checkpoint.
+            digests = ctx.pair_digests.copy()
+            still = pre.by_kind.get("image", {})
+            last_frame = still.get("last_frame_cover", False)
+            bind_cover = last_frame or still.get("first_frame_cover", False)
+            samples = {}
+            # Identities are local to this canvas read. A repair may replace an alias.
+            seen_files = {}
+            # Only opt in for explicitly distinct sets. Identical copies are otherwise valid.
+            distinct = set() if pre.goal and pre.goal.distinct_images else None
+
+            def available(src, goal):
+                grids = []
+                valid = _paired_output_available(
+                    src, digests, media_kind="animation" if goal.requires_motion else goal.kind,
+                    requested_seconds=goal.requested_seconds, requires_silence=goal.requires_silence,
+                    requires_sound=goal.requires_sound, requested_pixels=goal.requested_pixels,
+                    requested_aspect=goal.requested_aspect, requested_container=goal.requested_container,
+                    require_output=bind_cover or len(pre.by_kind) == 1 or
+                                   bool(goal.requested_container or goal.requested_pixels),
+                    last_frame=last_frame and goal.kind == "video", zoom_direction=goal.zoom_direction,
+                    final_freeze=goal.final_freeze if goal.count == 1 else 0,
+                    seen_files=seen_files.setdefault(goal.kind, set()) if goal.count > 1 else None,
+                    seen_content=distinct, sample=grids.append if bind_cover else None)
+                if valid and grids:
+                    samples[goal.kind, src] = grids
+                return valid
+
+            def compare(still, clip):
+                images = samples.get(("image", still))
+                frames = samples.get(("video", clip))
+                if not images or not frames:
+                    return None
+                return _cover_matches(images[0], frames[0], frames[1] if len(frames) > 1 else None)
+
+            result = await to_thread(
+                sc_mod.check, ctx.goal, ctx.blocks, set(types), canvas_types=types, invisible_ids=invisible,
+                canvas_sources=sources, media_available=available, cover_matches=compare,
+                review_frames=review_frames)
+            # Commit new digests atomically for a frame-bound pair. Either file
+            # may need repair. Never discard a previously confirmed digest.
+            # Either copy may be the incorrect one. Stage the whole set until it passes.
+            if (not bind_cover and distinct is None) or result.passed:
+                ctx.pair_digests = digests
+            # A missing file, like a hidden layer, can be restored without a
+            # fresh job. A legacy client may recheck files until it first
+            # establishes visibility. Never accept a downgrade after that.
+            pair = result.by_kind.values()
+            hidden = any(row.get("media_not_visible") for row in pair)
+            unavailable = any(row.get("media_unavailable") for row in pair)
+            if ((hidden or unavailable)
+                    and all(row.get("generated", 0) >= row.get("expected", 1) for row in pair)):
+                ctx.pair_visibility_required |= hidden
+                ctx.recheck_pair = True
+                if not final:
+                    ctx.checkpoint(messages)
+            return result
         # A size-only canvas reply cannot attest to the contents of a saved PNG.
         revisions = data.get("export_revisions")
         states = {
@@ -1234,15 +2197,24 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      export_reply: str | None = None) -> TurnResult:
         check = await goal_check(final=True)
+        if stop.reason == StopReason.DONE and check.by_kind and check.cancelled:
+            stop = Stop(StopReason.USER_STOP, step=stop.step)
         if stop.code == "stuck:repeat" and handle.stop_requested:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
-        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
+        if stop.code == "stuck:self_check_failed" and ctx.recheck_pair and check.by_kind and check.applies and check.passed:
+            stop = Stop(StopReason.DONE, step=stop.step)
+        if stop.reason == StopReason.DONE and ctx.recheck_pair and not check.by_kind:
+            stop = Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps)
+        if stop.reason == StopReason.DONE and (check.hold_closing_reply or export_reply is not None) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
-        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
+        if export_reply and stop.reason == StopReason.DONE and check.hold_closing_reply and check.passed:
             await rec_emit(BotEvent(t="delta", text=export_reply))
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
+        if stop.reason == StopReason.DONE:
+            ctx.recheck_pair = False
+            ctx.pair_visibility_required = False
         card = _summary_card(ctx, stop, remaining, check)
         if stop.reason == StopReason.USER_STOP and not stop.sub:
             # #419: jobs already submitted to WaveSpeed cannot be cancelled: they finish, fill their
@@ -1298,6 +2270,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     export_hint = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
+        if ctx.recheck_pair and not handle.stop_requested:
+            return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps))
         if resumed is None:
             from .shot_plan import run_plan_card
             plan_stop = await run_plan_card(ctx, turn, handle, messages)
@@ -1326,13 +2300,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
-            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)
+            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices,
+                                         resume_indices=ctx.resume_indices)
             if did:
                 ctx.compressions += 1
-                messages[:] = new_messages
+                save_compaction(new_messages)
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
-                _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
+                _hide_unanswered_ask_choices(new_messages), policy["keep_screenshots"])
             if export_hint and request_messages and request_messages[0].get("role") == "system":
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
                 hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
@@ -1368,6 +2343,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     reason_next = False
                     from .llm_call_guard import AttemptBudget, LlmOutputTruncated
                     attempts = AttemptBudget()
+                    reduced = None
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
@@ -1378,10 +2354,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         if is_context_overflow(e):
                             # #493 B1: overflow again after the one resend; never a "no boost" retry.
                             raise
-                        # Endpoint/model without that reasoning setting: same request, plain.
-                        data, fitted = await provider._llm_request_fit(
-                            session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
-                            refit=fit_request, attempts=attempts)
+                        # Drop only the unsupported reasoning setting. If overflow already
+                        # consumed the refit, reuse that exact request and its effective window.
+                        if reduced is not None:
+                            rows, fitted = reduced
+                            data = await provider._llm_request(
+                                session, f"{base}/chat/completions", {**body, "messages": rows},
+                                emit, handle, attempts)
+                        else:
+                            data, fitted = await provider._llm_request_fit(
+                                session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
+                                refit=fit_request, attempts=attempts)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
@@ -1399,7 +2382,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # #493: the model stated a smaller window; later steps compress against it. The failed
                 # request is not charged and adds no step (only this one response is counted below).
                 window = ctx.window = fitted
-                messages[:] = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)[0]
+                save_compaction(compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices,
+                                         resume_indices=ctx.resume_indices)[0])
             usage = merge_usage(usage, data.get("usage"))
             message = (data.get("choices") or [{}])[0].get("message") or {}
             content = provider._extract_text(message.get("content") or "")
@@ -1429,9 +2413,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
             export_reply = ""
             if content:
-                # Publish a native export closing reply only after the final live canvas check.
-                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
+                # Hold the closing claim until the last live read of all deliverables.
+                claims_pair = sc_mod.claims_full_delivery(content)
+                pre = sc_mod.check(ctx.goal, ctx.blocks) if not tool_calls or claims_pair else None
+                if not tool_calls and pre.hold_closing_reply:
                     export_reply = content
+                elif claims_pair and pre.by_kind and (tool_calls or pre.cancelled):
+                    # A progress update or a cancelled turn cannot certify both items.
+                    content = ""
                 else:
                     await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
@@ -1462,7 +2451,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
                 return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps),
-                                    export_reply=export_reply if check.from_native_export else None)
+                                    export_reply=export_reply if check.hold_closing_reply else None)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)

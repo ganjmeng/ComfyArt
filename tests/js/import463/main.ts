@@ -351,6 +351,173 @@ async function main() {
     const { skill, skipped } = await S.importZip(sizeArchive(S.SKILL_IMPORT_MAX_BYTES))
     return { id: skill.id, skipped }
   })
+  out.listedResource = await safe(async () => {
+    reset()
+    const { skill } = await S.importZip(zipFile(GOOD))
+    const path = 'files/ref.md'
+    const key = `comfyart/skills/${skill.id}/files/${path}`
+    const original = files[key]
+    const read = () => S.skillTool({ action: 'read', id: skill.id, path })
+    writes.length = 0
+    // Simulate a 204 after listing. The file is back before the form is submitted.
+    Object.defineProperty(files, key, { configurable: true, enumerable: true, get: () => null })
+    const blocked = async (fn: () => Promise<unknown>) => fn().then(() => false, () => true)
+    const readBlocked = await blocked(read)
+    const stale = (await S.loadSkills()).find(item => item.id === skill.id)!
+    const snapshotBlocked = await blocked(() => S.saveSkill(skill))
+    Object.defineProperty(files, key, { configurable: true, enumerable: true, writable: true, value: original })
+    const staleBlocked = await blocked(() => S.saveSkill({ ...stale, name: 'Updated' }))
+    const intact = original === 'hi' && files[key] === original
+    files[key] = ''
+    return { readBlocked, snapshotBlocked, staleBlocked, intact, writes: writes.length,
+      empty: (await read() as { content: string }).content }
+  })
+  out.concurrent = await safe(async () => {
+    reset()
+    const { skill } = await S.importZip(zipFile(GOOD))
+    const read = async () => (await S.loadSkills()).find(s => s.id === skill.id)!
+    const base = await read()
+    const path = 'files/ref.md'
+    await S.skillTool({ action: 'save', id: skill.id, instructions: 'New guide' })
+    await Promise.all([
+      S.saveSkill({ ...base, name: 'Cover', images: {} }, base),
+      S.saveSkill({ ...base, files: { [path]: '', 'more.md': 'extra' } }, base),
+    ])
+    const merged = await read()
+    const history = await S.listVersions(skill.id)
+    const rejected = (fn: Promise<unknown>) => fn.then(() => false, () => true)
+    writes.length = 0
+    const conflict = await rejected(S.saveSkill({ ...base, files: {} }, base))
+    const overlap = await rejected(S.saveSkill({ ...base, instructions: 'Third' }, base))
+    const noWrites = !writes.length
+    await S.deleteSkill(skill.id)
+    writes.length = 0
+    const deleted = await rejected(S.saveSkill({ ...merged, name: 'New' }, merged))
+    return { name: merged.name, instructions: merged.instructions, files: merged.files, images: merged.images,
+      versions: history.length, conflict, overlap, noWrites, deleted, resurrected: !!writes.length }
+  })
+  out.skillSource = await safe(async () => {
+    reset()
+    const id = 'learned-sheet'
+    const current = async () => (await S.loadSkills()).find(s => s.id === id)!
+    const restore = async (name: string) => {
+      const version = (await S.listVersions(id)).find(v => v.skill.name === name)!
+      await S.saveSkill(version.skill)
+      return (await current()).learned ?? null
+    }
+    await S.saveSkill({ id, name: 'A', instructions: 'Old', learned: ['Sample'], custom: true })
+    await S.skillTool({ action: 'save', id, instructions: 'Edited' })
+    const edited = (await current()).learned
+    const folder = [new File(['---\nname: B\n---\nNew'], 'SKILL.md'), new File(['Guide'], 'DESIGN.md')]
+    for (const file of folder) Object.defineProperty(file, 'webkitRelativePath', { value: id + '/' + file.name })
+    await S.importFolder(folder)
+    const imported = await current()
+    return { edited, imported: imported.learned ?? null, guide: imported.files?.['DESIGN.md'],
+      back: await restore('A'), forward: await restore('B') }
+  })
+  out.failedUpdate = await safe(async () => {
+    reset()
+    const { skill } = await S.importZip(zipFile(GOOD))
+    const current = async () => (await S.loadSkills()).find(s => s.id === skill.id)!
+    const next = { ...skill, instructions: 'New brief', files: { 'DESIGN.md': 'White', 'files/ref.md': 'Changed' } }
+    const before = await current()
+    let failed = false
+    interceptWrites(undefined, path => {
+      if (path.endsWith('/files/ref.md') && !failed) {
+        failed = true
+        throw new Error('Interrupted write')
+      }
+    })
+    try { await S.saveSkill(next) } catch (e) {
+      if ((e as Error).message !== 'Interrupted write') throw e
+    } finally { interceptWrites() }
+    return { failed, unchanged: JSON.stringify(await current()) === JSON.stringify(before) }
+  })
+  out.collection = await safe(async () => {
+    reset()
+    const pack = zipFile({
+      'kit/SKILL.md': 'Root direction',
+      'kit/references/SKILL.md': 'Example document',
+      'kit/references/guide.md': 'Root guide',
+      'kit/design-templates/print/SKILL.md': 'Print direction',
+      'kit/design-templates/print/references/guide.md': 'Print guide',
+      'kit/design-templates/print/a/proof.png': 'A',
+      'kit/design-templates/print/b/proof.png': 'B',
+    })
+    try { await S.importSkillFile(pack) } catch (e) {
+      if (!(e instanceof S.SkillImportChoice)) throw e
+      const pending = writes.length
+      const root = await e.select('kit/')
+      const isolated = !writes.some(p => p.startsWith('upload:'))
+      const { skill } = await e.select('kit/design-templates/print/')
+      const guide = await S.skillTool({ action: 'read', id: skill.id, path: 'references/guide.md' }) as { content: string }
+      return { pending, roots: e.roots, isolated, files: root.skill.files, guide: guide.content,
+        uploads: writes.filter(p => p.startsWith('upload:')) }
+    }
+    throw new Error('Collection imported silently')
+  })
+  const member = (id: string, tokens = 'tokens.css') => {
+    const path = 'design-systems/' + id + '/'
+    return {
+      [path + 'manifest.json']: JSON.stringify({
+        schemaVersion: 'od-design-system-project/v1', id, files: { design: 'DESIGN.md', tokens }, usage: 'USAGE.md',
+      }),
+      [path + 'DESIGN.md']: 'Spacing: ' + id,
+      [path + 'tokens.css']: ':root { --gap: 9px; }',
+      [path + 'USAGE.md']: 'Leave room for the title',
+      [path + 'extra.png']: 'ignored',
+    }
+  }
+  out.wrappedDesign = await safe(async () => {
+    const wrap = (id: string, folder = 'kit') => Object.fromEntries(
+      Object.entries(member(id)).map(([key, value]) => [folder + '/' + key, value]))
+    reset()
+    const sameName = await S.importZip(zipFile(member('design-systems')))
+    const paper = wrap('paper')
+    const mixed = await attempt(() => S.importZip(zipFile({ ...paper, ...wrap('ink', 'other') })))
+    const nested = await attempt(() => S.importZip(zipFile(wrap('ink', 'kit/deeper'))))
+    const invalid = await attempt(() => S.importZip(zipFile({
+      ...paper, 'kit/design-systems/paper/manifest.json': member('ink')['design-systems/ink/manifest.json'],
+    })))
+    reset()
+    const native = await S.importZip(zipFile({ ...paper, 'kit/skill.md': GOOD['poster/SKILL.md'] }))
+    reset()
+    const single = await S.importZip(zipFile(paper))
+    reset()
+    try { await S.importZip(zipFile({ ...paper, ...wrap('ink') })) } catch (e) {
+      if (!(e instanceof S.SkillImportChoice)) throw e
+      const pending = writes.length
+      let rejected = false
+      try { await e.select('kit/design-systems/ink/../paper/') } catch { rejected = true }
+      const before = writes.length
+      const { skill } = await e.select('kit/design-systems/ink/')
+      return { blocked: [mixed, nested, invalid].every(r => !r.ok && !r.writes), native: native.skill.id,
+        sameName: sameName.skill.id, single: single.skill.id, roots: e.roots, pending, rejected, before, chosen: skill.id,
+        files: Object.keys(skill.files ?? {}).sort(), text: skill.files?.['DESIGN.md'] }
+    }
+    throw new Error('Wrapped catalog imported silently')
+  })
+  out.openDesign = await safe(async () => {
+    reset()
+    const standalone = await S.importSkillFile(new File(['Reference only'], 'DESIGN.md'))
+    const bad = await attempt(() => S.importZip(zipFile(member('bad', '../tokens.css'))))
+    reset()
+    try { await S.importZip(zipFile({ ...member('chalk'), ...member('indigo') })) } catch (e) {
+      if (!(e instanceof S.SkillImportChoice)) throw e
+      const pending = writes.length
+      const { skill } = await e.select('design-systems/indigo/')
+      const read = (path?: string) => S.skillTool({ action: 'read', id: skill.id, path }) as Promise<{
+        content: string; text_revision: string; design_review: { path: string; tokens: string; usage: string }
+      }>
+      const { design_review: review } = await read()
+      const design = await read(review.path)
+      return { standalone: standalone.skill.files, bad: [bad.ok, bad.writes], pending, roots: e.roots, id: skill.id,
+        isolated: writes.every(p => p.startsWith('comfyart/skills/' + skill.id + '/')),
+        files: Object.keys(skill.files ?? {}).sort(), design: design.content, revision: !!design.text_revision,
+        tokens: (await read(review.tokens)).content, usage: (await read(review.usage)).content }
+    }
+    throw new Error('Catalog imported silently')
+  })
   out.maxBytes = S.SKILL_IMPORT_MAX_BYTES
   console.log(JSON.stringify(out))
 }

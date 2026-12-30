@@ -1,5 +1,6 @@
 import json
 import os
+from contextlib import ExitStack
 from fractions import Fraction
 
 import av
@@ -10,6 +11,7 @@ import comfy.model_management
 import comfy.utils
 import folder_paths
 
+from ..api.bot_media import display_geometry, frame_image, playback_frames, playback_video, video_origin
 from .audio import RATE, mix_audio
 from .layers import Overlay, disk, paste
 
@@ -57,17 +59,24 @@ class VisualClip:
 
     def _open(self):
         self.container = av.open(self.path)
-        stream = self.container.streams.video[0]
-        stream.thread_type = "AUTO"
-        start = self.source_time(self.start - (self.transition or {}).get("duration", 0))
-        self.container.seek(int(start / stream.time_base), stream=stream, backward=True)
-        self.frames = self.container.decode(stream)
-        self.current = next(self.frames, None)
-        self.upcoming = next(self.frames, None)
+        try:
+            stream = playback_video(self.container)
+            stream.codec_context.thread_type = "AUTO"
+            start = self.source_time(self.start - (self.transition or {}).get("duration", 0))
+            origin = video_origin(self.container, stream)
+            self.origin = float(origin * stream.time_base)
+            self.stream = stream
+            self.container.seek(origin + int(start / stream.time_base), stream=stream, backward=True)
+            self.frames, _ = playback_frames(self.container, stream)
+            self.current = next(self.frames, None)
+            self.upcoming = next(self.frames, None)
+        except Exception:
+            self.close()
+            raise
 
-    def place(self, rgb: np.ndarray):
+    def place(self, image: Image.Image, display_size=None):
         width, height = self.size
-        h, w = rgb.shape[:2]
+        w, h = display_size or image.size
         scale = max(width / w, height / h) if self.fit == "cover" else min(width / w, height / h)
         sw, sh = max(1, round(w * scale)), max(1, round(h * scale))
         x, y = (width - sw) // 2, (height - sh) // 2
@@ -75,27 +84,42 @@ class VisualClip:
             s = float(self.transform[0][0])
             x, y = round(float(self.transform[0][2]) + x * s), round(float(self.transform[1][2]) + y * s)
             sw, sh = max(1, round(sw * s)), max(1, round(sh * s))
-        img = np.asarray(Image.fromarray(rgb).resize((sw, sh), Image.BILINEAR))
-        if not self.circle:
-            return img, None, x, y
-        d = min(sw, sh)
-        ox, oy = (sw - d) // 2, (sh - d) // 2
-        return img[oy:oy + d, ox:ox + d], disk(d), x + ox, y + oy
+        # Pillow resizes RGBA in premultiplied space. Split only after scaling.
+        pixels = np.asarray(image.resize((sw, sh), Image.BILINEAR))
+        mask = None
+        if self.circle:
+            d = min(sw, sh)
+            ox, oy = (sw - d) // 2, (sh - d) // 2
+            pixels = pixels[oy:oy + d, ox:ox + d]
+            x, y = x + ox, y + oy
+            mask = disk(d)
+        if image.mode == "RGBA":
+            alpha = pixels[..., 3:].astype(np.float32) / 255
+            mask = alpha if mask is None else mask * alpha
+            pixels = pixels[..., :3]
+        return pixels, mask, x, y
 
     def layer(self, t: float):
         if self.kind == "image":
             if self.still is None:
-                self.still = self.place(np.asarray(Image.open(self.path).convert("RGB")))
+                with Image.open(self.path) as source:
+                    alpha = "A" in source.getbands() or "transparency" in source.info
+                    self.still = self.place(source.convert("RGBA" if alpha else "RGB"))
             return self.still
         if self.container is None:
             self._open()
-        target = self.source_time(t)
+        target = self.origin + self.source_time(t)
         while self.upcoming is not None and self.upcoming.time is not None and self.upcoming.time <= target:
             self.current, self.upcoming = self.upcoming, next(self.frames, None)
         if self.current is None:
             return None
         if self.cache[0] is not self.current:
-            self.cache = (self.current, self.place(self.current.to_ndarray(format="rgb24")))
+            # Fit the displayed geometry directly, without a full-size SAR intermediate.
+            size, op = display_geometry(self.stream, self.current)
+            image = frame_image(self.current, preserve_alpha=True)
+            if op is not None:
+                image = image.transpose(op)
+            self.cache = (self.current, self.place(image, size))
         return self.cache[1]
 
     def paint(self, below: np.ndarray, t: float) -> np.ndarray:
@@ -174,10 +198,12 @@ def render(spec: dict, path: str, resolve=media_path):
         raise ValueError("the timeline is empty")
     count = max(1, round(total * fps))
     sounds = [(c.path, s) for c, s in zip(clips, spec.get("video", [])) if c.kind == "video" and not s.get("muted")]
-    audio = mix_audio(sounds + [(resolve(s["src"]), s) for s in spec.get("audio", [])], total)
+    audio = mix_audio([(resolve(s["src"]), s) for s in spec.get("audio", [])], total, embedded=sounds)
     bar = comfy.utils.ProgressBar(count)
     codec, options, sound_codec = ENCODERS[spec.get("format", "mp4")]
-    with av.open(path, "w") as out:
+    with ExitStack() as stack, av.open(path, "w") as out:
+        for clip in clips:
+            stack.callback(clip.close)
         video = out.add_stream(codec, rate=fps)
         video.width, video.height, video.pix_fmt = width, height, "yuv420p"
         video.options = options
@@ -201,8 +227,6 @@ def render(spec: dict, path: str, resolve=media_path):
                 chunk.sample_rate, chunk.pts = RATE, start
                 out.mux(sound.encode(chunk))
             out.mux(sound.encode(None))
-    for c in clips:
-        c.close()
 
 
 class Timeline:

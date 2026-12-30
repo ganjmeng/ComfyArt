@@ -54,6 +54,51 @@ def content_box(img) -> tuple[int, int, int, int] | None:
     return box
 
 
+def exif_orientation(image) -> int:
+    """Read only declared orientation. PNG getexif() otherwise forces a full decode."""
+    if "exif" not in image.info:
+        return 1
+    value = image.getexif().get(274, 1)
+    return value if isinstance(value, int) and 1 <= value <= 8 else 1
+
+
+def header_orientation(image, data: bytes) -> int:
+    """Read display orientation for sizing without loading the pixel grid."""
+    if image.format != "PNG" or "exif" in image.info:
+        return exif_orientation(image)
+
+    # PNG also permits eXIf after IDAT. Pillow's getexif() would decode
+    # every scanline to reach it. Follow chunk boundaries, never payload text.
+    import zlib
+    from PIL import Image
+
+    pos = 8  # Pillow already recognized the PNG signature.
+    for _ in range(4096):
+        if pos + 12 > len(data):
+            break
+        length = int.from_bytes(data[pos:pos + 4], "big")
+        kind = data[pos + 4:pos + 8]
+        end = pos + 8 + length
+        if end + 4 > len(data) or kind == b"IEND":
+            break
+        if kind == b"eXIf":
+            if length > 65536 or zlib.crc32(data[pos + 4:end]) != int.from_bytes(data[end:end + 4], "big"):
+                break
+            metadata = Image.Exif()
+            metadata.load(data[pos + 8:end])
+            value = metadata.get(274)
+            return value if type(value) is int and 1 <= value <= 8 else 1
+        pos = end + 4
+    return 1
+
+
+def display_pixels(image):
+    """Apply the same declared orientation as the canvas before a pixel operation."""
+    from PIL import ImageOps
+
+    return ImageOps.exif_transpose(image) if exif_orientation(image) != 1 else image
+
+
 def reference_orientation(data: bytes) -> str | None:
     """portrait / landscape / square for an image file's bytes; None when it cannot be decoded."""
     from PIL import Image
@@ -61,6 +106,8 @@ def reference_orientation(data: bytes) -> str | None:
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
+        # Trim the card using the displayed rows, not the camera's stored rows.
+        img = display_pixels(img)
     except Exception:
         return None
     box = content_box(img)

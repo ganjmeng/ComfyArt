@@ -287,3 +287,55 @@ def test_folder_drop_shows_only_extracting() -> None:
     assert walk.index("setProgress({ phase: 'extract' })") < walk.index("await walk(entry, out)")
     assert "importEntries(out, entry.name" in walk and "setProgress" not in walk[walk.index("await walk"):walk.index("importEntries(out")]
     assert "progress.phase === 'upload' ? t('skillsImport.uploading', progress.pct) : t('skillsImport.extracting')" in DIALOG
+
+
+def test_listed_attachment_204_cannot_publish_an_empty_revision() -> None:
+    assert report()["listedResource"] == {
+        "readBlocked": True, "snapshotBlocked": True, "staleBlocked": True,
+        "intact": True, "writes": 0, "empty": "",
+    }
+
+
+def test_concurrent_edits_keep_agent_updates_and_reject_conflicts_before_writing() -> None:
+    assert report()["concurrent"] == {
+        "name": "Cover", "instructions": "New guide", "images": {},
+        "files": {"files/ref.md": "", "more.md": "extra"}, "versions": 3,
+        "conflict": True, "overlap": True, "noWrites": True, "deleted": True, "resurrected": False,
+    }
+
+
+def test_folder_replacement_and_history_keep_the_right_skill_source() -> None:
+    assert report()["skillSource"] == {
+        "edited": ["Sample"], "imported": None, "guide": "Guide", "back": ["Sample"], "forward": None,
+    }
+
+
+def test_failed_folder_revision_keeps_the_previous_brief_and_references() -> None:
+    assert report()["failedUpdate"] == {"failed": True, "unchanged": True}
+
+
+def test_package_selection_precedes_writes_and_isolates_nested_guides() -> None:
+    assert report()["collection"] == {
+        "pending": 0, "roots": ["kit/", "kit/design-templates/print/"], "isolated": True,
+        "files": {"references/SKILL.md": "Example document", "references/guide.md": "Root guide"},
+        "guide": "Print guide", "uploads": ["upload:skill-print-proof.png", "upload:skill-print-2-proof.png"],
+    }
+
+
+def test_open_design_catalog_preserves_only_the_selected_visual_references() -> None:
+    assert report()["openDesign"] == {
+        "standalone": {"DESIGN.md": "Reference only"}, "bad": [False, 0], "pending": 0,
+        "roots": ["design-systems/chalk/", "design-systems/indigo/"], "id": "design-indigo",
+        "isolated": True, "files": ["DESIGN.md", "USAGE.md", "manifest.json", "tokens.css"],
+        "design": "Spacing: indigo", "revision": True,
+        "tokens": ":root { --gap: 9px; }", "usage": "Leave room for the title",
+    }
+
+
+def test_wrapped_design_catalog_keeps_member_boundaries() -> None:
+    assert report()["wrappedDesign"] == {
+        "blocked": True, "native": "kit", "sameName": "design-design-systems", "single": "design-paper",
+        "roots": ["kit/design-systems/ink/", "kit/design-systems/paper/"],
+        "pending": 0, "rejected": True, "before": 0, "chosen": "design-ink",
+        "files": ["DESIGN.md", "USAGE.md", "manifest.json", "tokens.css"], "text": "Spacing: ink",
+    }

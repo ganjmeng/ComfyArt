@@ -11,7 +11,7 @@ from ComfyArt.timeline import Timeline, media_path
 from ComfyArt.timeline.layers import STILL, motion
 
 
-def make_clip(path, color, seconds=2.0, fps=24, tone=440.0):
+def make_clip(path, color, seconds=2.0, fps=24, tone=440.0, audio_delay=0.0):
     path.parent.mkdir(parents=True, exist_ok=True)
     with av.open(str(path), "w") as out:
         video = out.add_stream("h264", rate=fps)
@@ -20,11 +20,11 @@ def make_clip(path, color, seconds=2.0, fps=24, tone=440.0):
         for i in range(int(seconds * fps)):
             out.mux(video.encode(av.VideoFrame.from_ndarray(np.full((48, 64, 3), color, np.uint8), format="rgb24")))
         out.mux(video.encode(None))
-        t = np.arange(int(seconds * 48000)) / 48000
+        t = np.arange(int((seconds - audio_delay) * 48000)) / 48000
         wave = np.stack([np.sin(2 * np.pi * tone * t)] * 2).astype(np.float32) * 0.3
         for start in range(0, wave.shape[1], 1024):
             frame = av.AudioFrame.from_ndarray(np.ascontiguousarray(wave[:, start:start + 1024]), format="fltp", layout="stereo")
-            frame.sample_rate, frame.pts = 48000, start
+            frame.sample_rate, frame.pts = 48000, start + round(audio_delay * 48000)
             out.mux(sound.encode(frame))
         out.mux(sound.encode(None))
 
@@ -90,6 +90,26 @@ def test_cut_on_millisecond_rounded_start_holds_no_frame(fresh_user_dir):
     with av.open(str(out)) as c:
         frames = [f.to_ndarray(format="rgb24")[24, 32] for f in c.decode(video=0)]
     assert frames[154][0] > 200 and frames[155][2] > 200
+
+
+@pytest.mark.parametrize("offset, duration, speed", [(0, 1, 1), (0.25, 0.5, 1), (0, 0.25, 1), (0.1, 0.45, 2)])
+def test_timeline_preserves_delayed_soundtrack(fresh_user_dir, offset, duration, speed):
+    src = fresh_user_dir / "output" / "delayed.mp4"
+    make_clip(src, (0, 0, 255), seconds=1, audio_delay=0.5)
+    with av.open(str(src)) as c:
+        assert next(c.decode(audio=0)).time == pytest.approx(0.5, abs=0.03)  # AAC priming
+
+    spec = {"width": 64, "height": 48, "fps": 24, "video": [
+        {"src": "delayed.mp4 [output]", "start": 0, "offset": offset, "duration": duration, "speed": speed},
+    ]}
+    ui = Timeline().render(json.dumps(spec), "delayed")["ui"]
+    out = fresh_user_dir / "output" / ui["images"][0]["filename"]
+    with av.open(str(out)) as c:
+        samples = np.concatenate([f.to_ndarray() for f in c.decode(audio=0)], axis=1)[0]
+    onset = (0.5 - offset) / speed
+    assert np.max(np.abs(samples[:round((min(onset, duration) - 0.05) * 48000)])) < 0.001
+    if onset < duration:
+        assert np.max(np.abs(samples[round((onset + 0.05) * 48000):round((onset + 0.12) * 48000)])) > 0.2
 
 
 def test_video_audio_fades_around_transitions(fresh_user_dir):
@@ -236,3 +256,100 @@ def test_text_motion_curves():
 def test_rejects_paths_outside_comfy_folders(fresh_user_dir):
     with pytest.raises(ValueError):
         media_path("../../secret.mp4 [output]")
+
+
+@pytest.mark.parametrize("offset, duration, speed", [(0, 1, 1), (0.1, 0.45, 2), (0, 0.6, 1), (0.4, 1.2, 0.5)])
+def test_timeline_keeps_internal_gap_between_cues(tmp_path, offset, duration, speed):
+    from ComfyArt.timeline.audio import RATE, mix_audio
+
+    # Two 300 ms signals timed to separate cuts. There are no packets in between.
+    path = str(tmp_path / "cues.mka")
+    with av.open(path, "w", format="matroska") as output:
+        stream = output.add_stream("pcm_s16le", rate=16000, layout="mono")
+        for start in (0, 11200):
+            wave = np.sin(np.arange(4800) * (2 * np.pi * 400 / 16000)) * 9000
+            frame = av.AudioFrame.from_ndarray(wave[None].astype(np.int16), format="s16", layout="mono")
+            frame.sample_rate, frame.pts = 16000, start
+            output.mux(stream.encode(frame))
+        output.mux(stream.encode(None))
+    with av.open(path) as src:
+        assert [f.time for f in src.decode(audio=0)] == pytest.approx([0, 0.7])
+    clip = dict(start=0, duration=duration, speed=speed, offset=offset)
+    samples = mix_audio([(path, clip)], duration)[0]
+    t = offset + np.arange(len(samples)) * speed / RATE
+    assert np.max(np.abs(samples[(t > 0.36) & (t < 0.64)])) < 0.001
+    for start in (0, 0.7):
+        if offset <= start + 0.1 and offset + duration * speed > start + 0.2:
+            assert np.max(np.abs(samples[(t > start + 0.1) & (t < start + 0.2)])) > 0.05
+
+
+def test_tempo_keeps_stereo_channels_separate():
+    from ComfyArt.timeline.audio import RATE, _tempo
+
+    left = np.sin(np.arange(RATE) * (2 * np.pi * 440 / RATE)).astype(np.float32)
+    changed = _tempo(np.stack([left, np.zeros_like(left)]), 2.0)
+    assert changed.shape[0] == 2
+    assert changed.shape[1] == pytest.approx(RATE / 2, abs=RATE * 0.04)
+    assert np.max(np.abs(changed[0])) > 0.5
+    assert np.max(np.abs(changed[1])) < 0.001
+
+
+@pytest.mark.parametrize("rotation,mirror", [(90, False), (0, True)])
+def test_display_geometry_in_preview_and_render(tmp_path, rotation, mirror):
+    from fractions import Fraction
+    from ComfyArt.api.bot_media import video_frames, loop_frames
+    from ComfyArt.timeline import render
+
+    src, dest = str(tmp_path / "phone.mp4"), str(tmp_path / "display.mp4")
+    with av.open(src, "w") as out:
+        stream = out.add_stream("h264", rate=10)
+        if not hasattr(stream, "set_display_rotation"):
+            pytest.skip("requires PyAV display matrix writer")
+        stream.width, stream.height = 64, 48
+        stream.sample_aspect_ratio = Fraction(2, 1)
+        stream.set_display_rotation(rotation, hflip=mirror)
+        pixels = np.zeros((48, 64, 3), np.uint8)
+        pixels[:, :32, 0] = pixels[:, 32:, 2] = 255
+        for _ in range(4):
+            out.mux(stream.encode(av.VideoFrame.from_ndarray(pixels, format="rgb24")))
+        out.mux(stream.encode(None))
+    w, h = (48, 128) if rotation else (128, 48)
+    render({"width": w, "height": h, "fps": 10,
+            "video": [{"src": src, "start": 0, "duration": 0.4}]}, dest, resolve=str)
+    with av.open(dest) as result:
+        image = next(result.decode(video=0)).to_image()
+    for im in (image, video_frames(src, 1)[0][0][1], loop_frames(src)[0][0][1]):
+        assert im.size == (w, h)
+        assert im.getpixel((w - 5, 4))[2 if rotation else 0] > 220
+        assert im.getpixel((4, 4))[2] > 220 and im.getpixel((w - 5, h - 5))[0] > 220
+
+
+def test_timeline_uses_picture_origin_for_trim_and_embedded_audio(tmp_path):
+    from ComfyArt.timeline import render
+
+    src, dest = str(tmp_path / "shift.mp4"), str(tmp_path / "trim.mp4")
+    with av.open(src, "w") as out:
+        video = out.add_stream("h264", rate=10)
+        video.width, video.height = 64, 48
+        sound = out.add_stream("aac", rate=48000, layout="stereo")
+        for i in range(14):
+            frame = av.VideoFrame.from_ndarray(np.full((48, 64, 3), 0 if i < 6 else 255, np.uint8), format="rgb24")
+            frame.pts = 20 + i
+            out.mux(video.encode(frame))
+        out.mux(video.encode(None))
+        for i in range(30):
+            cue = av.AudioFrame.from_ndarray(np.full((2, 1024), .25, np.float32), format="fltp", layout="stereo")
+            cue.sample_rate, cue.pts = 48000, 124800 + i * 1024
+            out.mux(sound.encode(cue))
+        out.mux(sound.encode(None))
+    with av.open(src) as movie:
+        assert next(movie.decode(video=0)).time == pytest.approx(2)
+    # After trimming .2s and playing at 2x, the cut and cue both land at .2s.
+    render({"width": 64, "height": 48, "fps": 10,
+            "video": [{"src": src, "start": 0, "offset": .2, "duration": .5, "speed": 2}]}, dest, resolve=str)
+    before, after = frames_at(dest, [.1, .2])
+    assert before.max() < 20 and after.min() > 230
+    with av.open(dest) as result:
+        samples = np.concatenate([frame.to_ndarray() for frame in result.decode(audio=0)], axis=1)
+    assert np.max(np.abs(samples[:, :7200])) < .01
+    assert np.max(np.abs(samples[:, 12000:16800])) > .1

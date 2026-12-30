@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { atom, useValue } from 'tldraw'
 
 import { errorText } from '../jobs'
-import { createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
+import { createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, SkillEditConflict, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
 import { confirmAtom } from './Confirm'
 import { Icons } from './icons'
 import { t } from '../i18n'
@@ -56,7 +56,7 @@ export function SkillFileBox({ instructions, files, open, setOpen, onInstruction
 }
 
 /** #462 — reference Edit Skill layout: Name → Description → Instructions box (file picker + Preview/Code tabs) → Edit in Chat · Cancel · Save. */
-export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; onDone: (s: Skill | null) => void; onEditInChat?: (s: Skill) => void }) {
+export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; onDone: (s: Skill | null) => void | Promise<void>; onEditInChat?: (s: Skill) => void }) {
   const [draft, setDraft] = useState(initial)
   const [open, setOpen] = useState<string>('SKILL.md')
   const file = useRef<HTMLInputElement>(null)
@@ -69,9 +69,22 @@ export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; o
     for (const f of Array.from(list ?? [])) next[f.name] = await f.text()
     setFiles(next)
   }
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const save = async () => {
+    setSaving(true)
+    setSaveError('')
+    try {
+      await onDone({ ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined })
+    } catch (error) {
+      setSaveError(error instanceof SkillEditConflict ? error.message : errorText(error))
+    } finally {
+      setSaving(false)
+    }
+  }
   const valid = !!draft.name.trim() && !!draft.instructions.trim()
   return (
-    <div className="ca-skillform" data-testid="skill-form">
+    <div className="ca-skillform" data-testid="skill-form" inert={saving} aria-busy={saving}>
       <div className="ca-rename__body ca-skillform__scroll" data-testid="skill-form-scroll">
       <label className="ca-skillform__label" htmlFor="skill-name">{t('skillsDialog.name')}</label>
       <input id="skill-name" className="ca-panel__input" value={draft.name} placeholder={t('composer.skillName')} onChange={(e) => setDraft({ ...draft, name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
@@ -104,11 +117,12 @@ export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; o
       </div>
       <input ref={file} type="file" multiple hidden accept=".md,.txt,.json,.csv,.yaml,.yml,.html,.css,.js,.ts,.svg" onChange={(e) => { void add(e.target.files); e.target.value = '' }} />
       </div>
+      {saveError && <div role="alert" className="ca-chat__notice" data-level="error">{saveError}</div>}
       <div className="ca-panel__foot ca-skillform__foot">
         {onEditInChat && <button type="button" className="ca-panel__secondary" data-testid="skill-edit-in-chat" disabled={!draft.name.trim()} onClick={() => onEditInChat({ ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined })}>{t('skillsDialog.editInChat')}</button>}
         <span className="ca-menu__grow" />
         <button type="button" className="ca-panel__secondary" onClick={() => onDone(null)}>{t('common.cancel')}</button>
-        <button type="button" className="ca-panel__primary" disabled={!valid} onClick={() => onDone({ ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined })}>{t('common.save')}</button>
+        <button type="button" className="ca-panel__primary" disabled={!valid} onClick={() => void save()}>{t('common.save')}</button>
       </div>
     </div>
   )
@@ -154,9 +168,13 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
       {view.kind === 'edit' && (
         <SkillForm
           initial={view.skill}
-          onDone={(s) => {
-            setView({ kind: 'list' })
-            if (s) act(() => view.creating ? createSkill(s) : saveSkill(s))
+          onDone={async (s) => {
+            if (s) {
+              if (view.creating) await createSkill(s)
+              else await saveSkill(s, view.skill)
+            }
+            setView((current) => current === view ? { kind: 'list' } : current)
+            void refresh()
           }}
           onEditInChat={view.skill.custom && view.skill.instructions.trim() ? () => { close(); editSkillInChat(view.skill) } : undefined}
         />
