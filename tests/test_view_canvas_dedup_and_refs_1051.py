@@ -653,9 +653,13 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     baselines, viewed = {}, set()
     color, level, size = "red", 0, 2
 
+    write_error = None
+
     async def render(session, endpoint, name, options):
         if name != "view_canvas":
-            return "{}", []
+            if isinstance(write_error, Exception):
+                raise write_error
+            return write_error or "{}", []
         png = io.BytesIO()
         Image.new("RGB", (size, size), color).save(png, "PNG", compress_level=level)
         meta = dict(id=options["ids"][0], crop=crop, width=size, height=size, source_width=20, source_height=10)
@@ -693,6 +697,18 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     await call("update_shapes")
     color, level = "red", 9
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
+
+    # The edit lands, but the browser or the transport loses the acknowledgement.
+    for write_error, color, expected in (
+        ("[tool error] command timed out", "#0000ff", "changed"),
+        (TimeoutError("no reply"), "#ff0000", "unchanged"),
+    ):
+        error = await call("update_shapes", updates=[{"id": "shape:a", "color": color}])
+        assert error.startswith(("[tool error]", "[error]"))
+        fresh = await call(**args)
+        assert fresh != _VIEW_CANVAS_UNCHANGED_NOTE["en"]
+        assert json.loads(fresh)["crop_pixels"] == expected
+        assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
 
 
 @pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
